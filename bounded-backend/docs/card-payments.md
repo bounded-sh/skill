@@ -126,8 +126,8 @@ The browser then goes to `url`.
 The top of the Checkout page shows the app's own name.
 The host adds `card_payment=<paymentId>` to `successUrl`, so the buyer comes back to `returnUrl?card_payment=<paymentId>`.
 Keep the `orderId` in the browser (or in the order) so the return page can send it with the payment id.
-Order ids must be random, as `crypto.randomUUID()` is in the example.
-The payment id is derived from the app and the idempotency key, and the payment read is public, so a guessable order id would make the payment id guessable.
+Use a fresh, random order id for every purchase, as `crypto.randomUUID()` is in the example; the order id is the checkout's idempotency key.
+The payment id is random, and anyone who has it can read the payment, so do not publish it beyond the buyer and your own functions.
 
 ### 2. Claim the purchase
 
@@ -198,7 +198,8 @@ Bounded does not refund for you, and the 1% fee is not returned on refunds or di
 Arguments: `amountUsdCents` (an integer, 50 to 1,000,000), `productName` (1 to 120 characters), `reference` (1 to 200 characters, your order id), `successUrl` and `cancelUrl` (https).
 A success returns `{ paymentId, url, expiresAtMs }`.
 The session is payable for up to 35 minutes.
-The same `idempotencyKey` replays the same session; once it has expired, start a new order with a new order id.
+The same `idempotencyKey` replays the same answer, including its `url` and `expiresAtMs`, even after the session has expired; a replayed answer also carries `replayed: true`.
+If `expiresAtMs` is in the past, do not send the buyer to `url`: start a new order with a new order id.
 
 A refusal throws an error whose `code` is one of the codes below.
 No refusal charges anything.
