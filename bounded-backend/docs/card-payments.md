@@ -31,7 +31,7 @@ bounded payments card enable --app-id <appId>   # accept card payments in this a
 bounded payments card disable --app-id <appId>  # stop accepting them
 ```
 
-`status` shows one of: `on`, `needs_info` (Stripe needs more details), `incomplete`, `pending`, or `none` (not set up).
+`status` explains the seller state in plain words; with `--json` it is one of `on`, `needs_info` (Stripe needs more details), `incomplete`, `pending`, or `none` (not set up).
 A checkout is refused until the state is `on` and the app is enabled.
 
 ## The app pattern
