@@ -27,28 +27,28 @@ A collaborator or co-creator can write the app's code, but the money goes to the
 One Stripe setup covers every app the same account owns, and Bounded switches each further app on separately.
 
 You can write and deploy the code below before then: until the app is switched on, every checkout is refused and nothing is charged.
-`card_seller_missing` means the owner has not completed Stripe's setup, `card_seller_not_ready` means Stripe needs more details or is still reviewing them, and `card_app_not_enabled` means this app is not switched on yet.
+`card_seller_missing` means Stripe setup has not been started for the owner, `card_app_not_enabled` means this app is not switched on yet, and `card_seller_not_ready` means Stripe cannot take cards for the owner yet.
 
 ## The app pattern
 
-Declare the grant in `boundaries.egress`, then use two functions: one that starts a checkout, one that claims the purchase.
-Both rules below keep the price on the server, so the buyer cannot change it.
+Use two functions: `buy` starts a checkout and records the order, and `claim` checks the payment and grants the item once.
+Add the `service:card` grant to the app's `boundaries.egress`, beside any entries it already has, then add the two collections and functions:
 
 ```json
 {
   "boundaries": {
     "egress": [
-      { "id": "card", "allow": ["service:card", "host.bounded.sh"], "mode": "locked" }
+      { "id": "card", "allow": ["service:card"], "mode": "locked" }
     ]
   },
   "orders/$orderId": {
     "rules": {
       "read": "@user.id != null && @user.id == @data.buyer",
-      "create": "@user.id != null && @user.id == @newData.buyer",
+      "create": "@origin.kind == 'function' && @origin.module == 'buy' && @user.id != null && @user.id == @newData.buyer",
       "update": "false",
       "delete": "false"
     },
-    "fields": { "buyer": "String", "productId": "String", "amountUsdCents": "UInt" }
+    "fields": { "buyer": "String", "productId": "String", "amountUsdCents": "UInt", "paymentId": "String" }
   },
   "claims/$paymentId": {
     "rules": {
@@ -67,17 +67,18 @@ Both rules below keep the price on the server, so the buyer cannot change it.
 ```
 
 `service:card` is the grant for the `CARD` toolkit.
-`host.bounded.sh` is declared because the claim function reads the payment from the Bounded host; use `host-staging.bounded.sh` on staging.
-The `claims` create rule requires `@origin.kind == 'function' && @origin.module == 'claim'`, so only a write made from inside the `claim` function is accepted and the buyer cannot forge a purchase from the client (see [principals-and-origins.md](principals-and-origins.md)).
-The `claim` function has no `actAs`: it runs as the signed-in buyer, so it reads the buyer's own order and writes the claim under the buyer's own identity (`userId` must equal `@user.id`).
-It does not act as a service identity, because a user-invoked `actAs` function needs an admin-gated `auth` rule (see [service-keys.md](service-keys.md)).
-The function body still holds the payment checks below; the rule only decides which code may write the row.
-On an oApp, a function that declares its own `egress` must repeat every `service:` entry exactly.
+No host entry is needed: the Bounded host, which `claim` reads, is always reachable from a function, and on an ordinary app a `service:` grant alone does not limit which hosts its functions reach.
+On an oApp, keep the `service:cap` and `service:x402` grants it already declares.
+A function that declares its own `egress` reaches only what it lists, so it must list `service:card` too.
+
+Only the `buy` function can write an order and only the `claim` function can write a claim (`@origin.kind == 'function'` with `@origin.module`), so the buyer cannot set a price or forge a purchase from the client (see [principals-and-origins.md](principals-and-origins.md)).
+Neither function has `actAs`: each runs as the signed-in buyer and writes under the buyer's own identity (`buyer` and `userId` must equal `@user.id`).
+They do not act as a service identity, because a user-invoked `actAs` function needs an admin-gated `auth` rule (see [service-keys.md](service-keys.md)).
+The rules only decide which code may write a row; the checks are in the function bodies below.
 
 ### 1. Start a checkout
 
-The function records its own order, then asks for a Stripe Checkout session.
-The price comes from the function, never from `args`.
+`buy` takes the price from its own table, never from `args`, asks for a Stripe Checkout session, and records the order with the session's payment id before the buyer sees the page.
 
 ```ts
 // functions/buy.ts
@@ -88,15 +89,11 @@ const PRODUCTS = {
 export default async function buy(args, ctx) {
   if (!Object.hasOwn(PRODUCTS, args.productId)) throw new Error("unknown product");
   const product = PRODUCTS[args.productId];
-
   const orderId = crypto.randomUUID();
-  await ctx.bounded.set(`orders/${orderId}`, {
-    buyer: ctx.user.id,
-    productId: args.productId,
-    amountUsdCents: product.amountUsdCents,
-  });
 
   // returnUrl must be a page this app serves; the host refuses any other origin.
+  const successUrl = new URL(args.returnUrl);
+  successUrl.searchParams.set("order", orderId);
   const cancelUrl = new URL(args.returnUrl);
   cancelUrl.searchParams.set("checkout", "cancelled");
 
@@ -107,63 +104,82 @@ export default async function buy(args, ctx) {
       amountUsdCents: product.amountUsdCents,
       productName: product.name,
       reference: orderId,
-      successUrl: args.returnUrl,
+      successUrl: successUrl.toString(),
       cancelUrl: cancelUrl.toString(),
     },
     { idempotencyKey: orderId },
   );
 
-  return { orderId, paymentId: checkout.paymentId, url: checkout.url };
+  // Written before the buyer gets the url, so every checkout they can pay has an order.
+  await ctx.bounded.set(`orders/${orderId}`, {
+    buyer: ctx.user.id,
+    productId: args.productId,
+    amountUsdCents: product.amountUsdCents,
+    paymentId: checkout.paymentId,
+  });
+
+  return { orderId, url: checkout.url };
 }
 ```
 
-The browser then goes to `url`.
+The browser calls `buy` with an `Idempotency-Key` header, because a direct call that reaches `ctx.services.invoke` needs one ([ctx.services](functions-ctx-services.md#direct-invocations)).
+Without it, `ctx.services.invoke` throws `services_invocation_replay_unsafe` and the call fails.
+Use a new key for each purchase, and reuse it only to retry that same call.
+
+```ts
+import { functions } from "@bounded-sh/client";
+
+const requestId = crypto.randomUUID(); // one per purchase
+const { url } = await functions.invoke(
+  "buy",
+  { productId: "pro", returnUrl: `${location.origin}/purchase` },
+  { headers: { "Idempotency-Key": requestId } },
+);
+location.assign(url);
+```
+
 The top of the Checkout page shows the app's own name.
-The host adds `card_payment=<paymentId>` to `successUrl`, so the buyer comes back to `returnUrl?card_payment=<paymentId>`.
-Keep the `orderId` in the browser (or in the order) so the return page can send it with the payment id.
-Use a fresh, random order id for every purchase, as `crypto.randomUUID()` is in the example; the order id is the checkout's idempotency key.
+After paying, the buyer comes back to `returnUrl?order=<orderId>&card_payment=<paymentId>`: the host adds `card_payment` to `successUrl` and keeps its other parameters.
 The payment id is random, and anyone who has it can read the payment, so do not publish it beyond the buyer and your own functions.
 
 ### 2. Claim the purchase
 
-On return, a function reads the payment from the host and grants the item once.
+On return, the page calls `claim` with the `order` parameter.
+`claim` reads the payment from the host and grants the item once.
 The payment read is public: the unguessable `paymentId` is the capability, and it holds no buyer identity, so the app binds the buyer through its own order.
 
 ```ts
 // functions/claim.ts
 const HOST = "https://host.bounded.sh"; // https://host-staging.bounded.sh on staging
-const PRICES = { pro: 900 };            // the same prices as buy.ts
 
 export default async function claim(args, ctx) {
-  const { orderId, paymentId } = args;
+  const order = await ctx.bounded.get(`orders/${args.orderId}`);
+  if (!order || order.buyer !== ctx.user.id) throw new Error("unknown order");
 
-  const existing = await ctx.bounded.get(`claims/${paymentId}`);
+  const existing = await ctx.bounded.get(`claims/${order.paymentId}`);
   if (existing) return { ok: true, alreadyClaimed: true };
 
-  const order = await ctx.bounded.get(`orders/${orderId}`);
-  if (!order || order.buyer !== ctx.user.id) throw new Error("unknown order");
-  if (!Object.hasOwn(PRICES, order.productId)) throw new Error("unknown product");
-
-  const res = await fetch(`${HOST}/payments/card/payments/${encodeURIComponent(paymentId)}`);
+  const res = await fetch(`${HOST}/payments/card/payments/${encodeURIComponent(order.paymentId)}`);
   if (!res.ok) throw new Error("payment not found");
   const payment = await res.json();
 
   if (payment.appId !== ctx.appId) throw new Error("payment is for another app");
+  if (payment.reference !== args.orderId) throw new Error("payment is for another order");
+  if (payment.status === "pending") return { ok: false, pending: true }; // ask again in a few seconds
   if (payment.status !== "paid") throw new Error(`payment is ${payment.status}`);
-  if (payment.reference !== orderId) throw new Error("payment is for another order");
-  if (payment.amountUsdCents !== PRICES[order.productId]) throw new Error("wrong amount");
+  if (payment.amountUsdCents !== order.amountUsdCents) throw new Error("wrong amount");
   if (payment.disputed) throw new Error("payment is disputed");
 
   try {
     // update is false, so a second claim for the same paymentId is refused.
-    await ctx.bounded.set(`claims/${paymentId}`, {
+    await ctx.bounded.set(`claims/${order.paymentId}`, {
       userId: order.buyer,
-      orderId,
+      orderId: args.orderId,
       productId: order.productId,
       amountUsdCents: payment.amountUsdCents,
     });
   } catch (err) {
-    const raced = await ctx.bounded.get(`claims/${paymentId}`);
+    const raced = await ctx.bounded.get(`claims/${order.paymentId}`);
     if (raced) return { ok: true, alreadyClaimed: true };
     throw err;
   }
@@ -171,8 +187,9 @@ export default async function claim(args, ctx) {
 }
 ```
 
-Check the amount against the app's own price, not the order, because the order is written under the buyer's authority.
+A payment usually stops being `pending` within seconds of the buyer coming back, so the page can call `claim` again after a short wait.
 Grant the item from the `claims` row (for example, the app reads `claims` where `userId` is the signed-in user), so one `paymentId` can never grant twice.
+A buyer who paid but closed the page before coming back still has the order: offer a "restore purchases" action that calls `claim` for each of the buyer's orders that has no claim yet.
 The claim function runs as the buyer, so it only ever grants to the signed-in buyer whose order it is.
 
 ## Refunds and disputes
@@ -198,9 +215,10 @@ If `expiresAtMs` is in the past, do not send the buyer to `url`: start a new ord
 
 A refusal throws an error whose `code` is one of the codes below.
 No refusal charges anything.
-A `CARD_CHECKOUT` refusal can be retried with the same order once the cause is fixed.
-Refusals the platform makes before the card checkout runs (for example a billing-authority failure) are stored and replayed for the same idempotency key, and calling again with the same key but different arguments is refused.
-If a refusal keeps coming back, start a new order with a new order id.
+In the pattern above every `buy` call makes a new order id, so after a refusal the buyer simply tries again.
+If you reuse an idempotency key instead, send exactly the same arguments: the same key with different arguments is refused with `service_invoke_operation_conflict`, so fixing an argument needs a new key.
+Refusals the platform makes before the card checkout runs (for example a billing-authority failure) are stored and replayed for the same key.
+Errors from the services lane itself, such as `service_not_declared` (the `service:card` grant is missing) or `services_invocation_replay_unsafe` (the call had no `Idempotency-Key`), are described in [ctx.services](functions-ctx-services.md).
 
 | Code | Meaning |
 |---|---|
@@ -211,10 +229,10 @@ If a refusal keeps coming back, start a new order with a new order id.
 | `invalid_return_url` | `successUrl` or `cancelUrl` is not a valid https URL. |
 | `card_return_url_not_app_origin` | A return URL is not on an address that serves this app. |
 | `card_no_owner` | The app has no owner (it is on sale, or past its APO). |
-| `card_seller_missing` | The app's owner has not completed Stripe's setup. |
+| `card_seller_missing` | Stripe setup has not been started for the app's owner. |
 | `card_app_not_enabled` | Card payments are not switched on for this app yet. |
-| `card_seller_not_ready` | Stripe cannot take cards for the owner yet: it needs more details or is still reviewing them. |
-| `card_checkout_rate_limited` | This app created too many checkouts today. |
+| `card_seller_not_ready` | Stripe cannot take cards for the owner yet: setup is unfinished, or Stripe needs more details or is still reviewing them. |
+| `card_checkout_rate_limited` | This app made 2,000 checkout attempts in the past 24 hours; retry later. |
 | `card_stripe_error` | Stripe refused or failed the request; retry later. |
 | `card_platform_unavailable` | Bounded could not resolve the app's owner; retry later. |
 | `card_store_unavailable` | Bounded could not record the payment; retry later. |
@@ -223,8 +241,10 @@ If a refusal keeps coming back, start a new order with a new order id.
 
 - One-time payments only, in US dollars, card only (Apple Pay and Google Pay appear as card wallets). No subscriptions.
 - From 50 cents to $10,000 per sale.
-- The Checkout page shows the app's registered name, and the card statement shows the app name as a suffix.
-  The suffix needs Latin letters in the app's name; without them the statement carries no suffix.
+- Checkout adds no tax: `amountUsdCents` is the total the buyer pays.
+- The Checkout page shows the app's registered name.
+- The card statement carries a suffix made from the app's name: its letters A to Z, digits and spaces, in capitals and at most 10 characters.
+  Other characters are dropped (Café becomes CAF), and a name with no letter A to Z left gets no suffix.
 - Receipts and refunds follow the owner's Stripe account settings.
 
 ## One company, many named apps
@@ -245,6 +265,7 @@ Physical goods and services are fine, and the web version of the app is not affe
 Card sales are allowed while an app is Owned.
 They need no person-held key, because the checkout goes through Bounded.
 They stop when the APO starts: the app has no owner after that, so new checkouts are refused with `card_no_owner`.
+If the sale fails or expires, the app is Owned again and its card sales resume without being switched on again.
 A session created just before the sale stays payable for up to 35 minutes and pays the person who was the owner when the buyer started.
 The opening preflight lists an advisory `oapp_opening_card_payments` finding when the app declares `service:card`.
 A person's own Stripe keys remain a forbidden dependency for an APO; see the [capability ladder](../../openapps/docs/capability-ladder.md) and the [launch gate](../../openapps/docs/launch-gate.md).
