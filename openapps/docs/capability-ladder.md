@@ -69,6 +69,7 @@ Never "temporarily" add a user-held secret to an app headed for an APO.
   (or any individual) operates.
 - Vendor accounts billed to a person (Stripe keys, RPC providers, mail
   providers, etc.) - the Bounded-managed equivalents exist for a reason.
+  Card payments through Bounded (`service:card`, [card payments](../../bounded-backend/docs/card-payments.md)) are not one of these: they need no person-held key and are allowed while the app is Owned, but they stop when the APO starts.
 - "Deploy hooks" or admin backdoors reachable only by the creator.
 
 Credential-free public endpoints are not a rug vector, but they still need to

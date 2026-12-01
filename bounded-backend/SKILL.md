@@ -54,6 +54,7 @@ term.
 | `ctx.ai.run`, `ctx.ai.evaluate`, `ctx.ai.generateImage`, `ctx.ai.generateSpeech`, `ctx.ai.generateVideo`, `getJob`, AI without API keys | [ctx.ai](docs/functions-ctx-ai.md) |
 | `ctx.ai.transcribe`, short audio transcription on staging | [Transcription](docs/functions-ctx-ai.md#speech-to-text-with-ctxaitranscribe) |
 | `ctx.services`, managed third-party APIs, `bounded services` | [ctx.services](docs/functions-ctx-services.md) |
+| Card payments, `service:card`, `CARD_CHECKOUT`, Stripe Connect, `bounded payments card`, selling with a card, refunds and disputes | [card payments](docs/card-payments.md) |
 | `ctx.browser`, headless browser from a function, driving your own app signed in, `@const.AGENT`, agent identity | [ctx.browser](docs/functions-ctx-browser.md) |
 | `ctx.enqueue`, background jobs, queues, replay identity | [ctx.enqueue](docs/functions-ctx-enqueue.md) |
 | `ctx.build`, functions that originate governed app builds, image and video builds, `mediaSlots` | [ctx.build](docs/functions-ctx-build.md) |

@@ -55,6 +55,7 @@ family.
 | CLI, deploy, environments, source sync, domains, project config, collaborators, prompt-driven builds | **bounded-deploy** |
 | Bring or migrate an existing app; first assess preserving its stack and hosting | **bounded-deploy** ([existing app guide](../bounded-deploy/docs/porting-an-existing-app.md)) |
 | A third-party API the app needs: is it on Bounded, callable through x402, or requestable | **bounded-backend** ([ctx.services](../bounded-backend/docs/functions-ctx-services.md)) |
+| Take card payments in an app (Stripe Connect, `service:card`, `bounded payments card`) | **bounded-backend** ([card payments](../bounded-backend/docs/card-payments.md)) |
 | Embedded wallets, Solana, tokens, onchain transactions, onramp | **bounded-onchain** |
 | An app destined for openapps.xyz, "make it an oApp", "go public", "APO", "outlive its creator" | **openapps** |
 

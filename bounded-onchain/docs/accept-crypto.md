@@ -39,7 +39,7 @@ TokenPlugin labs can also use an app-created devnet mint, but do not substitute 
 > address directly with USDC, then your app submits the transaction to Bounded,
 > which verifies it on-chain and records a settlement. **Fee is 0** on this rail
 > (a direct transfer can't be split). For card payments with fiat settlement,
-> integrate a card provider directly from a Function.
+> see [card-payments.md](../../bounded-backend/docs/card-payments.md).
 
 `payments` is a **control-plane** policy block, like `openApps` / `boundaries`. It
 adds **no rules or invariants** and does not change any of your collections or
@@ -206,10 +206,11 @@ Returns `{ status: "pending" | "settled", intent, settlement? }`. The seller's
 
 ---
 
-## 4. Crypto and direct card providers
+## 4. Crypto and card payments
 
 The managed crypto rail verifies direct USDC transfers to the seller's wallet.
-For card payments or fiat payouts, integrate the chosen provider directly from
+For card payments, use Bounded's Stripe Connect rail: see [card-payments.md](../../bounded-backend/docs/card-payments.md).
+For other fiat payouts, integrate the chosen provider directly from
 a Function using app secrets.
 Keep provider settlement idempotent and grant app value only after trusted
 server-side verification.
