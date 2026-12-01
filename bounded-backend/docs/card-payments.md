@@ -125,6 +125,7 @@ export default async function buy(args, ctx) {
 The browser calls `buy` with an `Idempotency-Key` header, because a direct call that reaches `ctx.services.invoke` needs one ([ctx.services](functions-ctx-services.md#direct-invocations)).
 Without it, `ctx.services.invoke` throws `services_invocation_replay_unsafe` and the call fails.
 Use a new key for each purchase, and reuse it only to retry that same call.
+If the retry answers `409 invocation_replayed`, the first call finished but its answer was lost: start a new purchase with a new key, and the unpaid order expires on its own.
 
 ```ts
 import { functions } from "@bounded-sh/client";
@@ -165,10 +166,10 @@ export default async function claim(args, ctx) {
 
   if (payment.appId !== ctx.appId) throw new Error("payment is for another app");
   if (payment.reference !== args.orderId) throw new Error("payment is for another order");
-  if (payment.status === "pending") return { ok: false, pending: true }; // ask again in a few seconds
-  if (payment.status !== "paid") throw new Error(`payment is ${payment.status}`);
+  // pending: ask again in a few seconds; expired or refunded: nothing to grant.
+  if (payment.status !== "paid") return { ok: false, status: payment.status };
+  if (payment.disputed) return { ok: false, status: "disputed" };
   if (payment.amountUsdCents !== order.amountUsdCents) throw new Error("wrong amount");
-  if (payment.disputed) throw new Error("payment is disputed");
 
   try {
     // update is false, so a second claim for the same paymentId is refused.
@@ -187,9 +188,10 @@ export default async function claim(args, ctx) {
 }
 ```
 
-A payment usually stops being `pending` within seconds of the buyer coming back, so the page can call `claim` again after a short wait.
+A payment usually stops being `pending` within seconds of the buyer coming back, so while `claim` answers `status: "pending"` the page can call it again after a short wait.
 Grant the item from the `claims` row (for example, the app reads `claims` where `userId` is the signed-in user), so one `paymentId` can never grant twice.
 A buyer who paid but closed the page before coming back still has the order: offer a "restore purchases" action that calls `claim` for each of the buyer's orders that has no claim yet.
+Every cancelled or abandoned checkout also leaves an order, which ends `expired`, so handle each order on its own and skip the ones that answer `ok: false`.
 The claim function runs as the buyer, so it only ever grants to the signed-in buyer whose order it is.
 
 ## Refunds and disputes
@@ -213,12 +215,12 @@ The session is payable for up to 35 minutes.
 The same `idempotencyKey` replays the same answer, including its `url` and `expiresAtMs`, even after the session has expired; a replayed answer also carries `replayed: true`.
 If `expiresAtMs` is in the past, do not send the buyer to `url`: start a new order with a new order id.
 
-A refusal throws an error whose `code` is one of the codes below.
+A card refusal throws an error whose `code` is one of the codes below.
 No refusal charges anything.
 In the pattern above every `buy` call makes a new order id, so after a refusal the buyer simply tries again.
 If you reuse an idempotency key instead, send exactly the same arguments: the same key with different arguments is refused with `service_invoke_operation_conflict`, so fixing an argument needs a new key.
 Refusals the platform makes before the card checkout runs (for example a billing-authority failure) are stored and replayed for the same key.
-Errors from the services lane itself, such as `service_not_declared` (the `service:card` grant is missing) or `services_invocation_replay_unsafe` (the call had no `Idempotency-Key`), are described in [ctx.services](functions-ctx-services.md).
+Two errors come from the services lane rather than from card checkout: `service_not_declared` (the `service:card` grant is missing) and `services_invocation_replay_unsafe` (the call had no `Idempotency-Key`).
 
 | Code | Meaning |
 |---|---|
