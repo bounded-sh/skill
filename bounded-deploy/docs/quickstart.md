@@ -32,8 +32,13 @@ anything changes; fix what the message names and run it again. Never retry
 `bounded deploy --create` on an ambiguous outcome, because it can create another
 app; see the incident router in this skill's SKILL.md.
 
-The create deploy records the new `appId` in `bounded.json`. Later policy
-releases use:
+The create deploy records the new `appId` in `bounded.json`. It also makes the
+app an OpenApp: the CLI syncs its source, brings it in with its agent off, and
+prints its OpenApps page, where the creator starts the agent when they want it.
+Until then the app is hosted like any other, and later deploys update it
+directly. When the venue refuses (the CLI prints why) or the environment has no
+venue, the app stays a plain app that can be brought in later from the launch
+page; `--no-openapp` skips this step. Later policy releases use:
 
 ```bash
 bounded deploy

@@ -13,7 +13,9 @@ Use this skill for the app's capability constraints and, when requested, its lif
 - **External coding agent working for the creator of an Owned app:** use [creator publishing](../bounded-deploy/docs/quickstart.md#publish-an-owned-openapps-frontend-from-local-source) for a tested local frontend change.
   Having an app agent does not require sending that change through an AI run.
   `bounded propose --submit` from the clone publishes it the same way for whoever may publish the app, a person who is its co-creator included; its policy and function changes go live too when the caller may deploy them (a co-creator may deploy almost all of them), and `--review` posts it for the app agent instead.
-- **External coding agent bringing an app the creator already has:** deploy it with source under the creator's account ([porting](../bounded-deploy/docs/porting-an-existing-app.md)); the creator brings it in from the OpenApps launch page, and it stays Owned.
+- **External coding agent bringing an app the creator already has:** deploy it with source under the creator's account ([porting](../bounded-deploy/docs/porting-an-existing-app.md)).
+  An app `bounded deploy --create` makes is an OpenApp from the start: the CLI brings it in with its agent off and prints its OpenApps page, where the creator starts the agent; it stays Owned, and later deploys update it directly.
+  The launch page's "Bring your own build" is for an app that is not an OpenApp yet, such as one created with `--no-openapp` or before this default.
   Bringing an app needs no `"oapp": true`, egress boundary, or `bounded oapp preflight`; those belong to its Autonomous Public Offering (APO).
 - **Creator requesting an app's APO:** use the lifecycle, launch-gate, and preflight references for the current phase.
   A build or edit request does not by itself request an APO; continue work already authorized by the user.
