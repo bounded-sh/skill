@@ -1,6 +1,6 @@
 # Card payments - sell with a card, paid to your own Stripe account
 
-**What's in here:** how an app takes one-time card payments through Stripe Connect direct charges - the owner's setup, the function pattern, refunds and disputes, the refusal codes, and the limits.
+**What's in here:** how an app takes one-time card payments through Stripe Connect direct charges - how it is switched on, the function pattern, refunds and disputes, the refusal codes, and the limits.
 Part of the **bounded-backend** skill.
 The crypto equivalent is [accept-crypto.md](../../bounded-onchain/docs/accept-crypto.md); the managed-service call used here is [ctx.services](functions-ctx-services.md).
 
@@ -15,24 +15,19 @@ Bounded keeps 1% of each sale as an application fee and never holds the money.
 It is for an app that has an owner.
 An app with no owner (on sale in an Autonomous Public Offering, or past it) cannot sell by card.
 
-## Owner setup
+## Setup
 
-One Stripe account covers all of an owner's apps, and each app is turned on by its owner.
-Only the owner can do this; a collaborator or co-creator can write the app's code but cannot make their Stripe account the merchant for an app.
+Card payments are in early access, and Bounded switches them on one app at a time.
+To use them, ask Bounded support to switch them on for your app, with its app id.
+The app's owner completes Stripe's hosted setup once, entering the business, bank and identity details Stripe asks for; Bounded provides the link.
+When Stripe can take cards for the owner, Bounded switches the app on.
 
-- **OpenApps:** open the app's Money page, choose "Set up card payments", finish Stripe's hosted form, then turn on "Accept card payments in this app".
-  Each further app is one click.
-- **Bounded CLI:**
+The merchant is always the app's owner, the Bounded account that owns the app.
+A collaborator or co-creator can write the app's code, but the money goes to the owner's Stripe account.
+One Stripe setup covers every app the same account owns, and Bounded switches each further app on separately.
 
-```sh
-bounded payments card setup --app-id <appId>    # prints and opens Stripe's hosted form
-bounded payments card status --app-id <appId>   # the seller state and whether this app is on
-bounded payments card enable --app-id <appId>   # accept card payments in this app
-bounded payments card disable --app-id <appId>  # stop accepting them
-```
-
-`status` explains the seller state in plain words; with `--json` it is one of `on`, `needs_info` (Stripe needs more details), `incomplete`, `pending`, or `none` (not set up).
-A checkout is refused until the state is `on` and the app is enabled.
+You can write and deploy the code below before then: until the app is switched on, every checkout is refused and nothing is charged.
+`card_seller_missing` means the owner has not completed Stripe's setup, `card_seller_not_ready` means Stripe needs more details or is still reviewing them, and `card_app_not_enabled` means this app is not switched on yet.
 
 ## The app pattern
 
@@ -216,9 +211,9 @@ If a refusal keeps coming back, start a new order with a new order id.
 | `invalid_return_url` | `successUrl` or `cancelUrl` is not a valid https URL. |
 | `card_return_url_not_app_origin` | A return URL is not on an address that serves this app. |
 | `card_no_owner` | The app has no owner (it is on sale, or past its APO). |
-| `card_seller_missing` | The owner has not set up card payments. |
-| `card_app_not_enabled` | The owner has not turned card payments on for this app. |
-| `card_seller_not_ready` | Stripe is not ready to take payments for the owner (see `status`). |
+| `card_seller_missing` | The app's owner has not completed Stripe's setup. |
+| `card_app_not_enabled` | Card payments are not switched on for this app yet. |
+| `card_seller_not_ready` | Stripe cannot take cards for the owner yet: it needs more details or is still reviewing them. |
 | `card_checkout_rate_limited` | This app created too many checkouts today. |
 | `card_stripe_error` | Stripe refused or failed the request; retry later. |
 | `card_platform_unavailable` | Bounded could not resolve the app's owner; retry later. |
@@ -236,7 +231,8 @@ If a refusal keeps coming back, start a new order with a new order id.
 
 One owner account can own many apps and sell from all of them through one Stripe account.
 Each checkout shows that app's own name and statement suffix, while receipts and legal terms carry the company.
-Each app is turned on separately.
+Bounded switches each app on separately.
+Apps owned by a different Bounded account, such as a teammate's own login, are paid to that account's own Stripe setup.
 
 ## Store builds
 
@@ -250,5 +246,5 @@ Card sales are allowed while an app is Owned.
 They need no person-held key, because the checkout goes through Bounded.
 They stop when the APO starts: the app has no owner after that, so new checkouts are refused with `card_no_owner`.
 A session created just before the sale stays payable for up to 35 minutes and pays the person who was the owner when the buyer started.
-The opening preflight lists a `card_payments` finding when the app declares `service:card`.
+The opening preflight lists an advisory `oapp_opening_card_payments` finding when the app declares `service:card`.
 A person's own Stripe keys remain a forbidden dependency for an APO; see the [capability ladder](../../openapps/docs/capability-ladder.md) and the [launch gate](../../openapps/docs/launch-gate.md).

@@ -248,8 +248,8 @@ If an app built on Bounded needs to charge its own end-users, it can take card
 payments through Bounded (paid to the owner's own Stripe account, with a 1%
 platform fee), accept direct USDC, or use the app's own payment provider
 integrated through functions and secrets.
-Card payments are set up with `bounded payments card` and used from a function
-through `service:card`; see [card-payments.md](../../bounded-backend/docs/card-payments.md).
+Card payments are in early access: Bounded switches them on for each app, and a
+function uses them through `service:card`; see [card-payments.md](../../bounded-backend/docs/card-payments.md).
 
 When using your own provider, verify payment server-side, write an idempotent
 claim record, and grant goods or credits through the app's policy-protected data
