@@ -25,10 +25,10 @@ Only the owner can do this; a collaborator or co-creator can write the app's cod
 - **Bounded CLI:**
 
 ```sh
-bounded payments card setup --app <appId>    # prints and opens Stripe's hosted form
-bounded payments card status --app <appId>   # the seller state and whether this app is on
-bounded payments card enable --app <appId>   # accept card payments in this app
-bounded payments card disable --app <appId>  # stop accepting them
+bounded payments card setup --app-id <appId>    # prints and opens Stripe's hosted form
+bounded payments card status --app-id <appId>   # the seller state and whether this app is on
+bounded payments card enable --app-id <appId>   # accept card payments in this app
+bounded payments card disable --app-id <appId>  # stop accepting them
 ```
 
 `status` shows one of: `on`, `needs_info` (Stripe needs more details), `incomplete`, `pending`, or `none` (not set up).
@@ -46,7 +46,6 @@ Both rules below keep the price on the server, so the buyer cannot change it.
       { "id": "card", "allow": ["service:card", "host.bounded.sh"], "mode": "locked" }
     ]
   },
-  "constants": { "SERVICE": "<service-identity-address>" },
   "orders/$orderId": {
     "rules": {
       "read": "@user.id != null && @user.id == @data.buyer",
@@ -59,7 +58,7 @@ Both rules below keep the price on the server, so the buyer cannot change it.
   "claims/$paymentId": {
     "rules": {
       "read": "@user.id != null && @user.id == @data.userId",
-      "create": "@user.id != null && @user.id == @const.SERVICE",
+      "create": "@origin.kind == 'function' && @origin.module == 'claim' && @user.id != null && @user.id == @newData.userId",
       "update": "false",
       "delete": "false"
     },
@@ -67,15 +66,17 @@ Both rules below keep the price on the server, so the buyer cannot change it.
   },
   "functions": {
     "buy": { "auth": "@user.id != null", "entry": "functions/buy.ts" },
-    "claim": { "auth": "@user.id != null", "entry": "functions/claim.ts", "actAs": "<service-identity-address>" }
+    "claim": { "auth": "@user.id != null", "entry": "functions/claim.ts" }
   }
 }
 ```
 
 `service:card` is the grant for the `CARD` toolkit.
 `host.bounded.sh` is declared because the claim function reads the payment from the Bounded host; use `host-staging.bounded.sh` on staging.
-Only the claim function writes `claims`, as the service identity, so the buyer cannot forge a purchase from the client.
-The claim function's body is therefore the whole guard: it grants only to the buyer named on the order, and only after the checks below.
+The `claims` create rule requires `@origin.kind == 'function' && @origin.module == 'claim'`, so only a write made from inside the `claim` function is accepted and the buyer cannot forge a purchase from the client (see [principals-and-origins.md](principals-and-origins.md)).
+The `claim` function has no `actAs`: it runs as the signed-in buyer, so it reads the buyer's own order and writes the claim under the buyer's own identity (`userId` must equal `@user.id`).
+It does not act as a service identity, because a user-invoked `actAs` function needs an admin-gated `auth` rule (see [service-keys.md](service-keys.md)).
+The function body still holds the payment checks below; the rule only decides which code may write the row.
 On an oApp, a function that declares its own `egress` must repeat every `service:` entry exactly.
 
 ### 1. Start a checkout
@@ -90,8 +91,8 @@ const PRODUCTS = {
 };
 
 export default async function buy(args, ctx) {
+  if (!Object.hasOwn(PRODUCTS, args.productId)) throw new Error("unknown product");
   const product = PRODUCTS[args.productId];
-  if (!product) throw new Error("unknown product");
 
   const orderId = crypto.randomUUID();
   await ctx.bounded.set(`orders/${orderId}`, {
@@ -125,6 +126,8 @@ The browser then goes to `url`.
 The top of the Checkout page shows the app's own name.
 The host adds `card_payment=<paymentId>` to `successUrl`, so the buyer comes back to `returnUrl?card_payment=<paymentId>`.
 Keep the `orderId` in the browser (or in the order) so the return page can send it with the payment id.
+Order ids must be random, as `crypto.randomUUID()` is in the example.
+The payment id is derived from the app and the idempotency key, and the payment read is public, so a guessable order id would make the payment id guessable.
 
 ### 2. Claim the purchase
 
@@ -143,7 +146,8 @@ export default async function claim(args, ctx) {
   if (existing) return { ok: true, alreadyClaimed: true };
 
   const order = await ctx.bounded.get(`orders/${orderId}`);
-  if (!order) throw new Error("unknown order");
+  if (!order || order.buyer !== ctx.user.id) throw new Error("unknown order");
+  if (!Object.hasOwn(PRICES, order.productId)) throw new Error("unknown product");
 
   const res = await fetch(`${HOST}/payments/card/payments/${encodeURIComponent(paymentId)}`);
   if (!res.ok) throw new Error("payment not found");
@@ -174,7 +178,7 @@ export default async function claim(args, ctx) {
 
 Check the amount against the app's own price, not the order, because the order is written under the buyer's authority.
 Grant the item from the `claims` row (for example, the app reads `claims` where `userId` is the signed-in user), so one `paymentId` can never grant twice.
-The claim function does not need the buyer to be the caller: it only ever grants to `order.buyer`.
+The claim function runs as the buyer, so it only ever grants to the signed-in buyer whose order it is.
 
 ## Refunds and disputes
 
@@ -197,7 +201,10 @@ The session is payable for up to 35 minutes.
 The same `idempotencyKey` replays the same session; once it has expired, start a new order with a new order id.
 
 A refusal throws an error whose `code` is one of the codes below.
-No refusal charges anything, and the same order can be retried once the cause is fixed.
+No refusal charges anything.
+A `CARD_CHECKOUT` refusal can be retried with the same order once the cause is fixed.
+Refusals the platform makes before the card checkout runs (for example a billing-authority failure) are stored and replayed for the same idempotency key, and calling again with the same key but different arguments is refused.
+If a refusal keeps coming back, start a new order with a new order id.
 
 | Code | Meaning |
 |---|---|
