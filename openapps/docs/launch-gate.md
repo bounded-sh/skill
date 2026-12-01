@@ -80,6 +80,12 @@ From the start of the sale the app's public origins are also pinned to the app i
 A request from its openapps.xyz address (or its address on a partner venue's domain), or from its own `https://<appId>.bounded.page` host, may only name this app: realtime, its WebSocket handshake, and function invokes answer `403` with `origin_app_mismatch` when the page names any other app id, however that id was produced.
 The app's `bounded.page` slug host and its custom domains are not pinned.
 
+Card sales through Bounded stop here too.
+They are allowed while the app is Owned and need no person-held key, but the app has no owner once the sale starts, so new checkouts are refused (`card_no_owner`); a session created just before stays payable for up to 35 minutes.
+`bounded oapp preflight` lists an advisory `oapp_opening_card_payments` finding when the app declares `service:card`.
+A person's own Stripe keys remain a forbidden dependency for an APO ([capability ladder](capability-ladder.md)).
+See [card payments](../../bounded-backend/docs/card-payments.md).
+
 The app itself is held by the platform from then on: owner and collaborator changes are refused with `managed_app_mutation_forbidden`, and only the agent's releases change it ([lifecycle](lifecycle.md)).
 
 ## Community code contributions

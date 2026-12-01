@@ -198,6 +198,12 @@ const bal = await ctx.services.invoke("ALCHEMY_TOKEN_BALANCES", {
   schema and per-call cost. For when to use these versus onchain collections
   and chain views, see the bounded-onchain skill's `chain-data.md`.
 
+### Card payments: the CARD toolkit
+
+Once Bounded has switched card payments on for an app, a function whose egress carries the `service:card` grant can start a Stripe Checkout with `ctx.services.invoke("CARD_CHECKOUT", args, { idempotencyKey })`.
+The money goes to the app owner's own Stripe account, not to the services ledger, so the call is free and Bounded keeps 1% of the sale.
+The arguments, the claim pattern and every refusal code are in [card-payments.md](card-payments.md).
+
 For transactional email, SMS, or WhatsApp, use a real provider integration and
 keep provider keys in secrets. Do not expose a shared provider key or treat
 Bounded Auth OTP as recipient consent for app-originated messages.

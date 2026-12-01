@@ -60,6 +60,7 @@ Read only the row matching the current task or term.
 | Bring-your-own Solana wallet login, `walletLogin`, Phantom / Wallet-Standard, SIWS | [wallet login](../bounded-frontend/docs/auth.md#solana-wallet-login-bring-your-own) |
 | `onramp()`, buy SOL/USDC by card, Coinbase Onramp, wallet top-up | [onramp](docs/onramp.md) |
 | Accept crypto/USDC, `payments.acceptCrypto`, seller settlement, direct-transfer rail | [accept crypto](docs/accept-crypto.md) |
+| Accept card payments (not crypto), `service:card` | [card payments](../bounded-backend/docs/card-payments.md) |
 
 ## Rules Of Thumb
 
