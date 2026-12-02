@@ -339,7 +339,7 @@ The essentials:
 - **Speech is billed per character** (Unicode code points), reserved exactly before the call and settled from the gateway's reported cost plus Bounded's markup.
   Only speech models with a per-character price are accepted; token-priced speech models fail before generation with `ai_media_model_unknown` (403).
   Languages differ by model: check that the model speaks your language; an unsupported language, or text longer than the provider takes, fails with `ai_media_failed` and is refunded.
-- **Music is billed per second of song**: the requested `durationSeconds` is reserved before the call and settled from the gateway's reported cost plus Bounded's markup.
+- **Music is billed per second of song**: the requested `durationSeconds` plus one second is reserved before the call, then settled from the gateway's reported cost plus Bounded's markup and the rest released.
   Only models the gateway lists as music are accepted, and any option the call does not take is refused rather than ignored.
   A prompt that names an artist or band, or quotes copyrighted lyrics, fails with `ai_content_moderated` (422) and is refunded.
   The call waits for the whole song, up to six minutes, so declare `"timeout": 420` on the function in `policy.json` (the default is 30 seconds).
