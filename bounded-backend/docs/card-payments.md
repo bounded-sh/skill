@@ -204,14 +204,19 @@ Use it for a plan the buyer keeps paying for; use a one-time payment for anythin
 
 ### 1. Start it with the same `buy`
 
-Give the product its interval in `buy`'s table, beside its price, and pass it on:
+Give the product its interval in `buy`'s table, beside its price, refuse a buyer who already has a live subscription, and pass the interval on (`hasLiveSubscription` is in the module in step 2):
 
 ```ts
 // functions/buy.ts
+import { hasLiveSubscription } from "./read-subscription";
+
 const PRODUCTS = {
   pro: { name: "Pro upgrade", amountUsdCents: 900 },
   plus: { name: "Plus", amountUsdCents: 500, interval: "month" },
 };
+
+// ...in buy, after picking the product:
+  if (product.interval && (await hasLiveSubscription(ctx))) throw new Error("already subscribed");
 
 // ...and in the CARD_CHECKOUT arguments, after cancelUrl:
       ...(product.interval ? { interval: product.interval } : {}),
@@ -243,6 +248,23 @@ export async function readSubscription(ctx, orderId) {
   if (payment.amountUsdCents !== order.amountUsdCents) throw new Error("wrong amount");
   return { order, payment };
 }
+
+// Each finished Checkout is its own subscription, so buy refuses a second live one.
+export async function hasLiveSubscription(ctx) {
+  let cursor = null;
+  do {
+    const page = await ctx.bounded.get("orders", { filter: { buyer: ctx.user.id }, limit: 50, cursor });
+    for (const order of page.data) {
+      if (!order.paymentId) continue; // a row an older version of buy left without a checkout
+      const res = await fetch(`${HOST}/payments/card/payments/${encodeURIComponent(order.paymentId)}`);
+      if (!res.ok) throw new Error("payment not found");
+      const payment = await res.json();
+      if (payment.interval && (payment.status === "paid" || payment.status === "past_due")) return true;
+    }
+    cursor = page.nextCursor;
+  } while (cursor);
+  return false;
+}
 ```
 
 ```ts
@@ -269,8 +291,8 @@ if (order.productId !== "plus" || payment.status !== "paid") throw new Error("Pl
 
 The page knows the buyer's orders, because the `orders` rule lets a buyer read their own.
 Every checkout leaves an order, so a buyer who started Checkout twice has two: use the one whose subscription reads `paid`, and skip the ones that read `expired`.
-Each finished Checkout is its own subscription, billed on its own, so while the buyer has one that reads `paid` or `past_due`, show the cancel button below instead of the subscribe button; a `past_due` buyer also needs it to change their card.
-A buyer who still finishes two Checkout pages has two subscriptions, and the owner refunds and cancels one in Stripe.
+While the buyer has a subscription that reads `paid` or `past_due`, show the cancel button below instead of the subscribe button; a `past_due` buyer also needs it to change their card.
+`buy` refuses a second one anyway, but two Checkout pages opened before either was paid can both finish: the buyer then has two subscriptions, and the owner refunds and cancels one in Stripe.
 The read is cheap: Bounded answers it from its own record, which Stripe's events keep current within seconds.
 
 The read's subscription fields:
@@ -403,7 +425,7 @@ A refusal throws like `CARD_CHECKOUT`'s, with one of these codes:
 
 - In US dollars, card only (Apple Pay and Google Pay appear as card wallets).
 - A subscription charges the same amount every month or year: no free trials, discounts, quantities, plan changes or usage-based prices.
-  A buyer moves to another plan by canceling and subscribing again; subscribing before the canceled one's paid period ends bills both.
+  A buyer moves to another plan by canceling and subscribing again once the canceled one's paid period ends.
 - From 50 cents to $10,000 per sale or per period.
 - Checkout adds no tax: `amountUsdCents` is the total the buyer pays.
 - The Checkout page shows the app's registered name.
