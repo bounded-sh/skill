@@ -335,7 +335,7 @@ The essentials:
 - **Music is billed per second of song**: the requested `durationSeconds` is reserved before the call and settled from the gateway's reported cost plus Bounded's markup.
   Only models the gateway lists as music are accepted, and any option the call does not take is refused rather than ignored.
   A prompt that names an artist or band, or quotes copyrighted lyrics, fails with `ai_content_moderated` (422) and is refunded.
-  The call waits for the whole song, which can take minutes, so give the function a `timeout` that covers it.
+  The call waits for the whole song, up to six minutes, so declare `"timeout": 420` on the function in `policy.json` (the default is 30 seconds).
 - **Generate each phrase once and store it.** Play the stored file's URL in an `<audio>` element; never call `generateSpeech` on every play.
   A storage collection anyone may read gives permanent tokenless URLs.
 - **Videos complete through a job** with `pending`, `running`, `succeeded`, or `failed` status.
