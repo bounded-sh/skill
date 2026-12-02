@@ -1,12 +1,12 @@
 # Card payments - sell with a card, paid to your own Stripe account
 
-**What's in here:** how an app takes one-time card payments through Stripe Connect direct charges - how it is switched on, the function pattern, refunds and disputes, the refusal codes, and the limits.
+**What's in here:** how an app takes card payments through Stripe Connect direct charges, once or as a monthly or yearly subscription - how it is switched on, the function pattern, the buyer's cancel page, refunds and disputes, the refusal codes, and the limits.
 Part of the **bounded-backend** skill.
 The crypto equivalent is [accept-crypto.md](../../bounded-onchain/docs/accept-crypto.md); the managed-service call used here is [ctx.services](functions-ctx-services.md).
 
 ## What it is
 
-An app owner can take card payments in their app.
+An app owner can take card payments in their app, either once or every month or year until the buyer cancels.
 The buyer pays on a Stripe Checkout page.
 The money lands in the owner's own Stripe account, and Stripe pays it out to their bank.
 The owner is the merchant: they pay Stripe's fees and handle refunds, receipts, disputes and sales tax in their own Stripe dashboard.
@@ -194,10 +194,143 @@ A buyer who paid but closed the page before coming back still has the order: off
 Every cancelled or abandoned checkout also leaves an order, which ends `expired`, so handle each order on its own and skip the ones that answer `ok: false`.
 The claim function runs as the buyer, so it only ever grants to the signed-in buyer whose order it is.
 
+## Subscriptions
+
+With `interval` set to `"month"` or `"year"`, `CARD_CHECKOUT` starts a subscription: Stripe charges the buyer `amountUsdCents` now and again every month or year until the subscription is canceled.
+Bounded keeps 1% of every charge, renewals included.
+Use it for a plan the buyer keeps paying for; use a one-time payment for anything they buy once.
+
+### 1. Start it with the same `buy`
+
+Give the product its interval in `buy`'s table, beside its price, and pass it on:
+
+```ts
+// functions/buy.ts
+const PRODUCTS = {
+  pro: { name: "Pro upgrade", amountUsdCents: 900 },
+  plus: { name: "Plus", amountUsdCents: 500, interval: "month" },
+};
+
+// ...and in the CARD_CHECKOUT arguments, after cancelUrl:
+      interval: product.interval, // undefined, so left out, for a one-time product
+```
+
+The rest of `buy` is unchanged: the order records the buyer, the price and the payment id, and the buyer goes to Checkout and comes back to `returnUrl?order=<orderId>&card_payment=<paymentId>`.
+
+### 2. Check it whenever you serve it
+
+Do not use `claim` for a subscription: a claim grants for good, and a subscription is paid only for as long as its payment read says `status: "paid"`.
+Read the payment each time you serve the paid feature, from one shared module.
+It sits beside the function entries, so a relative import reaches it ([functions.md](functions.md)):
+
+```ts
+// functions/read-subscription.ts - a module, not a function
+const HOST = "https://host.bounded.sh"; // https://host-staging.bounded.sh on staging
+
+export async function readSubscription(ctx, orderId) {
+  const order = await ctx.bounded.get(`orders/${orderId}`);
+  if (!order || order.buyer !== ctx.user.id) throw new Error("unknown order");
+
+  const res = await fetch(`${HOST}/payments/card/payments/${encodeURIComponent(order.paymentId)}`);
+  if (!res.ok) throw new Error("payment not found");
+  const payment = await res.json();
+
+  if (payment.appId !== ctx.appId) throw new Error("payment is for another app");
+  if (payment.reference !== orderId) throw new Error("payment is for another order");
+  if (!payment.interval) throw new Error("not a subscription");
+  if (payment.amountUsdCents !== order.amountUsdCents) throw new Error("wrong amount");
+  return { order, payment };
+}
+```
+
+```ts
+// functions/subscription.ts - what the page shows
+import { readSubscription } from "./read-subscription";
+
+export default async function subscription(args, ctx) {
+  const { payment } = await readSubscription(ctx, args.orderId);
+  return {
+    active: payment.status === "paid",
+    status: payment.status,
+    paidUntilMs: payment.paidUntilMs,
+    cancelAtPeriodEnd: payment.cancelAtPeriodEnd,
+  };
+}
+```
+
+A function that does the paid work starts with the same check:
+
+```ts
+const { payment } = await readSubscription(ctx, args.orderId);
+if (payment.status !== "paid") throw new Error("subscription is not active");
+```
+
+The page knows the buyer's orders, because the `orders` rule lets a buyer read their own.
+Every checkout leaves an order, so a buyer who started Checkout twice has two: use the one whose subscription reads `paid`, and skip the ones that read `expired`.
+The read is cheap: Bounded answers it from its own record, which Stripe's events keep current within seconds.
+
+The read's subscription fields:
+
+- `status` is `pending` (Checkout not finished), `paid` (the buyer has it), `past_due` (a renewal charge failed), `canceled` (ended for good) or `expired` (Checkout never finished).
+- `paid` covers the time while a renewal is being charged, and stays `paid` after the buyer cancels, until the paid period ends.
+- `past_due` goes back to `paid` if one of Stripe's retries succeeds; the retry schedule, and whether Stripe then cancels, are the owner's Stripe settings.
+  Granting only `paid` is the simple rule.
+- `interval` is `"month"` or `"year"` (`null` for a one-time payment), and `paidAtMs` is when the subscription started.
+- `paidUntilMs` is the end of the latest period the buyer has paid for.
+  Stripe charges each renewal about an hour after the period ends, so `paidUntilMs` can sit in the past for that hour while `status` is still `paid`: grant by `status`, and use `paidUntilMs` to show the renewal or end date.
+- `cancelAtPeriodEnd` is `true` when the subscription will end at `paidUntilMs` instead of renewing.
+
+Add `subscription` and `manage` (below) to the policy's functions; the module needs no entry:
+
+```json
+{
+  "functions": {
+    "buy": { "auth": "@user.id != null", "entry": "functions/buy.ts" },
+    "claim": { "auth": "@user.id != null", "entry": "functions/claim.ts" },
+    "subscription": { "auth": "@user.id != null", "entry": "functions/subscription.ts" },
+    "manage": { "auth": "@user.id != null", "entry": "functions/manage.ts" }
+  }
+}
+```
+
+### 3. Let the buyer cancel
+
+Every app that sells a subscription gives the buyer a way to cancel it.
+`CARD_MANAGE` opens a Stripe page for that subscription where the buyer cancels it (at the end of the paid period), changes the card, and sees past invoices:
+
+```ts
+// functions/manage.ts
+export default async function manage(args, ctx) {
+  const order = await ctx.bounded.get(`orders/${args.orderId}`);
+  if (!order || order.buyer !== ctx.user.id) throw new Error("unknown order");
+
+  // A new key each time: the same key replays the first page, which lasts only minutes.
+  const page = await ctx.services.invoke(
+    "CARD_MANAGE",
+    { paymentId: order.paymentId, returnUrl: args.returnUrl },
+    { idempotencyKey: crypto.randomUUID() },
+  );
+  return { url: page.url };
+}
+```
+
+The button calls `manage` when the buyer clicks it, with a new `Idempotency-Key` header like `buy` (it reaches `ctx.services.invoke` too), and sends the browser straight to `url`; Stripe's page links back to `returnUrl`.
+`CARD_MANAGE` keeps working after the app is switched off or its APO starts, so a buyer can always cancel.
+
+### Renewals
+
+Before Stripe charges a renewal, Bounded checks that the app still sells by card through the same owner: the app is switched on, it still has an owner, and the subscription belongs to that owner's Stripe account.
+If not, Bounded cancels the subscription, the buyer is not charged again, and the read says `canceled`.
+So switching an app off, starting its APO or changing its owner stops new checkouts at once and ends each subscription at its next renewal.
+
+Subscription charges show the owner's own statement descriptor, without the app's suffix.
+`amountRefundedUsdCents` and `disputed` track one-time payments only.
+A subscription's refunds and disputes are in the owner's Stripe dashboard; to end a buyer's access, the owner cancels the subscription there, and the read then says `canceled`.
+
 ## Refunds and disputes
 
 The owner refunds and answers disputes in their Stripe dashboard.
-The public read shows what happened:
+For a one-time payment, the public read shows what happened:
 
 - `status` is `pending`, `paid`, `refunded` (fully refunded) or `expired`.
 - `amountRefundedUsdCents` is the amount refunded so far; a partial refund leaves `status` at `paid`.
@@ -209,7 +342,7 @@ Bounded does not refund for you, and the 1% fee is not returned on refunds or di
 
 ## CARD_CHECKOUT arguments and refusals
 
-Arguments: `amountUsdCents` (an integer, 50 to 1,000,000), `productName` (1 to 120 characters), `reference` (1 to 200 characters, your order id), `successUrl` and `cancelUrl` (https).
+Arguments: `amountUsdCents` (an integer, 50 to 1,000,000), `productName` (1 to 120 characters), `reference` (1 to 200 characters, your order id), `successUrl` and `cancelUrl` (https), and optionally `interval` (`"month"` or `"year"`, for a subscription).
 A success returns `{ paymentId, url, expiresAtMs }`.
 The session is payable for up to 35 minutes.
 The same `idempotencyKey` replays the same answer, including its `url` and `expiresAtMs`, even after the session has expired; a replayed answer also carries `replayed: true`.
@@ -228,6 +361,7 @@ Two errors come from the services lane rather than from card checkout: `service_
 | `invalid_amount` | The amount is not an integer between 50 and 1,000,000 cents. |
 | `invalid_product_name` | The product name is empty or longer than 120 characters. |
 | `invalid_reference` | The reference is empty or longer than 200 characters. |
+| `invalid_interval` | `interval` is set to something other than `"month"` or `"year"`. |
 | `invalid_return_url` | `successUrl` or `cancelUrl` is not a valid https URL. |
 | `card_return_url_not_app_origin` | A return URL is not on an address that serves this app. |
 | `card_no_owner` | The app has no owner (it is on sale, or past its APO). |
@@ -239,13 +373,36 @@ Two errors come from the services lane rather than from card checkout: `service_
 | `card_platform_unavailable` | Bounded could not resolve the app's owner; retry later. |
 | `card_store_unavailable` | Bounded could not record the payment; retry later. |
 
+## CARD_MANAGE arguments and refusals
+
+Arguments: `paymentId` (the subscription's, from `CARD_CHECKOUT`) and `returnUrl` (https, on an address that serves this app).
+A success returns `{ url }`, a Stripe page that lasts a few minutes.
+Only the app that started the subscription can open its page.
+A refusal throws like `CARD_CHECKOUT`'s, with one of these codes:
+
+| Code | Meaning |
+|---|---|
+| `card_payments_unavailable` | Card payments are not available in this environment. |
+| `invalid_payment_id` | `paymentId` is not a payment id. |
+| `invalid_return_url` | `returnUrl` is not a valid https URL. |
+| `card_payment_not_found` | No payment with this id was started by this app. |
+| `card_not_a_subscription` | The payment is a one-time payment. |
+| `card_subscription_not_started` | The buyer has not finished Checkout, so there is no subscription yet. |
+| `card_return_url_not_app_origin` | `returnUrl` is not on an address that serves this app. |
+| `card_manage_rate_limited` | This app opened 2,000 of these pages in the past 24 hours; retry later. |
+| `card_stripe_error` | Stripe refused or failed the request; retry later. |
+| `card_platform_unavailable` | Bounded could not check the app's addresses; retry later. |
+| `card_store_unavailable` | Bounded could not read the payment; retry later. |
+
 ## Limits
 
-- One-time payments only, in US dollars, card only (Apple Pay and Google Pay appear as card wallets). No subscriptions.
-- From 50 cents to $10,000 per sale.
+- In US dollars, card only (Apple Pay and Google Pay appear as card wallets).
+- A subscription charges the same amount every month or year: no free trials, discounts, quantities, plan changes or usage-based prices.
+  A buyer moves to another plan by canceling and subscribing again.
+- From 50 cents to $10,000 per sale or per period.
 - Checkout adds no tax: `amountUsdCents` is the total the buyer pays.
 - The Checkout page shows the app's registered name.
-- The card statement carries a suffix made from the app's name: its letters A to Z, digits and spaces, in capitals and at most 10 characters.
+- A one-time payment's card statement carries a suffix made from the app's name: its letters A to Z, digits and spaces, in capitals and at most 10 characters.
   Other characters are dropped (Café becomes CAF), and a name with no letter A to Z left gets no suffix.
 - Receipts and refunds follow the owner's Stripe account settings.
 
@@ -266,8 +423,8 @@ Physical goods and services are fine, and the web version of the app is not affe
 
 Card sales are allowed while an app is Owned.
 They need no person-held key, because the checkout goes through Bounded.
-They stop when the APO starts: the app has no owner after that, so new checkouts are refused with `card_no_owner`.
-If the sale fails or expires, the app is Owned again and its card sales resume without being switched on again.
+They stop when the APO starts: the app has no owner after that, so new checkouts are refused with `card_no_owner`, and each subscription is canceled at its next renewal.
+If the sale fails or expires, the app is Owned again and its card sales resume without being switched on again; subscriptions canceled in the meantime stay canceled.
 A session created just before the sale stays payable for up to 35 minutes and pays the person who was the owner when the buyer started.
 The opening preflight lists an advisory `oapp_opening_card_payments` finding when the app declares `service:card`.
 A person's own Stripe keys remain a forbidden dependency for an APO; see the [capability ladder](../../openapps/docs/capability-ladder.md) and the [launch gate](../../openapps/docs/launch-gate.md).

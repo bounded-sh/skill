@@ -81,7 +81,7 @@ A request from its openapps.xyz address (or its address on a partner venue's dom
 The app's `bounded.page` slug host and its custom domains are not pinned.
 
 Card sales through Bounded stop here too.
-They are allowed while the app is Owned and need no person-held key, but the app has no owner once the sale starts, so new checkouts are refused (`card_no_owner`); a session created just before stays payable for up to 35 minutes.
+They are allowed while the app is Owned and need no person-held key, but the app has no owner once the sale starts, so new checkouts are refused (`card_no_owner`) and each card subscription is canceled at its next renewal; a session created just before stays payable for up to 35 minutes.
 `bounded oapp preflight` lists an advisory `oapp_opening_card_payments` finding when the app declares `service:card`.
 A person's own Stripe keys remain a forbidden dependency for an APO ([capability ladder](capability-ladder.md)).
 See [card payments](../../bounded-backend/docs/card-payments.md).
