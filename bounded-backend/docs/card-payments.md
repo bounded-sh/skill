@@ -216,7 +216,8 @@ const PRODUCTS = {
 };
 
 // ...in buy, after picking the product:
-  if (product.interval && (await hasLiveSubscription(ctx))) throw new Error("already subscribed");
+  const subscriptions = Object.keys(PRODUCTS).filter((id) => PRODUCTS[id].interval);
+  if (product.interval && (await hasLiveSubscription(ctx, subscriptions))) throw new Error("already subscribed");
 
 // ...and in the CARD_CHECKOUT arguments, after cancelUrl:
       ...(product.interval ? { interval: product.interval } : {}),
@@ -250,17 +251,23 @@ export async function readSubscription(ctx, orderId) {
 }
 
 // Each finished Checkout is its own subscription, so buy refuses a second live one.
-export async function hasLiveSubscription(ctx) {
+// productIds are the subscription products, so one-time purchases are never read.
+export async function hasLiveSubscription(ctx, productIds) {
   let cursor = null;
   do {
-    const page = await ctx.bounded.get("orders", { filter: { buyer: ctx.user.id }, limit: 50, cursor });
-    for (const order of page.data) {
-      if (!order.paymentId) continue; // a row an older version of buy left without a checkout
-      const res = await fetch(`${HOST}/payments/card/payments/${encodeURIComponent(order.paymentId)}`);
-      if (!res.ok) throw new Error("payment not found");
-      const payment = await res.json();
-      if (payment.interval && (payment.status === "paid" || payment.status === "past_due")) return true;
-    }
+    const page = await ctx.bounded.get("orders", {
+      filter: { buyer: ctx.user.id, productId: { $in: productIds } },
+      limit: 20,
+      cursor,
+    });
+    const payments = await Promise.all(
+      page.data.filter((order) => order.paymentId).map(async (order) => {
+        const res = await fetch(`${HOST}/payments/card/payments/${encodeURIComponent(order.paymentId)}`);
+        if (!res.ok) throw new Error("payment not found");
+        return res.json();
+      }),
+    );
+    if (payments.some((p) => p.interval && (p.status === "paid" || p.status === "past_due"))) return true;
     cursor = page.nextCursor;
   } while (cursor);
   return false;
