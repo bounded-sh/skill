@@ -233,9 +233,9 @@ Credits are **per-account** (the app owner's payer pool). Two things to wire and
 > `session.live.runAs`); that live-tick path is in [ai-npcs.md](ai-npcs.md). The
 > function path above is the **general case for any app**.
 
-### ctx.ai media generation - images and speech (sync), video (async jobs)
+### ctx.ai media generation - images, speech and music (sync), video (async jobs)
 
-`ctx.ai` also generates **images, speech and video natively** - same no-keys posture,
+`ctx.ai` also generates **images, speech, music and video natively** - same no-keys posture,
 same payer attribution and billing as text AI: reserve before generation, settle the actual cost plus Bounded's markup, and release unused credits.
 Confirmed failures refund the reservation; ambiguous video outcomes retain it for reconciliation.
 Use these native APIs instead of wiring a provider with `fetch` and your own key.
@@ -287,6 +287,24 @@ export default async function sayWord(args, ctx) {
 ```
 
 ```ts
+// MUSIC - a synchronous song from a prompt. Choose a model explicitly.
+export default async function writeSong(args, ctx) {
+  const song = await ctx.ai.generateMusic({
+    model: "elevenlabs/music-v2.5",          // a gateway music model, priced per second of song
+    prompt: `${args.style}\n\nLyrics:\n${args.lyrics}`, // required: up to 4100 characters
+    durationSeconds: 120,                    // required: whole seconds, 3 to 300
+    // REQUIRED and app-global forever: key the song, so a retry replays it.
+    idempotencyKey: `song:${ctx.user.id}:${args.songId}`,
+    destinationPath: "songAudio",            // a policy-declared type:"storage" collection
+    // metadata? (declared fields); returnBase64: true - skip storage (≤8MB)
+  });
+  // song: { filePath, url?, contentType, model, durationSeconds, costMicroUsd, costCents }
+  await ctx.bounded.set(`songs/${args.songId}`, { audio: song.filePath });
+  return { audio: song.filePath };
+}
+```
+
+```ts
 // VIDEO - an async JOB (generation takes minutes). Start it, then let the
 // frontend live-subscribe to the mirror doc; or poll ctx.ai.getJob(jobId).
 export default async function makeClip(args, ctx) {
@@ -314,6 +332,10 @@ The essentials:
 - **Speech is billed per character** (Unicode code points), reserved exactly before the call and settled from the gateway's reported cost plus Bounded's markup.
   Only speech models with a per-character price are accepted; token-priced speech models fail before generation with `ai_media_model_unknown` (403).
   Languages differ by model: check that the model speaks your language; an unsupported language, or text longer than the provider takes, fails with `ai_media_failed` and is refunded.
+- **Music is billed per second of song**: the requested `durationSeconds` is reserved before the call and settled from the gateway's reported cost plus Bounded's markup.
+  Only models the gateway lists as music are accepted, and any option the call does not take is refused rather than ignored.
+  A prompt that names an artist or band, or quotes copyrighted lyrics, fails with `ai_content_moderated` (422) and is refunded.
+  The call waits for the whole song, which can take minutes, so give the function a `timeout` that covers it.
 - **Generate each phrase once and store it.** Play the stored file's URL in an `<audio>` element; never call `generateSpeech` on every play.
   A storage collection anyone may read gives permanent tokenless URLs.
 - **Videos complete through a job** with `pending`, `running`, `succeeded`, or `failed` status.
@@ -322,10 +344,10 @@ The essentials:
   Generation times out after 15 minutes; storing a completed video has its own 15-minute limit.
   Missing price receipts use the same short retry and waiver policy as text, so they do not keep a completed video pending.
   Terminal job records expire after 90 days; generated files remain app data.
-- **All three APIs require an explicit Vercel AI Gateway model.**
+- **All four APIs require an explicit Vercel AI Gateway model.**
   The examples above are verified choices; other models need supported pricing from Bounded's maintained table or the gateway catalog.
   Video also requires `durationSeconds`; use dimensions and durations supported by the chosen model.
   Unpriced requests fail before generation with `ai_media_model_unknown` (403).
 - **Branchable errors:** `ai_content_moderated` (422), `ai_credit_exhausted` (402), and `provider_not_configured` (503).
   Catch `e.code` rather than parsing error messages.
-  Use `generateImage`, `generateSpeech` or `generateVideo` for media models; `ctx.ai.run` is the text interface.
+  Use `generateImage`, `generateSpeech`, `generateMusic` or `generateVideo` for media models; `ctx.ai.run` is the text interface.
