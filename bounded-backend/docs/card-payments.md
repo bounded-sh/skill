@@ -300,6 +300,7 @@ The page knows the buyer's orders, because the `orders` rule lets a buyer read t
 Every checkout leaves an order, so a buyer who started Checkout twice has two: use the one whose subscription reads `paid`, and skip the ones that read `expired`.
 While the buyer has a subscription that reads `paid` or `past_due`, show the cancel button below instead of the subscribe button; a `past_due` buyer also needs it to change their card.
 `buy` refuses a second one anyway, but two Checkout pages opened before either was paid can both finish: the buyer then has two subscriptions, and the owner refunds and cancels one in Stripe.
+`buy` checks only the subscription products in its table, so keep a retired plan's id in that list while its subscriptions can still renew.
 The read is cheap: Bounded answers it from its own record, which Stripe's events keep current within seconds.
 
 The read's subscription fields:
