@@ -34,5 +34,5 @@ An OpenApps app holds a deal's USDC in its own policy, and the app's agent settl
 
 - The agent writes a settlement through a script the platform signs with the agent's wallet, with no review, and the app's history records it; it does not run while the app is paused.
   So the rules above are what protect the funder: the payee and amount come from the escrow itself, and the expiry lets anyone refund.
-- On a mainnet app, the app must pay the network fee for the agent's transactions (gas sponsorship, a creator setting).
+- OpenApps pays the network fee and rent of the agent's onchain transactions and charges them to the app's credits; the app's gas sponsorship setting covers only its users, so the agent needs no change to it.
 - The escrow holds everything its rules check (payee, amount, expiry), because an onchain rule cannot read the offchain deal; keep the deal offchain with the escrow's id.
