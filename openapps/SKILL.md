@@ -28,6 +28,8 @@ The project config is `openapps.json`. An older project's `bounded.json` still w
 The app's agent does not load `AGENTS.md`, `CLAUDE.md` or other repo agent files into its context.
 What guides it is `OPENAPPS.md` at the repo root (its text is capped at 8192 bytes) and the files that file links with relative Markdown links.
 Both are read at the latest published release, so an edit counts only once a release carrying it publishes.
+Only the agent's full runs read it.
+Its replies and checks read the constitution alone, so who it listens to, how it weighs people and what it may never do go in the constitution (the app's Constitution page), not in `OPENAPPS.md`.
 
 ## Capability constraints
 
