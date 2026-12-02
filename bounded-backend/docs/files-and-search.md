@@ -148,6 +148,28 @@ Two consequences worth designing around:
 collection. A rule that merely admits every *authenticated* caller
 (`@user.id != null`) is **not** anonymous-readable and still yields signed links.
 
+### Deleting a file from a function
+
+**Staging preview.** Deploy the app and its functions with `--env staging` to use this method.
+Use `await ctx.bounded.deleteFile(filePath)` with the full path of a file in a declared storage collection.
+Bounded checks the acting identity, verified function origin, file delete rule, and invariants before removing the file document.
+For scheduled cleanup, configure the function to act as a dedicated service identity and scope the file delete rule to that identity, the function's origin, and the file's expiry.
+A scheduled function without `actAs` has a null user identity and a verified function origin, which the delete rule can check alongside expiry.
+Use `deleteFile` for the file bytes and storage accounting.
+
+The result is `{ status }` with these values.
+
+| Status | Meaning |
+|---|---|
+| `deleted` | The file document was removed and object deletion was acknowledged. |
+| `queued` | The file document was removed and a durable object deletion retry is queued. |
+| `pending` | The file document was removed and the object is left to orphan reconciliation. |
+| `absent` | No file document remained at that path. |
+
+Policy refusals and unexpected failures throw.
+Once the file document is gone, previously issued download URLs can no longer read it.
+Redeploy existing staging functions so their pinned runtime includes the method.
+
 ## Search — `search: { fields: [...] }`
 
 Declare which `String` fields are full-text indexed. The runtime maintains the

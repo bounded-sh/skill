@@ -329,6 +329,13 @@ The essentials:
 
 - **Images are normal Bounded files** governed by the storage collection's read rules.
   Persist `filePath`, then resolve URLs with `getFiles`; private download URLs expire after about 60 seconds.
+- **Staging preview.** For an app and functions deployed with `--env staging`, edit with one or two inline references using `ctx.ai.generateImage({ model: "spacexai/grok-imagine-image-2.0", prompt, referenceImages, destinationPath, idempotencyKey })`.
+  Each reference has `mediaType` (`image/jpeg`, `image/png`, or `image/webp`) and `base64` (standard base64 bytes).
+  Inputs can total up to 512 KiB decoded, and their order is preserved.
+  The reviewed edit profile returns one medium-quality 1K image, and bills for each input and the output.
+  The gateway requires zero data retention and no prompt training for these calls.
+  For private photos, use a policy-governed storage destination so the bytes follow your app's file deletion rules.
+  `returnBase64: true` puts the result bytes in the durable operation replay response.
 - **Speech is billed per character** (Unicode code points), reserved exactly before the call and settled from the gateway's reported cost plus Bounded's markup.
   Only speech models with a per-character price are accepted; token-priced speech models fail before generation with `ai_media_model_unknown` (403).
   Languages differ by model: check that the model speaks your language; an unsupported language, or text longer than the provider takes, fails with `ai_media_failed` and is refunded.
