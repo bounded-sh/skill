@@ -148,6 +148,30 @@ Two consequences worth designing around:
 collection. A rule that merely admits every *authenticated* caller
 (`@user.id != null`) is **not** anonymous-readable and still yields signed links.
 
+### Saving a file from a function
+
+**Staging preview.** Deploy the app and its functions with `--env staging` to use this method.
+Use `await ctx.bounded.setFile(filePath, base64, { contentType, metadata })` to save bytes the function holds, such as a picture from an outside service, as a file in a declared storage collection.
+Pass a full file path named from your own data, such as `pictures/<storyId>-<page>`: saving to the same path again replaces that file, so a retried function never leaves a second one.
+The bytes are standard base64 without a data URL prefix, at most 8 MiB; a larger file still needs a client `setFile` upload.
+Without `contentType`, a JPEG, PNG, WebP, GIF or common audio type is read from the bytes, and anything else is stored as `application/octet-stream`.
+`metadata` sets your declared fields, validated as for the client's `setFile`.
+Bounded checks the acting identity, verified function origin, the collection's create rule (its update rule when a file is already at that path), and invariants before storing the file.
+A scheduled function without `actAs` saves with a null user identity and a verified function origin, which the create rule can check.
+A collection whose update rule refuses, such as `"update": "false"`, also refuses a second save to the same path, so there a retry throws once the first save has landed.
+
+```ts
+const { filePath } = await ctx.bounded.setFile(`pictures/${args.storyId}-${args.page}`, picture, {
+  contentType: "image/png",
+  metadata: { storyId: args.storyId },
+});
+await ctx.bounded.set(`pages/${args.storyId}-${args.page}`, { picture: filePath });
+```
+
+The result is `{ filePath, contentType, url? }`, where `url` follows the same two modes as `getFiles`, so store `filePath` rather than a signed `url`.
+Policy refusals and invalid input throw.
+Redeploy existing staging functions so their pinned runtime includes the method.
+
 ### Deleting a file from a function
 
 **Staging preview.** Deploy the app and its functions with `--env staging` to use this method.
