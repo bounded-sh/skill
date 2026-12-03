@@ -165,7 +165,7 @@ const bytes = new Uint8Array(await response.arrayBuffer());
 
 The result is `{ filePath, url, contentType }`, where `url` follows the same two modes as `getFiles`, so fetch a signed `url` right away.
 Anyone who holds a link can download the file while the link lives, so never hand a private file's link to someone the read rule would refuse.
-It throws an error with `code: "storage_file_not_found"` when the file is missing or not yet uploaded, with `code: "policy_denied"` when the read rule refuses, and also for a malformed path or one outside a storage collection.
+`getFile` throws an error with `code: "storage_file_not_found"` when the file is missing or not yet uploaded, with `code: "policy_denied"` when the read rule refuses, and also for a malformed path or one outside a storage collection.
 Redeploy existing staging functions so their pinned runtime includes the method.
 
 ### Saving a file from a function
