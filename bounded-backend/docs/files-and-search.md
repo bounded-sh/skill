@@ -148,6 +148,26 @@ Two consequences worth designing around:
 collection. A rule that merely admits every *authenticated* caller
 (`@user.id != null`) is **not** anonymous-readable and still yields signed links.
 
+### Reading a file from a function
+
+**Staging preview.** Deploy the app and its functions with `--env staging` to use this method.
+Use `await ctx.bounded.getFile(filePath)` to read a file the app already stored, such as a picture a person uploaded, instead of having the client send its bytes with every call.
+Pass the full path of a file in a declared storage collection, such as `pictures/<fileId>`.
+Bounded checks the acting identity and verified function origin against the collection's read rule.
+A scheduled function without `actAs` reads with a null user identity and a verified function origin, which the read rule can check.
+
+```ts
+const { url, contentType } = await ctx.bounded.getFile(`pictures/${args.pictureId}`);
+const response = await fetch(url);
+if (!response.ok) throw new Error(`Picture download failed: ${response.status}`);
+const bytes = new Uint8Array(await response.arrayBuffer());
+```
+
+The result is `{ filePath, url, contentType }`, where `url` follows the same two modes as `getFiles`, so fetch a signed `url` right away.
+Anyone who holds a link can download the file while the link lives, so never hand a private file's link to someone the read rule would refuse.
+A missing file, a read rule refusal, and a path outside a storage collection each throw.
+Redeploy existing staging functions so their pinned runtime includes the method.
+
 ### Saving a file from a function
 
 **Staging preview.** Deploy the app and its functions with `--env staging` to use this method.
