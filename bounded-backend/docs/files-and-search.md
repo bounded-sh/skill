@@ -153,11 +153,13 @@ collection. A rule that merely admits every *authenticated* caller
 **Staging preview.** Deploy the app and its functions with `--env staging` to use this method.
 Use `await ctx.bounded.setFile(filePath, base64, { contentType, metadata })` to save bytes the function holds, such as a picture from an outside service, as a file in a declared storage collection.
 Pass a full file path named from your own data, such as `pictures/<storyId>-<page>`: saving to the same path again replaces that file, so a retried function never leaves a second one.
-The bytes are standard base64 without a data URL prefix, at most 8 MiB; a larger file still needs a client `setFile` upload.
-Without `contentType`, a JPEG, PNG, WebP, GIF or common audio type is read from the bytes, and anything else is stored as `application/octet-stream`.
-`metadata` sets your declared fields, validated as for the client's `setFile`.
+The bytes are standard base64 without a data URL prefix, at most 8 MiB; a larger file still needs a client `setFile` upload, and several large files are best saved one after another.
+Pass `contentType` for anything but a JPEG, PNG, WebP or GIF image, which is recognized from its bytes; any other file without it is stored as `application/octet-stream`.
+`metadata` sets your declared fields, validated as for the client's `setFile`, and unlike the client it also applies when a save replaces a file.
 Bounded checks the acting identity, verified function origin, the collection's create rule (its update rule when a file is already at that path), and invariants before storing the file.
+A replaced file keeps its `uploadedBy`.
 A scheduled function without `actAs` saves with a null user identity and a verified function origin, which the create rule can check.
+A file it creates has a null `uploadedBy`, which `@user.id == @data.uploadedBy` also matches for signed-out readers, so add `@user.id != null` to such a read rule.
 A collection whose update rule refuses, such as `"update": "false"`, also refuses a second save to the same path, so there a retry throws once the first save has landed.
 
 ```ts
