@@ -332,12 +332,14 @@ The essentials:
 - **Staging preview.** For an app and functions deployed with `--env staging`, edit with one or two inline references using `ctx.ai.generateImage({ model: "spacexai/grok-imagine-image-2.0", prompt, referenceImages, destinationPath, idempotencyKey })`.
   Each reference has `mediaType` (`image/jpeg`, `image/png`, or `image/webp`) and `base64` (standard base64 bytes).
   Inputs can total up to 512 KiB decoded, and their order is preserved.
-  It returns one medium-quality 1024x1024 image, or 2048x2048 for print with `size: "2048x2048"`; any other `size`, or a `seed`, is refused.
-  Each input costs $0.01, and the output $0.06 at 1024x1024 or $0.08 at 2048x2048, plus Bounded's markup.
+  It returns one medium-quality 1K image, or a 2048x2048 one with `size: "2048x2048"`, for example for print.
+  A `size` other than `"1024x1024"` or `"2048x2048"`, or a `seed`, is refused.
+  Each input costs $0.01, and the output $0.06 at 1K or $0.08 at 2048x2048, plus Bounded's markup.
   The gateway requires zero data retention and no prompt training for these calls.
   For private photos, use a policy-governed storage destination so the bytes follow your app's file deletion rules.
   `returnBase64: true` puts the result bytes in the durable operation replay response.
-  A 2048x2048 result is a PNG of 5 MB or more and can pass the 8 MB `returnBase64` limit, so save it with `destinationPath`.
+  A 2048x2048 result is a PNG of several megabytes and can pass the 8 MB `returnBase64` limit, so save it with `destinationPath`.
+  A 2048x2048 edit usually takes over 20 seconds and can wait up to two minutes, so declare `"timeout": 180` on the function in `policy.json` (the default is 30 seconds).
 - **Speech is billed per character** (Unicode code points), reserved exactly before the call and settled from the gateway's reported cost plus Bounded's markup.
   Only speech models with a per-character price are accepted; token-priced speech models fail before generation with `ai_media_model_unknown` (403).
   Languages differ by model: check that the model speaks your language; an unsupported language, or text longer than the provider takes, fails with `ai_media_failed` and is refunded.
