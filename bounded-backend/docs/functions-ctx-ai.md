@@ -329,7 +329,7 @@ The essentials:
 
 - **Images are normal Bounded files** governed by the storage collection's read rules.
   Persist `filePath`, then resolve URLs with `getFiles`; private download URLs expire after about 60 seconds.
-- **Staging preview.** For an app and functions deployed with `--env staging`, edit with one or two inline references using `ctx.ai.generateImage({ model: "spacexai/grok-imagine-image-2.0", prompt, referenceImages, destinationPath, idempotencyKey })`.
+- **Edit an image with one or two inline references** using `ctx.ai.generateImage({ model: "spacexai/grok-imagine-image-2.0", prompt, referenceImages, destinationPath, idempotencyKey })`.
   Each reference has `mediaType` (`image/jpeg`, `image/png`, or `image/webp`) and `base64` (standard base64 bytes).
   Inputs can total up to 512 KiB decoded, and their order is preserved.
   It returns one medium-quality 1K image, or a 2048x2048 one with `size: "2048x2048"`, for example for print.
