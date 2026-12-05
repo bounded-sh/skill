@@ -150,7 +150,6 @@ collection. A rule that merely admits every *authenticated* caller
 
 ### Reading a file from a function
 
-**Staging preview.** Deploy the app and its functions with `--env staging` to use this method.
 Use `await ctx.bounded.getFile(filePath)` to read a file the app already stored, such as a picture a person uploaded, instead of having the client send its bytes with every call.
 Pass the full path of a file in a declared storage collection, such as `pictures/<fileId>`.
 Bounded checks the acting identity and verified function origin against the collection's read rule.
@@ -166,11 +165,10 @@ const bytes = new Uint8Array(await response.arrayBuffer());
 The result is `{ filePath, url, contentType }`, where `url` follows the same two modes as `getFiles`, so fetch a signed `url` right away.
 Anyone who holds a link can download the file while the link lives, so never hand a private file's link to someone the read rule would refuse.
 `getFile` throws an error with `code: "storage_file_not_found"` when the file is missing or not yet uploaded, with `code: "policy_denied"` when the read rule refuses, and also for a malformed path or one outside a storage collection.
-Redeploy existing staging functions so their pinned runtime includes the method.
+Redeploy existing functions so their pinned runtime includes the method.
 
 ### Saving a file from a function
 
-**Staging preview.** Deploy the app and its functions with `--env staging` to use this method.
 Use `await ctx.bounded.setFile(filePath, data, { contentType, metadata })` to save a file the function holds, such as a picture from an outside service, as a file in a declared storage collection.
 Pass a full file path named from your own data, such as `pictures/<storyId>-<page>`: saving to the same path again replaces that file, so a retried function never leaves a second one.
 `data` is the file as a `Uint8Array` or `ArrayBuffer`, or as standard base64 without a data URL prefix, of at most 100 MiB, the same limit as a client upload.
@@ -195,11 +193,10 @@ await ctx.bounded.set(`pages/${args.storyId}-${args.page}`, { picture: filePath 
 
 The result is `{ filePath, contentType, url? }`, where `url` follows the same two modes as `getFiles`, so store `filePath` rather than a signed `url`.
 Policy refusals and invalid input throw.
-Redeploy existing staging functions so their pinned runtime includes the method.
+Redeploy existing functions so their pinned runtime includes the method.
 
 ### Deleting a file from a function
 
-**Staging preview.** Deploy the app and its functions with `--env staging` to use this method.
 Use `await ctx.bounded.deleteFile(filePath)` with the full path of a file in a declared storage collection.
 Bounded checks the acting identity, verified function origin, file delete rule, and invariants before removing the file document.
 For scheduled cleanup, configure the function to act as a dedicated service identity and scope the file delete rule to that identity, the function's origin, and the file's expiry.
@@ -217,7 +214,7 @@ The result is `{ status }` with these values.
 
 Policy refusals and unexpected failures throw.
 Once the file document is gone, previously issued download URLs can no longer read it.
-Redeploy existing staging functions so their pinned runtime includes the method.
+Redeploy existing functions so their pinned runtime includes the method.
 
 ## Search — `search: { fields: [...] }`
 
