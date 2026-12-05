@@ -1171,8 +1171,9 @@ keep a vanity `<slug>.bounded.page` fallback available. Custom domains serve the
 the app's Bounded API hostname. Custom domains inherit the app's hosted-site
 privacy gate; use `bounded site privacy private|public --app-id <id>` to change
 the vanity and custom static hosts together. For root/apex domains, the
-DNS record may be a CNAME at `@`; if your DNS host rejects that, use a subdomain
-like `www` or move the zone's nameservers to Cloudflare for CNAME flattening.
+routing record is listed as a CNAME on the bare domain; a DNS host that refuses a
+CNAME at `@` usually has its own record type for it (Namecheap: ALIAS Record;
+others: ANAME; Cloudflare flattens the CNAME), see [domains.md](domains.md).
 
 ## Data plane
 
