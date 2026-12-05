@@ -5,7 +5,7 @@
 
 # `@CPI`
 
-Descriptor-bound CPI calls (memo, lamports, Kamino, DLMM, Raydium, PumpSwap, stake pools).
+Descriptor-bound CPI calls (memo, lamports, Kamino, DLMM, Raydium, PumpSwap, Phoenix stop losses, stake pools).
 
 Argument descriptions and signer markers below are copied from the existing monorepo manifest. `-` under `Signer in manifest` means undeclared, not confirmed non-signing.
 
@@ -209,6 +209,38 @@ Use the per-function `Callable from` line below. A `false` return or thrown erro
 | `source` | string | yes | **yes** | The address attesting the memo: a wallet, @contract.address for the app escrow, or an account id (a named app PDA; see the custody guide) |
 | `note` | string | yes | - | UTF-8 memo text recorded on-chain |
 
+### `CPI.phoenixCancelStopLoss`
+
+```
+@CPI.phoenixCancelStopLoss(source, market, isLong, subaccountIndex) - removes the source's Phoenix stop loss for that direction in market. Only a write paid by the payer that funded the stop account can cancel (Phoenix refuses any other payer). When no stop is left on the market, the stop account closes and its rent returns to that payer.
+```
+
+- Callable from: `hooks.onchain`
+
+| Arg | Type | Required | Signer in manifest | Description |
+|---|---|---|---|---|
+| `source` | address | yes | **yes** | The Phoenix trader's authority: wallet, app escrow, or named account. |
+| `market` | address | yes | - | The Phoenix market (orderbook) account. |
+| `isLong` | boolean | yes | - | The stop to remove: true for a long's, false for a short's. |
+| `subaccountIndex` | number | yes | - | Phoenix subaccount index; 0 for the cross-margin account. |
+
+### `CPI.phoenixPlaceStopLoss`
+
+```
+@CPI.phoenixPlaceStopLoss(source, market, triggerPrice, executionPrice, isLong, subaccountIndex) - puts a Phoenix stop loss on the source's whole open position in market (Phoenix refuses one with no position, or on the wrong side of it). When the mark price reaches triggerPrice, Phoenix's keeper closes the position with an IOC order filled at executionPrice or better (below the trigger for a long, above it for a short). Prices are Phoenix ticks: USD price x 1,000,000 / (tickSize x 10^baseLotsDecimals) from the market's exchange config (SOL: 100 ticks per dollar). isLong is true to protect a long, false for a short. Placing again replaces that direction's stop. Closing the position does not remove the stop; cancel it with @CPI.phoenixCancelStopLoss, which refunds the stop account's rent to the payer that funded it.
+```
+
+- Callable from: `hooks.onchain`
+
+| Arg | Type | Required | Signer in manifest | Description |
+|---|---|---|---|---|
+| `source` | address | yes | **yes** | The Phoenix trader's authority: wallet, app escrow, or named account. |
+| `market` | address | yes | - | The Phoenix market (orderbook) account. |
+| `triggerPrice` | number | yes | - | Mark price in ticks at which the stop fires. |
+| `executionPrice` | number | yes | - | Worst fill price in ticks; the close fails rather than fill past it. |
+| `isLong` | boolean | yes | - | true for a long (fires as the price falls), false for a short (fires as it rises). |
+| `subaccountIndex` | number | yes | - | Phoenix subaccount index; 0 for the cross-margin account. |
+
 ### `CPI.pumpMigrateV2`
 
 ```
@@ -241,6 +273,25 @@ Use the per-function `Callable from` line below. A `false` return or thrown erro
 | `lpTokenAmountOut` | number | yes | - | LP tokens to mint, in the units of the pool's lp_supply. |
 | `maxBaseAmountIn` | number | yes | - | Most base tokens to spend; the deposit fails above this. |
 | `maxQuoteAmountIn` | number | yes | - | Most quote tokens to spend; the deposit fails above this. |
+
+### `CPI.pumpSwapWithdraw`
+
+```
+@CPI.pumpSwapWithdraw(source, pool, baseMint, quoteMint, lpMint, lpTokenAmountIn, minBaseAmountOut, minQuoteAmountOut) - takes liquidity out of a PumpSwap pool of any quote token (SOL-paired pools also have @PumpFunPlugin.pumpswapWithdraw). Burns exactly lpTokenAmountIn of the source's LP tokens and pays it that share of both vaults, failing below either minimum; the quote side is slightly under its share when the pool holds virtual quote reserves. Derive pool and lpMint with @Solana.pda when a writer must not choose them.
+```
+
+- Callable from: `hooks.onchain`
+
+| Arg | Type | Required | Signer in manifest | Description |
+|---|---|---|---|---|
+| `source` | address | yes | **yes** | Liquidity provider holding the LP tokens: wallet, app escrow, or named account. |
+| `pool` | address | yes | - | The PumpSwap pool account. |
+| `baseMint` | address | yes | - | The pool's base token mint (the coin). |
+| `quoteMint` | address | yes | - | The pool's quote token mint, for example USDC. |
+| `lpMint` | address | yes | - | The pool's LP token mint. |
+| `lpTokenAmountIn` | number | yes | - | LP tokens to burn, in the units of the pool's lp_supply. |
+| `minBaseAmountOut` | number | yes | - | Fewest base tokens to receive; the withdraw fails below this. |
+| `minQuoteAmountOut` | number | yes | - | Fewest quote tokens to receive; the withdraw fails below this. |
 
 ### `CPI.raydiumDeposit`
 

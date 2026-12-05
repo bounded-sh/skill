@@ -13,6 +13,8 @@ Argument descriptions and signer markers below are copied from the existing mono
 
 Phoenix is unsupported on current devnet (`NO-DEVNET-PHOENIX`); this page documents the discovered source contract, not a runnable devnet flow. The first argument to every trading function is the uniform custody `source` (wallet, `@contract.address` escrow, or account id); collateral is PhUSD bridged via the ember calls; sizes are base lots. The full trading model, reservation patterns, and risk invariants are in [onchain-trading.md](../onchain-trading.md).
 
+Stop losses are descriptor calls, not part of this namespace: `@CPI.phoenixPlaceStopLoss` and `@CPI.phoenixCancelStopLoss` in [CPI.md](CPI.md). A stop can go in the same hook as the `placeLong` or `placeShort` that opens the position.
+
 ## Transactional
 
 Use the per-function `Callable from` line below. A `false` return or thrown error in a hook aborts the entire write.

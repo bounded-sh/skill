@@ -50,8 +50,11 @@ Every callable signature in one optional scan. Use the linked namespace page for
 | `@CPI.kaminoRepay` | `kaminoRepay(string, number, string, string, string, string, string, string, number)` | `hooks.onchain` | [reference](plugins/CPI.md) |
 | `@CPI.kaminoWithdraw` | `kaminoWithdraw(string, number, string, string, string, string, string, string, string, string, number)` | `hooks.onchain` | [reference](plugins/CPI.md) |
 | `@CPI.memoNote` | `memoNote(string, string)` | `hooks.onchain` | [reference](plugins/CPI.md) |
+| `@CPI.phoenixCancelStopLoss` | `phoenixCancelStopLoss(string, string, boolean, number)` | `hooks.onchain` | [reference](plugins/CPI.md) |
+| `@CPI.phoenixPlaceStopLoss` | `phoenixPlaceStopLoss(string, string, number, number, boolean, number)` | `hooks.onchain` | [reference](plugins/CPI.md) |
 | `@CPI.pumpMigrateV2` | `pumpMigrateV2(string, string, string)` | `hooks.onchain` | [reference](plugins/CPI.md) |
 | `@CPI.pumpSwapDeposit` | `pumpSwapDeposit(string, string, string, string, string, number, number, number)` | `hooks.onchain` | [reference](plugins/CPI.md) |
+| `@CPI.pumpSwapWithdraw` | `pumpSwapWithdraw(string, string, string, string, string, number, number, number)` | `hooks.onchain` | [reference](plugins/CPI.md) |
 | `@CPI.raydiumDeposit` | `raydiumDeposit(source, poolState, token0Vault, token1Vault, vault0Mint, vault1Mint, lpMint, lpTokenAmount, maximumToken0Amount, maximumToken1Amount)` | `hooks.onchain` | [reference](plugins/CPI.md) |
 | `@CPI.raydiumSwapBaseInput` | `raydiumSwapBaseInput(source, ammConfig, poolState, inputVault, outputVault, inputMint, outputMint, observationState, amountIn, minimumAmountOut)` | `hooks.onchain` | [reference](plugins/CPI.md) |
 | `@CPI.raydiumWithdraw` | `raydiumWithdraw(source, poolState, token0Vault, token1Vault, vault0Mint, vault1Mint, lpMint, lpTokenAmount, minimumToken0Amount, minimumToken1Amount)` | `hooks.onchain` | [reference](plugins/CPI.md) |
@@ -89,6 +92,7 @@ Every callable signature in one optional scan. Use the linked namespace page for
 | `@DflowPlugin.getKycStatus` | `getKycStatus(string)` | offchain rules, offchain named queries | [reference](plugins/DflowPlugin.md) |
 | `@DocumentPlugin.putDocument` | `putDocument(path, data)` | `hooks.offchain` | [reference](plugins/DocumentPlugin.md) |
 | `@DocumentPlugin.updateField` | `updateField(path, field, value)` | `hooks.onchain`, `hooks.offchain` | [reference](plugins/DocumentPlugin.md) |
+| `@DocumentPlugin.updateFields` | `updateFields(path, field1, value1, field2, value2, ...)` | `hooks.onchain`, `hooks.offchain` | [reference](plugins/DocumentPlugin.md) |
 | `@MathPlugin.mulDivCeil` | `mulDivCeil(number, number, number)` | onchain rules, onchain named queries, `hooks.onchain`, offchain rules, offchain named queries | [reference](plugins/MathPlugin.md) |
 | `@MathPlugin.mulDivFloor` | `mulDivFloor(number, number, number)` | onchain rules, onchain named queries, `hooks.onchain`, offchain rules, offchain named queries | [reference](plugins/MathPlugin.md) |
 | `@NFTPlugin.burn` | `burn(string, string, string?)` | `hooks.onchain` | [reference](plugins/NFTPlugin.md) |
@@ -131,14 +135,14 @@ Every callable signature in one optional scan. Use the linked namespace page for
 | `@PredictionMarketPlugin.getYesTokensOutLsmr` | `getYesTokensOutLsmr(amountIn, yesSupply, noSupply, b)` | onchain rules, onchain named queries, `hooks.onchain`, offchain rules, offchain named queries | [reference](plugins/PredictionMarketPlugin.md) |
 | `@PriceFeedPlugin.getPriceFeed` | `getPriceFeed(string, string?)` | onchain rules, onchain named queries, `hooks.onchain`, offchain rules, offchain named queries | [reference](plugins/PriceFeedPlugin.md) |
 | `@PriceFeedPlugin.getPriceFeedScaled` | `getPriceFeedScaled(string, uint)` | onchain rules, onchain named queries, `hooks.onchain`, offchain rules, offchain named queries | [reference](plugins/PriceFeedPlugin.md) |
-| `@PumpFunPlugin.buyExactSolIn` | `buyExactSolIn(source, mint, solAmount, slippageBps)` | `hooks.onchain` | [reference](plugins/PumpFunPlugin.md) |
-| `@PumpFunPlugin.buyExactSolInWithMinimumOutput` | `buyExactSolInWithMinimumOutput(source, mint, solAmount, minTokensOut)` | `hooks.onchain` | [reference](plugins/PumpFunPlugin.md) |
+| `@PumpFunPlugin.buyExactSolIn` | `buyExactSolIn(source, mint, solAmount, slippageBps, quoteMint?)` | `hooks.onchain` | [reference](plugins/PumpFunPlugin.md) |
+| `@PumpFunPlugin.buyExactSolInWithMinimumOutput` | `buyExactSolInWithMinimumOutput(source, mint, solAmount, minTokensOut, quoteMint?)` | `hooks.onchain` | [reference](plugins/PumpFunPlugin.md) |
 | `@PumpFunPlugin.collectCreatorFee` | `collectCreatorFee(creator, mint?)` | `hooks.onchain` | [reference](plugins/PumpFunPlugin.md) |
 | `@PumpFunPlugin.createFeeSharingConfig` | `createFeeSharingConfig(source, mint)` | `hooks.onchain` | [reference](plugins/PumpFunPlugin.md) |
 | `@PumpFunPlugin.createToken` | `createToken(tokenId, name, symbol, uri, creator, config?)` | `hooks.onchain` | [reference](plugins/PumpFunPlugin.md) |
 | `@PumpFunPlugin.createTokenV2` | `createTokenV2(tokenId, name, symbol, uri, creator, isMayhemMode, config?)` | `hooks.onchain` | [reference](plugins/PumpFunPlugin.md) |
 | `@PumpFunPlugin.distributeCreatorFees` | `distributeCreatorFees(mint)` | `hooks.onchain` | [reference](plugins/PumpFunPlugin.md) |
-| `@PumpFunPlugin.pumpswapDeposit` | `pumpswapDeposit(source, mint, lpTokenAmountOut, maxBaseAmountIn, maxQuoteAmountIn)` | `hooks.onchain` | [reference](plugins/PumpFunPlugin.md) |
+| `@PumpFunPlugin.pumpswapDeposit` | `pumpswapDeposit(source, mint, lpTokenAmountOut, maxBaseAmountIn, maxQuoteAmountIn, quoteMint?)` | `hooks.onchain` | [reference](plugins/PumpFunPlugin.md) |
 | `@PumpFunPlugin.pumpswapWithdraw` | `pumpswapWithdraw(source, mint, lpTokenAmountIn, minBaseAmountOut, minQuoteAmountOut)` | `hooks.onchain` | [reference](plugins/PumpFunPlugin.md) |
 | `@PumpFunPlugin.transferCreatorFeesToPump` | `transferCreatorFeesToPump(mint)` | `hooks.onchain` | [reference](plugins/PumpFunPlugin.md) |
 | `@PumpFunPlugin.updateShareholders` | `updateShareholders(source, mint, shareholders)` | `hooks.onchain` | [reference](plugins/PumpFunPlugin.md) |
