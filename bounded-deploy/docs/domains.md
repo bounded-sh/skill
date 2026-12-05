@@ -112,9 +112,16 @@ Notes:
 - **Same privacy gate** — custom domains inherit the app's hosted-site privacy
   setting. `bounded site privacy private|public --app-id <id>` changes the
   vanity slug and active custom-domain static hosts together.
-- **Root/apex domains** — the CLI may ask for a CNAME at `@`; if your DNS host
-  rejects apex CNAMEs, use a subdomain like `www` or move the zone's nameservers
-  to Cloudflare for CNAME flattening (Cloudflare and Namecheap handle this case).
+- **Root/apex domains** - for a bare domain the CLI lists the routing record as a
+  CNAME on the domain itself. Enter it as listed: Namecheap takes a CNAME Record
+  with Host `@` and Cloudflare flattens it. Only a DNS host that refuses a CNAME
+  at `@` needs a subdomain like `www` or its nameservers moved to one that takes it.
+- **What the owner types** - `dnsRecords` in `domains list --json` is every record
+  the domain needs, usually four for a bare domain: the routing record, one
+  ownership TXT, and two certificate TXT records that share a name. Its names are
+  full names (`_acme-challenge.yourdomain.com`); a registrar's Host field usually
+  takes only the part before the domain (`@`, `_cf-custom-hostname`,
+  `_acme-challenge`).
 - Each custom hostname maps to exactly one app; nothing is shared.
 
 ## After adding DNS: refresh through the CLI
