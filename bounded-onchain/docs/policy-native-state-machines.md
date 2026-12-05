@@ -115,6 +115,8 @@ These meanings are different:
 - `get(/x)` reads committed pre-transaction state.
 - `getAfter(/x)` reads final staged state if the batch writes `/x`, otherwise it
   falls back to the committed value.
+- In a hook, `getAfter(/x)` also includes what earlier documents' hooks staged
+  in the same write. A rule never sees a hook's change.
 - `@data` is the current document before an update.
 - `@newData` is the candidate document after the submitted patch is merged.
 

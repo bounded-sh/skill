@@ -48,29 +48,27 @@ test('H004: the creator sweep requires the claim window fully closed, with no ze
   )
 })
 
-test('H005: the sell rule and hook read the mutable balance and reserve with getAfter', () => {
+test('H005: the sell hook, not the rule, holds a second sell in the same batch', () => {
+  // A rule never sees what an earlier write's hook staged; a hook's getAfter does.
   assert.match(
-    sellRule,
-    /getAfter\(\/pmPositions\/\$marketId\/holders\/\$holderId\)\.yesBalance >= @newData\.yesIn/,
-    'the sell balance gate must use getAfter so a second sell in the same batch sees the first sell staged',
-  )
-  assert.match(
-    sellRule,
-    /getAfter\(\/pmMarkets\/\$marketId\)\.collateralReserve/,
-    'the sell quote must read the reserve with getAfter',
+    sellHook,
+    /^"?getAfter\(\/pmPositions\/\$marketId\/holders\/\$holderId\)\.yesBalance >= @newData\.yesIn && @TokenPlugin\.transfer/,
+    'the sell hook must require the getAfter balance to cover the sell before it pays',
   )
   assert.match(
     sellHook,
     /getAfter\(\/pmPositions\/\$marketId\/holders\/\$holderId\)\.yesBalance - @newData\.yesIn/,
     'the sell hook must decrement from the getAfter balance',
   )
-  // The mutable reserve/supply and the position balance must never be read with a
-  // plain get() on the sell path (getAfter(...) does NOT contain the substring get(...)).
-  for (const src of [sellRule, sellHook]) {
-    assert.doesNotMatch(src, /get\(\/pmMarkets\/\$marketId\)\.collateralReserve/, 'sell path must not read reserve with plain get()')
-    assert.doesNotMatch(src, /get\(\/pmMarkets\/\$marketId\)\.yesSupply/, 'sell path must not read yesSupply with plain get()')
-    assert.doesNotMatch(src, /get\(\/pmPositions\/\$marketId\/holders\/\$holderId\)\.yesBalance/, 'sell path must not read yesBalance with plain get()')
-  }
+  assert.match(sellHook, /getAfter\(\/pmMarkets\/\$marketId\)\.collateralReserve/, 'the sell hook must quote from the getAfter reserve')
+  // In the hook the mutable reserve/supply and balance are never read with a plain get()
+  // (getAfter(...) does NOT contain the substring get(...)).
+  assert.doesNotMatch(sellHook, /get\(\/pmMarkets\/\$marketId\)\.collateralReserve/, 'sell hook must not read reserve with plain get()')
+  assert.doesNotMatch(sellHook, /get\(\/pmMarkets\/\$marketId\)\.yesSupply/, 'sell hook must not read yesSupply with plain get()')
+  assert.doesNotMatch(sellHook, /get\(\/pmPositions\/\$marketId\/holders\/\$holderId\)\.yesBalance/, 'sell hook must not read yesBalance with plain get()')
+  // The rule reads committed state: a getAfter there would suggest it sees an earlier sell, and it does not.
+  assert.doesNotMatch(sellRule, /getAfter\(/, 'the sell rule must not read with getAfter')
+  assert.match(sellRule, /get\(\/pmPositions\/\$marketId\/holders\/\$holderId\)\.yesBalance >= @newData\.yesIn/, 'the sell rule still requires the committed balance to cover the sell')
 })
 
 test('H005: the prose no longer presents a duplicate sell as acceptable', () => {
@@ -81,7 +79,7 @@ test('H005: the prose no longer presents a duplicate sell as acceptable', () => 
   )
   assert.match(
     page,
-    /if two writes in one batch could both spend the same balance, read it with `getAfter`/,
-    'the getAfter rule of thumb must be taught',
+    /if two writes in one batch could both spend the same balance, check and count it in the hook with `getAfter`, never only in the rule/,
+    'the rule of thumb must put the guard in the hook',
   )
 })
