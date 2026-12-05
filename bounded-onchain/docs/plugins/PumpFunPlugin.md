@@ -20,7 +20,7 @@ Use the per-function `Callable from` line below. A `false` return or thrown erro
 ### `PumpFunPlugin.buyExactSolIn`
 
 ```
-@PumpFunPlugin.buyExactSolIn(source, mint, solAmount, slippageBps) - Legacy exact-amount buy in the coin's quote. Kept for deployed-policy compatibility; use buyExactSolInWithMinimumOutput for a caller-committed price floor.
+@PumpFunPlugin.buyExactSolIn(source, mint, solAmount, slippageBps, quoteMint?) - Legacy exact-amount buy in the coin's quote; a token-paired coin needs quoteMint. Kept for deployed-policy compatibility; use buyExactSolInWithMinimumOutput for a caller-committed price floor.
 ```
 
 - Callable from: `hooks.onchain`
@@ -31,11 +31,12 @@ Use the per-function `Callable from` line below. A `false` return or thrown erro
 | `mint` | string | yes | - | Token mint address |
 | `solAmount` | string | yes | - | Amount of the coin's quote to spend: lamports for a SOL-paired coin; raw quote units, fees included, for a token-paired coin (runtime v12) |
 | `slippageBps` | string | yes | - | Legacy slippage tolerance in basis points. New policies should use buyExactSolInWithMinimumOutput so the accepted price is committed before execution. |
+| `quoteMint` | string | no | - | The coin's quote mint, e.g. @TokenPlugin.USDC (runtime v12). Required to buy a token-paired coin, where amounts are in that quote; omitted means SOL, and a call that names a different quote than the coin's is refused. |
 
 ### `PumpFunPlugin.buyExactSolInWithMinimumOutput`
 
 ```
-@PumpFunPlugin.buyExactSolInWithMinimumOutput(source, mint, solAmount, minTokensOut) - Buy with an exact amount of the coin's quote (SOL, or on runtime v12 the token a token-paired coin trades against, fees included), reverting unless at least minTokensOut tokens are received
+@PumpFunPlugin.buyExactSolInWithMinimumOutput(source, mint, solAmount, minTokensOut, quoteMint?) - Buy with an exact amount of the coin's quote (SOL, or on runtime v12 the token a token-paired coin trades against, named as quoteMint, fees included), reverting unless at least minTokensOut tokens are received
 ```
 
 - Callable from: `hooks.onchain`
@@ -46,6 +47,7 @@ Use the per-function `Callable from` line below. A `false` return or thrown erro
 | `mint` | string | yes | - | Token mint address |
 | `solAmount` | string | yes | - | Amount of the coin's quote to spend: lamports for a SOL-paired coin; raw quote units, fees included, for a token-paired coin (runtime v12) |
 | `minTokensOut` | string | yes | - | Required absolute minimum output in smallest units. Derive it from getPumpBuyQuote and the user's slippage tolerance. |
+| `quoteMint` | string | no | - | The coin's quote mint, e.g. @TokenPlugin.USDC (runtime v12). Required to buy a token-paired coin, where amounts are in that quote; omitted means SOL, and a call that names a different quote than the coin's is refused. |
 
 ### `PumpFunPlugin.collectCreatorFee`
 
@@ -140,7 +142,7 @@ Fields of `config`:
 ### `PumpFunPlugin.pumpswapDeposit`
 
 ```
-@PumpFunPlugin.pumpswapDeposit(source, mint, lpTokenAmountOut, maxBaseAmountIn, maxQuoteAmountIn) - Deposit liquidity into a graduated coin's PumpSwap pool. Mints LP tokens in exchange for base (token) and quote deposits; the quote is SOL, or on runtime v12 the token a token-paired coin trades against.
+@PumpFunPlugin.pumpswapDeposit(source, mint, lpTokenAmountOut, maxBaseAmountIn, maxQuoteAmountIn, quoteMint?) - Deposit liquidity into a graduated coin's PumpSwap pool. Mints LP tokens in exchange for base (token) and quote deposits; the quote is SOL, or on runtime v12 the token a token-paired coin trades against, named as quoteMint.
 ```
 
 - Callable from: `hooks.onchain`
@@ -152,6 +154,7 @@ Fields of `config`:
 | `lpTokenAmountOut` | string | yes | - | Exact amount of LP tokens to mint (in smallest units) |
 | `maxBaseAmountIn` | string | yes | - | Maximum base tokens to deposit (slippage protection, in smallest units) |
 | `maxQuoteAmountIn` | string | yes | - | Maximum quote to deposit (slippage protection): lamports for a SOL-paired coin, raw quote units for a token-paired coin |
+| `quoteMint` | string | no | - | The coin's quote mint, e.g. @TokenPlugin.USDC (runtime v12). Required to deposit into a token-paired coin, where amounts are in that quote; omitted means SOL, and a call that names a different quote than the coin's is refused. |
 
 ### `PumpFunPlugin.pumpswapWithdraw`
 

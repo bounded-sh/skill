@@ -2,7 +2,7 @@
  "schemaVersion": 2,
  "generatedBy": "scripts/extract-plugin-catalog.mjs",
  "source": {
-  "monorepoCommit": "290d38f47889fb0d629a61904651f09aeb341ea6",
+  "monorepoCommit": "f87e169a05d7e1e7e71957b888a642cd363a3304",
   "solLayerPath": "packages/cdk/layers/sol-helper/nodejs/sol-layer",
   "canonicalOffchainPlugins": [
    "DocumentPlugin",
@@ -2022,6 +2022,128 @@
      ]
     },
     {
+     "name": "phoenixCancelStopLoss",
+     "callName": "@CPI.phoenixCancelStopLoss",
+     "category": "transactional",
+     "signature": "phoenixCancelStopLoss(string, string, boolean, number)",
+     "usage": "@CPI.phoenixCancelStopLoss(source, market, isLong, subaccountIndex) - removes the source's Phoenix stop loss for that direction in market. Only a write paid by the payer that funded the stop account can cancel (Phoenix refuses any other payer). When no stop is left on the market, the stop account closes and its rent returns to that payer.",
+     "returnType": null,
+     "isOnlyOffchain": false,
+     "validArgCounts": null,
+     "description": null,
+     "args": [
+      {
+       "index": 0,
+       "name": "source",
+       "type": "address",
+       "optional": false,
+       "signer": true,
+       "description": "The Phoenix trader's authority: wallet, app escrow, or named account.",
+       "fields": null
+      },
+      {
+       "index": 1,
+       "name": "market",
+       "type": "address",
+       "optional": false,
+       "signer": null,
+       "description": "The Phoenix market (orderbook) account.",
+       "fields": null
+      },
+      {
+       "index": 2,
+       "name": "isLong",
+       "type": "boolean",
+       "optional": false,
+       "signer": null,
+       "description": "The stop to remove: true for a long's, false for a short's.",
+       "fields": null
+      },
+      {
+       "index": 3,
+       "name": "subaccountIndex",
+       "type": "number",
+       "optional": false,
+       "signer": null,
+       "description": "Phoenix subaccount index; 0 for the cross-margin account.",
+       "fields": null
+      }
+     ],
+     "contexts": [
+      "onchain.hooks"
+     ]
+    },
+    {
+     "name": "phoenixPlaceStopLoss",
+     "callName": "@CPI.phoenixPlaceStopLoss",
+     "category": "transactional",
+     "signature": "phoenixPlaceStopLoss(string, string, number, number, boolean, number)",
+     "usage": "@CPI.phoenixPlaceStopLoss(source, market, triggerPrice, executionPrice, isLong, subaccountIndex) - puts a Phoenix stop loss on the source's whole open position in market (Phoenix refuses one with no position, or on the wrong side of it). When the mark price reaches triggerPrice, Phoenix's keeper closes the position with an IOC order filled at executionPrice or better (below the trigger for a long, above it for a short). Prices are Phoenix ticks: USD price x 1,000,000 / (tickSize x 10^baseLotsDecimals) from the market's exchange config (SOL: 100 ticks per dollar). isLong is true to protect a long, false for a short. Placing again replaces that direction's stop. Closing the position does not remove the stop; cancel it with @CPI.phoenixCancelStopLoss, which refunds the stop account's rent to the payer that funded it.",
+     "returnType": null,
+     "isOnlyOffchain": false,
+     "validArgCounts": null,
+     "description": null,
+     "args": [
+      {
+       "index": 0,
+       "name": "source",
+       "type": "address",
+       "optional": false,
+       "signer": true,
+       "description": "The Phoenix trader's authority: wallet, app escrow, or named account.",
+       "fields": null
+      },
+      {
+       "index": 1,
+       "name": "market",
+       "type": "address",
+       "optional": false,
+       "signer": null,
+       "description": "The Phoenix market (orderbook) account.",
+       "fields": null
+      },
+      {
+       "index": 2,
+       "name": "triggerPrice",
+       "type": "number",
+       "optional": false,
+       "signer": null,
+       "description": "Mark price in ticks at which the stop fires.",
+       "fields": null
+      },
+      {
+       "index": 3,
+       "name": "executionPrice",
+       "type": "number",
+       "optional": false,
+       "signer": null,
+       "description": "Worst fill price in ticks; the close fails rather than fill past it.",
+       "fields": null
+      },
+      {
+       "index": 4,
+       "name": "isLong",
+       "type": "boolean",
+       "optional": false,
+       "signer": null,
+       "description": "true for a long (fires as the price falls), false for a short (fires as it rises).",
+       "fields": null
+      },
+      {
+       "index": 5,
+       "name": "subaccountIndex",
+       "type": "number",
+       "optional": false,
+       "signer": null,
+       "description": "Phoenix subaccount index; 0 for the cross-margin account.",
+       "fields": null
+      }
+     ],
+     "contexts": [
+      "onchain.hooks"
+     ]
+    },
+    {
      "name": "pumpMigrateV2",
      "callName": "@CPI.pumpMigrateV2",
      "category": "transactional",
@@ -2145,6 +2267,94 @@
        "optional": false,
        "signer": null,
        "description": "Most quote tokens to spend; the deposit fails above this.",
+       "fields": null
+      }
+     ],
+     "contexts": [
+      "onchain.hooks"
+     ]
+    },
+    {
+     "name": "pumpSwapWithdraw",
+     "callName": "@CPI.pumpSwapWithdraw",
+     "category": "transactional",
+     "signature": "pumpSwapWithdraw(string, string, string, string, string, number, number, number)",
+     "usage": "@CPI.pumpSwapWithdraw(source, pool, baseMint, quoteMint, lpMint, lpTokenAmountIn, minBaseAmountOut, minQuoteAmountOut) - takes liquidity out of a PumpSwap pool of any quote token (SOL-paired pools also have @PumpFunPlugin.pumpswapWithdraw). Burns exactly lpTokenAmountIn of the source's LP tokens and pays it that share of both vaults, failing below either minimum; the quote side is slightly under its share when the pool holds virtual quote reserves. Derive pool and lpMint with @Solana.pda when a writer must not choose them.",
+     "returnType": null,
+     "isOnlyOffchain": false,
+     "validArgCounts": null,
+     "description": null,
+     "args": [
+      {
+       "index": 0,
+       "name": "source",
+       "type": "address",
+       "optional": false,
+       "signer": true,
+       "description": "Liquidity provider holding the LP tokens: wallet, app escrow, or named account.",
+       "fields": null
+      },
+      {
+       "index": 1,
+       "name": "pool",
+       "type": "address",
+       "optional": false,
+       "signer": null,
+       "description": "The PumpSwap pool account.",
+       "fields": null
+      },
+      {
+       "index": 2,
+       "name": "baseMint",
+       "type": "address",
+       "optional": false,
+       "signer": null,
+       "description": "The pool's base token mint (the coin).",
+       "fields": null
+      },
+      {
+       "index": 3,
+       "name": "quoteMint",
+       "type": "address",
+       "optional": false,
+       "signer": null,
+       "description": "The pool's quote token mint, for example USDC.",
+       "fields": null
+      },
+      {
+       "index": 4,
+       "name": "lpMint",
+       "type": "address",
+       "optional": false,
+       "signer": null,
+       "description": "The pool's LP token mint.",
+       "fields": null
+      },
+      {
+       "index": 5,
+       "name": "lpTokenAmountIn",
+       "type": "number",
+       "optional": false,
+       "signer": null,
+       "description": "LP tokens to burn, in the units of the pool's lp_supply.",
+       "fields": null
+      },
+      {
+       "index": 6,
+       "name": "minBaseAmountOut",
+       "type": "number",
+       "optional": false,
+       "signer": null,
+       "description": "Fewest base tokens to receive; the withdraw fails below this.",
+       "fields": null
+      },
+      {
+       "index": 7,
+       "name": "minQuoteAmountOut",
+       "type": "number",
+       "optional": false,
+       "signer": null,
+       "description": "Fewest quote tokens to receive; the withdraw fails below this.",
        "fields": null
       }
      ],
@@ -3922,7 +4132,7 @@
        "type": "string",
        "optional": false,
        "signer": null,
-       "description": "The mint address of the token to swap in (use @TokenPlugin.SOL for native SOL)",
+       "description": "The mint address of the token to swap in: the curve's quote mint (@TokenPlugin.SOL, or @TokenPlugin.USDC on a USDC curve) buys, the pool's base mint sells. Curves not paired with SOL need Bounded runtime v13",
        "fields": null
       },
       {
@@ -4509,6 +4719,50 @@
        "optional": false,
        "signer": null,
        "description": "Any policy value to assign. Null deletes the field.",
+       "fields": null
+      }
+     ],
+     "contexts": [
+      "onchain.hooks",
+      "offchain.hooks"
+     ]
+    },
+    {
+     "name": "updateFields",
+     "callName": "@DocumentPlugin.updateFields",
+     "category": "transactional",
+     "signature": "updateFields(path, field1, value1, field2, value2, ...)",
+     "usage": "@DocumentPlugin.updateFields(path, field1, value1, field2, value2, ...) - updates up to 16 fields of the document at path in one call; the pairs apply in order, each exactly as one updateField call would.",
+     "returnType": null,
+     "isOnlyOffchain": false,
+     "validArgCounts": null,
+     "description": null,
+     "args": [
+      {
+       "index": 0,
+       "name": "path",
+       "type": "string",
+       "optional": false,
+       "signer": null,
+       "description": "The path of the document to update.",
+       "fields": null
+      },
+      {
+       "index": 1,
+       "name": "field",
+       "type": "string",
+       "optional": false,
+       "signer": null,
+       "description": "A field to update; each further field and value pair follows the first.",
+       "fields": null
+      },
+      {
+       "index": 2,
+       "name": "value",
+       "type": "any",
+       "optional": false,
+       "signer": null,
+       "description": "The value for the field before it, as updateField takes it. Null deletes the field.",
        "fields": null
       }
      ],
@@ -6428,8 +6682,8 @@
      "name": "buyExactSolIn",
      "callName": "@PumpFunPlugin.buyExactSolIn",
      "category": "transactional",
-     "signature": "buyExactSolIn(source, mint, solAmount, slippageBps)",
-     "usage": "@PumpFunPlugin.buyExactSolIn(source, mint, solAmount, slippageBps) - Legacy exact-amount buy in the coin's quote. Kept for deployed-policy compatibility; use buyExactSolInWithMinimumOutput for a caller-committed price floor.",
+     "signature": "buyExactSolIn(source, mint, solAmount, slippageBps, quoteMint?)",
+     "usage": "@PumpFunPlugin.buyExactSolIn(source, mint, solAmount, slippageBps, quoteMint?) - Legacy exact-amount buy in the coin's quote; a token-paired coin needs quoteMint. Kept for deployed-policy compatibility; use buyExactSolInWithMinimumOutput for a caller-committed price floor.",
      "returnType": null,
      "isOnlyOffchain": false,
      "validArgCounts": null,
@@ -6470,6 +6724,15 @@
        "signer": null,
        "description": "Legacy slippage tolerance in basis points. New policies should use buyExactSolInWithMinimumOutput so the accepted price is committed before execution.",
        "fields": null
+      },
+      {
+       "index": 4,
+       "name": "quoteMint",
+       "type": "string",
+       "optional": true,
+       "signer": null,
+       "description": "The coin's quote mint, e.g. @TokenPlugin.USDC (runtime v12). Required to buy a token-paired coin, where amounts are in that quote; omitted means SOL, and a call that names a different quote than the coin's is refused.",
+       "fields": null
       }
      ],
      "contexts": [
@@ -6480,8 +6743,8 @@
      "name": "buyExactSolInWithMinimumOutput",
      "callName": "@PumpFunPlugin.buyExactSolInWithMinimumOutput",
      "category": "transactional",
-     "signature": "buyExactSolInWithMinimumOutput(source, mint, solAmount, minTokensOut)",
-     "usage": "@PumpFunPlugin.buyExactSolInWithMinimumOutput(source, mint, solAmount, minTokensOut) - Buy with an exact amount of the coin's quote (SOL, or on runtime v12 the token a token-paired coin trades against, fees included), reverting unless at least minTokensOut tokens are received",
+     "signature": "buyExactSolInWithMinimumOutput(source, mint, solAmount, minTokensOut, quoteMint?)",
+     "usage": "@PumpFunPlugin.buyExactSolInWithMinimumOutput(source, mint, solAmount, minTokensOut, quoteMint?) - Buy with an exact amount of the coin's quote (SOL, or on runtime v12 the token a token-paired coin trades against, named as quoteMint, fees included), reverting unless at least minTokensOut tokens are received",
      "returnType": null,
      "isOnlyOffchain": false,
      "validArgCounts": null,
@@ -6521,6 +6784,15 @@
        "optional": false,
        "signer": null,
        "description": "Required absolute minimum output in smallest units. Derive it from getPumpBuyQuote and the user's slippage tolerance.",
+       "fields": null
+      },
+      {
+       "index": 4,
+       "name": "quoteMint",
+       "type": "string",
+       "optional": true,
+       "signer": null,
+       "description": "The coin's quote mint, e.g. @TokenPlugin.USDC (runtime v12). Required to buy a token-paired coin, where amounts are in that quote; omitted means SOL, and a call that names a different quote than the coin's is refused.",
        "fields": null
       }
      ],
@@ -6818,8 +7090,8 @@
      "name": "pumpswapDeposit",
      "callName": "@PumpFunPlugin.pumpswapDeposit",
      "category": "transactional",
-     "signature": "pumpswapDeposit(source, mint, lpTokenAmountOut, maxBaseAmountIn, maxQuoteAmountIn)",
-     "usage": "@PumpFunPlugin.pumpswapDeposit(source, mint, lpTokenAmountOut, maxBaseAmountIn, maxQuoteAmountIn) - Deposit liquidity into a graduated coin's PumpSwap pool. Mints LP tokens in exchange for base (token) and quote deposits; the quote is SOL, or on runtime v12 the token a token-paired coin trades against.",
+     "signature": "pumpswapDeposit(source, mint, lpTokenAmountOut, maxBaseAmountIn, maxQuoteAmountIn, quoteMint?)",
+     "usage": "@PumpFunPlugin.pumpswapDeposit(source, mint, lpTokenAmountOut, maxBaseAmountIn, maxQuoteAmountIn, quoteMint?) - Deposit liquidity into a graduated coin's PumpSwap pool. Mints LP tokens in exchange for base (token) and quote deposits; the quote is SOL, or on runtime v12 the token a token-paired coin trades against, named as quoteMint.",
      "returnType": null,
      "isOnlyOffchain": false,
      "validArgCounts": null,
@@ -6868,6 +7140,15 @@
        "optional": false,
        "signer": null,
        "description": "Maximum quote to deposit (slippage protection): lamports for a SOL-paired coin, raw quote units for a token-paired coin",
+       "fields": null
+      },
+      {
+       "index": 5,
+       "name": "quoteMint",
+       "type": "string",
+       "optional": true,
+       "signer": null,
+       "description": "The coin's quote mint, e.g. @TokenPlugin.USDC (runtime v12). Required to deposit into a token-paired coin, where amounts are in that quote; omitted means SOL, and a call that names a different quote than the coin's is refused.",
        "fields": null
       }
      ],

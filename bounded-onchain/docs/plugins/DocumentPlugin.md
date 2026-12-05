@@ -43,3 +43,17 @@ Use the per-function `Callable from` line below. A `false` return or thrown erro
 | `path` | string | yes | - | The path of the document to update. |
 | `field` | string | yes | - | The field to update. |
 | `value` | any | yes | - | Any policy value to assign. Null deletes the field. |
+
+### `DocumentPlugin.updateFields`
+
+```
+@DocumentPlugin.updateFields(path, field1, value1, field2, value2, ...) - updates up to 16 fields of the document at path in one call; the pairs apply in order, each exactly as one updateField call would.
+```
+
+- Callable from: `hooks.onchain`, `hooks.offchain`
+
+| Arg | Type | Required | Signer in manifest | Description |
+|---|---|---|---|---|
+| `path` | string | yes | - | The path of the document to update. |
+| `field` | string | yes | - | A field to update; each further field and value pair follows the first. |
+| `value` | any | yes | - | The value for the field before it, as updateField takes it. Null deletes the field. |

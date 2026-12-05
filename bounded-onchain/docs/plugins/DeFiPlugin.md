@@ -269,7 +269,7 @@ Fields of `config`:
 |---|---|---|---|---|
 | `source` | string | yes | **yes** | The source account for the swap - can be @user.address, @contract.address for escrow, or a string ID for PDA |
 | `poolTokenMint` | string | yes | - | The mint address of the pool's base token (used to find the pool). For a pool created by createMeteoraVirtualPool this is the LEGACY-seed mint: derive it with the 3-arg @TokenPlugin.getTokenMintAddress(tokenId, name, symbol), never the 1-arg form |
-| `tokenMint` | string | yes | - | The mint address of the token to swap in (use @TokenPlugin.SOL for native SOL) |
+| `tokenMint` | string | yes | - | The mint address of the token to swap in: the curve's quote mint (@TokenPlugin.SOL, or @TokenPlugin.USDC on a USDC curve) buys, the pool's base mint sells. Curves not paired with SOL need Bounded runtime v13 |
 | `amount` | string | yes | - | The amount of token to swap in (in smallest units) |
 | `minimumAmountOut` | string | no | - | Optional absolute minimum output in smallest units. When omitted, the builder binds a floor derived from a fresh quote and slippageBps. |
 | `slippageBps` | number | no | - | Optional slippage tolerance used only when minimumAmountOut is omitted. Defaults to 500 (5%). |
