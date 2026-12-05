@@ -390,7 +390,7 @@ treatment: [key-and-account-safety.md](key-and-account-safety.md).
 | `tests push [dir]` | Attach local test files to the app (merge by fileName) | `--app-id`, `--replace` |
 | `tests list` | List test files attached to the app | `--app-id` |
 | `tests pull [--dir]` | Fetch attached test files to disk | `--app-id`, `--dir`, `--force` |
-| `deploy [policy.json]` | Validate, compile, and push the policy, or reconcile one exact retained operation without submitting another policy mutation | `--app-id` (defaults to `bounded.json`) or `--create --name`, `--protocol`, `--public` / `--private` (hosted-site visibility of the new app), `--constants`, `--environment`, `--recover-operation`, `--owner-wallet` (confirm a mainnet app's permanent on-chain owner when the interactive prompt cannot run) |
+| `deploy [policy.json]` | Validate, compile, and push the policy, or reconcile one exact retained operation without submitting another policy mutation | `--app-id` (defaults to `bounded.json`) or `--create --name`, `--protocol`, `--public` / `--private` (hosted-site visibility of the new app), `--no-openapp` (keep the new app plain instead of an OpenApp), `--constants`, `--environment`, `--recover-operation`, `--owner-wallet` (confirm a mainnet app's permanent on-chain owner when the interactive prompt cannot run) |
 | `deploy status` | Read-only: what holds the app's deploy slot, and whether a fresh deploy is safe. Never mutates. | `--app-id` (defaults to `bounded.json`), `--json` |
 | `deploy preflight` | Read-only: whether a deploy will land - your credit balance (deploys are metered against credits, no per-tier cap), the deploy rate-limit, and the structural size caps. Advice, never a promise; never mutates. | `--app-id` (defaults to `bounded.json`), `--json` |
 | `clone <appId> [dir]` | Clone the app's cloud source repository with the active control-plane identity (browser session by default), then preserve that identity in the checkout. `--link` is only for an explicitly selected wallet key whose source access is denied. | `--branch`, `--link` |
@@ -400,6 +400,7 @@ treatment: [key-and-account-safety.md](key-and-account-safety.md).
 bounded init                                            # scaffold policy.json + bounded.json
 bounded deploy --create --name my-app                   # create app + record appId; offchain apps get a public hosted site
 bounded deploy --create --name my-app --private         # hosted site behind the private gate from the start
+bounded deploy --create --name my-app --no-openapp      # a plain app: no OpenApps page or agent
 bounded tests run                                       # policy-tests/*.json against LOCAL policy.json
 bounded deploy                                          # redeploy using bounded.json
 ```
@@ -407,6 +408,10 @@ bounded deploy                                          # redeploy using bounded
 `deploy --create` rejects an unknown `--protocol` locally before any network call and lists the valid app protocols.
 The new app's hosted site is public by default on an offchain protocol (`realtime_offchain`, the Poofnet simulator) and private by default on an onchain one (devnet, mainnet).
 `--public` or `--private` overrides it, and the created-app line names the visibility and the `bounded site privacy public|private --app-id <id>` command that flips it.
+After the deploy and its source sync, `deploy --create` makes the app an OpenApp: it calls the environment's OpenApps venue to bring the app in with its agent off (no first run; the agent rests in Manual until the creator starts it on the app's page), and prints that page (`--json`: `openApp.page`).
+The app's page is private when its site is private.
+A venue refusal never fails the deploy: the app stays plain, the CLI prints the venue's reason (`--json`: `openApp.ok: false`, `reason`, `message`), and it can be brought in later from the launch page.
+`--no-openapp` skips the step.
 `bounded verify` is experimental and opt-in (`--experimental`); its report format lives in [formal verification](../../bounded-backend/docs/formal-verification.md).
 
 Use the offline plugin reference before authoring an onchain hook:
