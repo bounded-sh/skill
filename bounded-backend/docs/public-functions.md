@@ -99,7 +99,8 @@ What crosses in and out:
 - `req.url` is the entry origin plus the sub-path and query: `https://<slug>-api.bounded.page/v0/tokens?x=1` on the app host, `https://functions.bounded.sh/v0/tokens?x=1` on the dispatcher host. Route on `pathname`.
 - Your caller's headers reach you as sent, including `Authorization` (so your own tokens work), minus `cookie`, `x-bounded-*`, `x-internal-*`, `x-test-*`, and hop-by-hop fields.
 - Request bodies are UTF-8 text up to 128 KiB, never compressed. `GET`/`HEAD` carry no body.
-- Response headers cross only from this allowlist: `content-type`, `cache-control`, `etag`, `last-modified`, `expires`, `vary`, `content-language`, `content-disposition`, `allow`, `retry-after`, `www-authenticate`, `link`, plus the `Access-Control-*` set under `cors: "passthrough"`. `Set-Cookie` never does.
+- Response headers cross only from this allowlist: `content-type`, `cache-control`, `etag`, `last-modified`, `expires`, `vary`, `content-language`, `content-disposition`, `allow`, `retry-after`, `www-authenticate`, `link`, x402's `payment-required`, `payment-response` and `x-payment-response`, plus the `Access-Control-*` set under `cors: "passthrough"`. `Set-Cookie` never does.
+  The payment headers let a function charge for its own route: it sets the price on its `402` and checks the payment itself. Under `cors: "app"` the platform exposes them to the configured origin, so the app's own page can read the terms and pay.
 - A thrown error is a `500 { "error": "<message>" }`. Every response carries `x-bounded-invocation-id`, which matches the durable log entry in `bounded functions logs`.
 - Cost-bearing calls (`ctx.ai`, `ctx.services`) still need an idempotency key; a caller may supply an outer `Idempotency-Key` header exactly as on `/invoke`. That header is also what makes a request replayable (below).
 
@@ -132,6 +133,7 @@ Send an `Idempotency-Key` and the platform remembers the terminal outcome of tha
 - A request that presents only the platform's receipt capability (`x-bounded-replay-receipt`, returned on the original response) receives the recorded **status alone** (`x-bounded-replay: receipt`, empty body): enough for a redelivering caller to know the work is done, never the original payload.
 - Any other caller under the same key gets `409 { "code": "idempotency_replay_unauthorized" }`: the platform never hands one caller another caller's response, and never confirms the operation exists.
 - A **different** request under the same key is `409 { "code": "idempotency_conflict", "retry": { "condition": "request_changed" } }` and does not run.
+  A paid x402 request is a different request from the unpaid one that got the `402`: send it under another `Idempotency-Key`, or none.
 - A request whose recorded result has aged out (or was too large to keep, above 128 KiB) is `409 { "code": "idempotency_result_unavailable" }`; it was not executed again.
 - While the first attempt is still running, a duplicate is `409 { "code": "invocation_in_progress" }` with `Retry-After`.
 
