@@ -51,7 +51,9 @@ Every callable signature in one optional scan. Use the linked namespace page for
 | `@CPI.kaminoWithdraw` | `kaminoWithdraw(string, number, string, string, string, string, string, string, string, string, number)` | `hooks.onchain` | [reference](plugins/CPI.md) |
 | `@CPI.memoNote` | `memoNote(string, string)` | `hooks.onchain` | [reference](plugins/CPI.md) |
 | `@CPI.phoenixCancelStopLoss` | `phoenixCancelStopLoss(string, string, boolean, number)` | `hooks.onchain` | [reference](plugins/CPI.md) |
+| `@CPI.phoenixCancelTakeProfit` | `phoenixCancelTakeProfit(string, string, boolean, number)` | `hooks.onchain` | [reference](plugins/CPI.md) |
 | `@CPI.phoenixPlaceStopLoss` | `phoenixPlaceStopLoss(string, string, number, number, boolean, number)` | `hooks.onchain` | [reference](plugins/CPI.md) |
+| `@CPI.phoenixPlaceTakeProfit` | `phoenixPlaceTakeProfit(string, string, number, number, boolean, number)` | `hooks.onchain` | [reference](plugins/CPI.md) |
 | `@CPI.pumpMigrateV2` | `pumpMigrateV2(string, string, string)` | `hooks.onchain` | [reference](plugins/CPI.md) |
 | `@CPI.pumpSwapDeposit` | `pumpSwapDeposit(string, string, string, string, string, number, number, number)` | `hooks.onchain` | [reference](plugins/CPI.md) |
 | `@CPI.pumpSwapWithdraw` | `pumpSwapWithdraw(string, string, string, string, string, number, number, number)` | `hooks.onchain` | [reference](plugins/CPI.md) |

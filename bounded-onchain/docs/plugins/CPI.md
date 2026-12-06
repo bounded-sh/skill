@@ -5,7 +5,7 @@
 
 # `@CPI`
 
-Descriptor-bound CPI calls (memo, lamports, Kamino, DLMM, Raydium, PumpSwap, Phoenix stop losses, stake pools).
+Descriptor-bound CPI calls (memo, lamports, Kamino, DLMM, Raydium, PumpSwap, Phoenix stop losses and take profits, stake pools).
 
 Argument descriptions and signer markers below are copied from the existing monorepo manifest. `-` under `Signer in manifest` means undeclared, not confirmed non-signing.
 
@@ -212,7 +212,7 @@ Use the per-function `Callable from` line below. A `false` return or thrown erro
 ### `CPI.phoenixCancelStopLoss`
 
 ```
-@CPI.phoenixCancelStopLoss(source, market, isLong, subaccountIndex) - removes the source's Phoenix stop loss for that direction in market. Only a write paid by the payer that funded the stop account can cancel (Phoenix refuses any other payer). When no stop is left on the market, the stop account closes and its rent returns to that payer.
+@CPI.phoenixCancelStopLoss(source, market, isLong, subaccountIndex) - removes the source's Phoenix stop loss for that direction in market. Only a write paid by the payer that funded the stop account can cancel (Phoenix refuses any other payer). When neither a stop loss nor a take profit is left on the market, the stop account closes and its rent returns to that payer.
 ```
 
 - Callable from: `hooks.onchain`
@@ -224,10 +224,25 @@ Use the per-function `Callable from` line below. A `false` return or thrown erro
 | `isLong` | boolean | yes | - | The stop to remove: true for a long's, false for a short's. |
 | `subaccountIndex` | number | yes | - | Phoenix subaccount index; 0 for the cross-margin account. |
 
+### `CPI.phoenixCancelTakeProfit`
+
+```
+@CPI.phoenixCancelTakeProfit(source, market, isLong, subaccountIndex) - removes the source's Phoenix take profit for that direction in market, leaving its stop loss in place. Only a write paid by the payer that funded the stop account can cancel (Phoenix refuses any other payer). When neither a take profit nor a stop loss is left on the market, the stop account closes and its rent returns to that payer.
+```
+
+- Callable from: `hooks.onchain`
+
+| Arg | Type | Required | Signer in manifest | Description |
+|---|---|---|---|---|
+| `source` | address | yes | **yes** | The Phoenix trader's authority: wallet, app escrow, or named account. |
+| `market` | address | yes | - | The Phoenix market (orderbook) account. |
+| `isLong` | boolean | yes | - | The take profit to remove: true for a long's, false for a short's. |
+| `subaccountIndex` | number | yes | - | Phoenix subaccount index; 0 for the cross-margin account. |
+
 ### `CPI.phoenixPlaceStopLoss`
 
 ```
-@CPI.phoenixPlaceStopLoss(source, market, triggerPrice, executionPrice, isLong, subaccountIndex) - puts a Phoenix stop loss on the source's whole open position in market (Phoenix refuses one with no position, or on the wrong side of it). When the mark price reaches triggerPrice, Phoenix's keeper closes the position with an IOC order filled at executionPrice or better (below the trigger for a long, above it for a short). Prices are Phoenix ticks: USD price x 1,000,000 / (tickSize x 10^baseLotsDecimals) from the market's exchange config (SOL: 100 ticks per dollar). isLong is true to protect a long, false for a short. Placing again replaces that direction's stop. Closing the position does not remove the stop; cancel it with @CPI.phoenixCancelStopLoss, which refunds the stop account's rent to the payer that funded it.
+@CPI.phoenixPlaceStopLoss(source, market, triggerPrice, executionPrice, isLong, subaccountIndex) - puts a Phoenix stop loss on the source's whole open position in market (Phoenix refuses one with no position, or on the wrong side of it). When the mark price reaches triggerPrice, Phoenix's keeper closes the position with an IOC order filled at executionPrice or better (below the trigger for a long, above it for a short). Prices are Phoenix ticks: USD price x 1,000,000 / (tickSize x 10^baseLotsDecimals) from the market's exchange config (SOL: 100 ticks per dollar). isLong is true to protect a long, false for a short. Placing again replaces that direction's stop. Closing the position does not remove the stop; cancel it with @CPI.phoenixCancelStopLoss. The stop account's rent returns to the payer that funded it once neither a stop loss nor a take profit is left.
 ```
 
 - Callable from: `hooks.onchain`
@@ -239,6 +254,23 @@ Use the per-function `Callable from` line below. A `false` return or thrown erro
 | `triggerPrice` | number | yes | - | Mark price in ticks at which the stop fires. |
 | `executionPrice` | number | yes | - | Worst fill price in ticks; the close fails rather than fill past it. |
 | `isLong` | boolean | yes | - | true for a long (fires as the price falls), false for a short (fires as it rises). |
+| `subaccountIndex` | number | yes | - | Phoenix subaccount index; 0 for the cross-margin account. |
+
+### `CPI.phoenixPlaceTakeProfit`
+
+```
+@CPI.phoenixPlaceTakeProfit(source, market, triggerPrice, executionPrice, isLong, subaccountIndex) - puts a Phoenix take profit on the source's whole open position in market (Phoenix refuses one with no position, or on the wrong side of it). When the mark price reaches triggerPrice (above the price for a long, below it for a short), Phoenix's keeper closes the position with an IOC order filled at executionPrice or better. Prices are Phoenix ticks: USD price x 1,000,000 / (tickSize x 10^baseLotsDecimals) from the market's exchange config (SOL: 100 ticks per dollar). isLong is true for a long's take profit, false for a short's. It sits beside the position's stop loss in the same stop account (one rent, paid by the payer that first funded it); placing again replaces only the take profit. Phoenix checks neither price against the market. When the stop loss fires, or the position closes, the take profit stays set but can never fire on a later position (and the same for a stop loss left by a take profit); the next take profit on that side replaces it, and @CPI.phoenixCancelTakeProfit removes it.
+```
+
+- Callable from: `hooks.onchain`
+
+| Arg | Type | Required | Signer in manifest | Description |
+|---|---|---|---|---|
+| `source` | address | yes | **yes** | The Phoenix trader's authority: wallet, app escrow, or named account. |
+| `market` | address | yes | - | The Phoenix market (orderbook) account. |
+| `triggerPrice` | number | yes | - | Mark price in ticks at which the take profit fires. |
+| `executionPrice` | number | yes | - | Worst fill price in ticks; the close fails rather than fill past it. |
+| `isLong` | boolean | yes | - | true for a long (fires as the price rises), false for a short (fires as it falls). |
 | `subaccountIndex` | number | yes | - | Phoenix subaccount index; 0 for the cross-margin account. |
 
 ### `CPI.pumpMigrateV2`
