@@ -246,8 +246,7 @@ key material. This example explicitly opts into cloud source sync:
     "buildCommand": "npm run build"
   },
   "account": {
-    "keySource": "web",
-    "loginHint": "you@example.com"
+    "keySource": "web"
   }
 }
 ```
