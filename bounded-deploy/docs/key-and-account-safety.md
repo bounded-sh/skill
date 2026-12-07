@@ -216,16 +216,17 @@ teammates and agents which app/account this folder maps to.
 }
 ```
 
-Web-account projects record only a public login hint:
+A web-account project needs only its account source:
 
 ```json
 {
   "account": {
-    "keySource": "web",
-    "loginHint": "you@example.com"
+    "keySource": "web"
   }
 }
 ```
+
+Keep emails out of it: the file is shared with everyone who downloads the project.
 
 `.bounded/app.json` records the public owner identity and resolved account source:
 
