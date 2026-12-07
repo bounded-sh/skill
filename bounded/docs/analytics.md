@@ -54,7 +54,10 @@ the agent is served at `/__bounded/analytics.js`.
 Returns a JSON bundle:
 
 - `summary` — events, page/route views, unique visitors + sessions, error counts
-  (api/resource/js), and average duration / TTFB / FCP / LCP / INP / CLS, engaged seconds.
+  (api/resource/js), average duration / TTFB / FCP / LCP / INP / CLS, engaged seconds,
+  and the 75th percentile of each web vital (`p75TtfbMs`, `p75FcpMs`, `p75LcpMs`, `p75InpMs`, `p75Cls`).
+  A few very slow sessions can swing an average; they cannot swing the 75th percentile of the reported measurements.
+  `p75Cls` counts only browsers that measure layout shift (Chrome and Edge); a percentile is `null` when nothing measured it in the range.
 - `timeSeries` — bucketed counts (events, views, errors, visitors, sessions) over the range.
 - `topPages` — most-visited bucketed paths with visitors + error counts.
 - `errors` — grouped by event + failure class + diagnostic + path, with last-seen.
@@ -64,7 +67,7 @@ Returns a JSON bundle:
 - `devices` / `countries` / `referrers` — top dimension breakdowns.
 
 When the analytics dataset hasn't received data yet (or isn't provisioned), the API
-returns the same shape with zeroed values and a `metadata.message` hint rather than erroring.
+returns the same shape with zeroed values (`null` percentiles) and a `metadata.message` hint rather than erroring.
 
 > Analytics reads come from an aggregation pipeline and can **lag writes by seconds to a
 > couple of minutes** — a brand-new event won't appear instantly. Counts are
