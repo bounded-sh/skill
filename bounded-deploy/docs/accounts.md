@@ -38,9 +38,10 @@ The saved session refreshes automatically when possible.
 
 ## Project selection
 
-`bounded.json` records `account.keySource: "web"` and may include a public email
-login hint. It never stores access tokens or refresh tokens. Commit
-`bounded.json`; never commit `~/.bounded/web-session.json`.
+`bounded.json` records `account.keySource: "web"`.
+Keep emails out of it: the file is shared with everyone who downloads the project.
+It never stores access tokens or refresh tokens.
+Commit `bounded.json`; never commit `~/.bounded/web-session.json`.
 
 Before a sensitive release, confirm both identity and authorization:
 
