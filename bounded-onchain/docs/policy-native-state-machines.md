@@ -251,14 +251,14 @@ success. A Poofnet subscriber, client, or function must wait for the matching
 completion marker. On real Solana, confirm the transaction and then poll the
 exact mirror postcondition.
 
-### Reserved receipt stamps are Poofnet-only. Never read them in a rule.
+### Never read reserved receipt stamps in a rule
 
 This deserves its own hard line, because the failure mode is permanent fund
 lockup and it survives every test you will run before the target
 network.
 
-`_transaction_hash`, `_hook_completed`, and `_error_message` are written by
-the SIMULATOR. On a real chain the program stores none of them - a failed
+On Poofnet the SIMULATOR writes `_transaction_hash`, `_hook_completed`, and
+`_error_message` with the document. On a real chain the program stores none of them - a failed
 onchain hook reverts the whole write, so document existence is itself the
 completion proof there. The chain mirror stamps the same `_transaction_hash`,
 `_block_number`, and matching `_hook_completed` once it indexes the landing,

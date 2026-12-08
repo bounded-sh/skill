@@ -304,6 +304,9 @@ At the HTTP layer, `PUT /items/sync` with `{ paths, transactionSignature }` inde
 A successful signature synchronization includes `synchronized: true` and the same `transactionSignature` in the response.
 The path-only form, `{ paths }`, refreshes native Bounded document accounts from the chain; it skips passthrough collections backed by external protocols.
 For onchain collections with offchain app hooks, synchronization requires `transactionSignature`; a path-only request returns `409 onchain_sync_signature_required` before reading chain state.
+When the mirror indexes the transaction that wrote a document, through signature synchronization or background indexing, it stamps that signature on the row as `_transaction_hash`, its slot as `_block_number`, and a matching `_hook_completed`, passthrough rows included.
+Read `_transaction_hash` from the mirrored document to link a write to its transaction.
+A row refreshed from account state alone (the path-only form or a background reconciliation) has `_block_number` but no `_transaction_hash`, and a delete's signature exists only on its receipt.
 Neither form submits a new onchain transaction or reruns onchain write hooks.
 Confirmed ingestion shares the webhook receipt used to deduplicate offchain hook dispatch.
 Background indexing and writes from other clients can still lag, so an arbitrary immediate `get` is not proof of confirmation.
@@ -408,11 +411,12 @@ It does not prove external devnet program availability, replacement configuratio
   hook-derived head/cursor state that advances atomically with the simulated
   side effects. Never grant a mint, unlock, claim, or downstream write just
   because the receipt row appeared or a post-commit hook fired.
-  **And never put the stamp check in a policy RULE**: the stamps are
-  simulator-only, so a rule requiring `_transaction_hash != null` is
+  **And never put the stamp check in a policy RULE**: on a real chain the
+  program stores none of them and only the offchain mirror adds them after
+  the transaction lands, so a rule requiring `_transaction_hash != null` is
   permanently unsatisfiable on a real-chain protocol - on a payout leg that is
   a fund-locking one-way valve that no sim-side proof or test will catch. See
-  [reserved receipt stamps are Poofnet-only](policy-native-state-machines.md#reserved-receipt-stamps-are-poofnet-only-never-read-them-in-a-rule).
+  [never read reserved receipt stamps in a rule](policy-native-state-machines.md#never-read-reserved-receipt-stamps-in-a-rule).
   On a real chain a failed transaction would not commit the success state, so
   treating record-existence as success is a sandbox-only mistake that breaks on
   mainnet.
