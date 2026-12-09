@@ -139,4 +139,5 @@ may use it.
 When designing: if a needed service advertises x402 support, note it as
 "relay-eligible" in your plan and budget its per-call price + surcharge into
 the app's running costs.
+A listed x402 price is only an estimate: the service quotes the real price at call time, so budget with margin and set `maxUsd` to the most a call may cost.
 
