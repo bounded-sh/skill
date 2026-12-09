@@ -59,6 +59,7 @@ are on.
 
 A callable item's price is an estimate: the service quotes the real price when it is called, and the app pays that quote plus our markup and fee.
 A quote above the call's `maxUsd` is refused before anything is paid, so set `maxUsd` to the most the call may cost, not to the listed price.
+Some job services charge for every status check: a describe result's backend with `async.poll.cost` `per-poll` says so, and each check is then its own paid `X402_FETCH` call, fee included, so space the checks out.
 
 ### Requesting a capability Bounded does not have
 

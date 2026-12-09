@@ -356,8 +356,8 @@ The essentials:
   Missing price receipts use the same short retry and waiver policy as text, so they do not keep a completed video pending.
   Terminal job records expire after 90 days; generated files remain app data.
 - **Not yet released: a starting picture for a video.** Do not use it until this label is gone.
-  `imagePath` on `ctx.ai.generateVideo` is the full path of a stored JPEG, PNG or WebP of at most 20 MB, such as a `generateImage` result or a user's upload, that the function may read, as with `ctx.bounded.getFile`.
-  Use it with an image-to-video model such as `alibaba/wan-v2.6-i2v`: a text-only model refuses a picture (`ai_video_image_unsupported`), and a picture-only model refuses a request without one (`ai_video_image_required`), both before anything is charged.
+  `imagePath` on `ctx.ai.generateVideo` is the full path of a stored JPEG, PNG or WebP of at most 20 MB, such as a `generateImage` result or a user's upload, that the function may read, as with `ctx.bounded.getFile`, under a read rule that does not need the user's email: the provider's link to the picture never carries it.
+  Use it with an image-to-video model such as `alibaba/wan-v2.6-i2v`: a text-only model refuses a picture (`ai_video_image_unsupported`), a picture-only model refuses a request without one (`ai_video_image_required`), and a model that does neither, such as a reference-to-video model, refuses every request (`ai_video_model_unsupported`), all before anything is charged.
 - **All four APIs require an explicit Vercel AI Gateway model.**
   The examples above are verified choices; other models need supported pricing from Bounded's maintained table or the gateway catalog.
   Video also requires `durationSeconds`; use dimensions and durations supported by the chosen model.
