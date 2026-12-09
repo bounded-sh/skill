@@ -48,8 +48,11 @@ Its replies and checks read the constitution alone, so who it listens to, how it
   A key the app's own agent obtains and donates is fine: the platform adds it to the app's requests to that key's hosts, and a function that declares it reads only a stand-in.
 - An app's agent can have an X account that OpenApps links to it.
   A function whose egress declares `service:x` reads the posts that mention that account with `ctx.x.mentions({ sinceId, max })`: newest first, each with `id`, `url`, `text`, `authorUsername` and `createdAt`, plus `newestId` to pass as `sinceId` next time.
-  A read costs $0.0055 per post it returns and nothing when it returns none, and it counts toward the 300 X reads a day the app shares with its agent.
-  It refuses with `x_account_not_linked` until an account is linked.
+  A read costs $0.0055 per post it returns and nothing when it returns none.
+  Each call counts toward the app's X reads for the day, one count shared with its agent: 300 by default.
+  Past it a read refuses with `x_daily_limit` until the next UTC day, so set the function's schedule to fit.
+  To raise it, the app's agent proposes `constitution_change` with section `limits` and payload `{"x":{"readsPerDay":600}}` (2,000 at most); it applies once approved.
+  A read refuses with `x_account_not_linked` until an account is linked.
 - A site or backend can run outside OpenApps. Admins review custody of those services before the sale.
   An app in or after its APO cannot depend on a vendor account, external server, or admin backdoor that a person holds.
 - Prefer native capabilities or live catalog actions, then the steward's x402 relay for supported paid APIs.
