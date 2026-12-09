@@ -335,6 +335,8 @@ The value may be any policy value, including numbers, booleans, strings, structu
 A `null` value deletes the named field.
 
 Use `get(path)` for the document's pre-transaction state and `getAfter(path)` for its staged post-write state.
+In a hook, `getAfter(path)` also includes what the hooks of earlier documents in the same write staged; in a rule it never includes a hook's change.
+So a running total that several writes of one batch can move is checked and counted in the hook, not only in the rule.
 Both functions take exactly one policy path and return the document or `null`.
 An onchain hook may sequence a pre-state read, one or more `updateField` calls, and a post-state read with `&&`.
 Keep fields that the hook derives absent or null in the caller's create rule so a caller cannot forge proof fields.
