@@ -10,10 +10,9 @@ An app owner can take card payments in their app, either once or every month or 
 The buyer pays on a Stripe Checkout page.
 The money lands in the owner's own Stripe account, and Stripe pays it out to their bank.
 The owner is the merchant: they pay Stripe's fees and handle refunds, receipts, disputes and sales tax in their own Stripe dashboard.
-Bounded keeps 1% of each sale as an application fee and never holds the money.
+Bounded keeps 1% of each sale as an application fee and never holds the owner's money.
 
-It is for an app that has an owner.
-An app with no owner (on sale in an Autonomous Public Offering, or past it) cannot sell by card.
+An app with no owner (an OpenApps app on sale in an Autonomous Public Offering, or past it) sells through a Stripe account OpenApps holds for that app alone instead, once OpenApps has set it up; see [OpenApps](#openapps).
 
 ## Setup
 
@@ -22,7 +21,7 @@ To use them, ask Bounded support to switch them on for your app, with its app id
 The app's owner completes Stripe's hosted setup once, entering the business, bank and identity details Stripe asks for; Bounded provides the link.
 When Stripe can take cards for the owner, Bounded switches the app on.
 
-The merchant is always the app's owner, the Bounded account that owns the app.
+The merchant is the app's owner, the Bounded account that owns the app.
 A collaborator or co-creator can write the app's code, but the money goes to the owner's Stripe account.
 One Stripe setup covers every app the same account owns, and Bounded switches each further app on separately.
 
@@ -353,9 +352,9 @@ The button calls `manage` when the buyer clicks it, with a new `Idempotency-Key`
 
 ### Renewals
 
-Before Stripe charges a renewal, Bounded checks that the app still sells by card through the same owner: the app is switched on, it still has an owner, and the subscription belongs to that owner's Stripe account.
+Before Stripe charges a renewal, Bounded checks that the app still sells by card through the same Stripe account: the app is switched on, and the subscription belongs to the account that sells for the app now.
 If not, Bounded cancels the subscription, the buyer is not charged again, and the read says `canceled`.
-So switching an app off, starting its APO or changing its owner stops new checkouts at once and ends each subscription at its next renewal.
+So switching an app off or changing its owner stops new checkouts at once and ends each subscription at its next renewal; starting its APO does the same on the owner's Stripe account ([OpenApps](#openapps)).
 The check runs when Stripe prepares the renewal at the end of the period, and Stripe charges about an hour later: a change in that hour lets that one renewal through, and the subscription ends at the renewal after.
 
 Subscription charges show the owner's own statement descriptor, without the app's suffix.
@@ -399,10 +398,10 @@ Two errors come from the services lane rather than from card checkout: `service_
 | `invalid_interval` | `interval` is set to something other than `"month"` or `"year"`. |
 | `invalid_return_url` | `successUrl` or `cancelUrl` is not a valid https URL. |
 | `card_return_url_not_app_origin` | A return URL is not on an address that serves this app. |
-| `card_no_owner` | The app has no owner (it is on sale, or past its APO). |
-| `card_seller_missing` | Stripe setup has not been started for the app's owner. |
+| `card_no_owner` | The app has no account to sell through right now. |
+| `card_seller_missing` | Stripe setup has not been started for the account that sells for the app: its owner's, or OpenApps' for an app with no owner. |
 | `card_app_not_enabled` | Card payments are not switched on for this app yet. |
-| `card_seller_not_ready` | Stripe cannot take cards for the owner yet: setup is unfinished, or Stripe needs more details or is still reviewing them. |
+| `card_seller_not_ready` | Stripe cannot take cards for that account yet: setup is unfinished, or Stripe needs more details or is still reviewing them. |
 | `card_checkout_rate_limited` | This app made 2,000 checkout attempts in the past 24 hours; retry later. |
 | `card_stripe_error` | Stripe refused or failed the request; retry later. |
 | `card_platform_unavailable` | Bounded could not resolve the app's owner; retry later. |
@@ -458,8 +457,9 @@ Physical goods and services are fine, and the web version of the app is not affe
 
 Card sales are allowed while an app is Owned.
 They need no person-held key, because the checkout goes through Bounded.
-They stop when the APO starts: the app has no owner after that, so new checkouts are refused with `card_no_owner`, and each subscription is canceled at its next renewal (or the one after, if the sale starts in the hour before a renewal is charged).
-If the sale fails or expires, the app is Owned again and its card sales resume without being switched on again; subscriptions canceled in the meantime stay canceled.
+When the APO starts, the owner's Stripe account stops selling for the app: each subscription made on it is canceled at its next renewal (or the one after, if the sale starts in the hour before a renewal is charged).
+From then on the app sells through a Stripe account OpenApps holds for that app alone, with OpenApps as the merchant, and new checkouts are refused until OpenApps has set that account up and switched the app on there.
+If the sale fails or expires, the app is Owned again and its card sales go back to the owner's account without being switched on again; subscriptions canceled in the meantime stay canceled.
 A session created just before the sale stays payable for up to 35 minutes and pays the person who was the owner when the buyer started.
 The opening preflight lists an advisory `oapp_opening_card_payments` finding when the app declares `service:card`.
 A person's own Stripe keys remain a forbidden dependency for an APO; see the [capability ladder](../../openapps/docs/capability-ladder.md) and the [launch gate](../../openapps/docs/launch-gate.md).
