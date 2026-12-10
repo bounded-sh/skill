@@ -111,7 +111,7 @@ An APO request for an app that already had a sale is refused with `oapp_opening_
 
 ## Backing before the sale
 
-New backings are no longer offered; people upvote an Owned app instead.
+New backings are no longer offered.
 A backing made before that is escrowed USDC with one of four maximum market caps ($25K, $50K, $100K or $250K, rounded to the sale's price grid), not a purchase of an already launched token.
 It cannot be edited, and it stays withdrawable in full until the sale starts.
 A sale's saved `ccapledgeterms/<rootAppId>.backerInterval` says whether it reserves a backer-only first interval: the time the sale's schedule takes to release its first 1/24.
