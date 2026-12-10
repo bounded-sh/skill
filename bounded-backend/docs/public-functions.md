@@ -249,6 +249,14 @@ declaration cannot ask for them.
 - Two limits per Cloudflare location, both checked before any config or body read: 600 requests per minute from one caller network address per app (IPv6 addresses count by their /64), then 3,000 per minute per app+function shared by every caller.
   Either one exhausted returns `429` with `Retry-After: 60`.
   A crowd on one shared network (venue Wi-Fi, a school, an office) counts as one caller, so keep a busy route's work per request small.
+- Pacing: a `200` reply to a `GET` may carry `x-openapps-pace: <seconds>` (a whole number, at most 10), and the platform then does not run that same function, sub-path and query string again for that long.
+  A `GET` for it that arrives sooner waits at the edge, uncharged, then runs and gets its own fresh reply, so a caller that polls in a loop ends up calling at that pace; nothing is served from a stored copy.
+  Calls that wait at once run one at a time, the interval apart, and only a call whose turn is more than 10 seconds away is refused, with `429` and `Retry-After`.
+  A caller whose own timeout is shorter than the wait gives up with its turn still taken, and its run may still happen at that turn.
+  Every caller of one address without an `Authorization` header shares that address's line, so it suits an address one caller polls (a private link), not one many callers share: callers times seconds has to fit in 10, or some are refused.
+  Each `Authorization` value is paced on its own, other addresses and verbs are never held, the pace ends with the first reply that omits the header, and the header never reaches the caller.
+  It is kept per Cloudflare location and is a throttle, not a guarantee: a caller that varies the query string is not held, and neither is one whose calls reach different locations.
+  A caller on one kept-open connection, or a server calling from one place, stays in one location; a caller that opens a new connection per call can be spread over several, and one that alternates between the function host and the app's own address may reach a different location on each.
 - 128 KiB body, UTF-8 only, no `Content-Encoding`. Function timeout as declared (`timeout`, default 30s).
 - Single-surface: a public function is invisible to `/invoke` (`404`), cannot be a schedule, `dueRows`, live-call, queue, or Open Apps target (neither `queueCallable` nor `publicQueueCallable`), and the validator refuses those references.
 - Removing `public: true` closes the route on the next request. Deploying `public: true` on a function whose code predates this contract answers `503 public_function_runtime_stale` before anything runs, until you redeploy it.
