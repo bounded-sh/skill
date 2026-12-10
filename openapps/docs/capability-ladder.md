@@ -107,8 +107,8 @@ const res = await ctx.services.invoke("X402_FETCH", {
   method: "GET",                           // or POST + body (≤64KB)
   maxUsd: 0.25,                            // refuse to pay more than this per call (platform hard-cap applies)
 });
-// res.paid === "verification_pending" means the provider response arrived,
-// but finalized settlement still belongs to the recovery lane;
+// res.paid === "verification_pending" means the service answered and the call is done.
+// The name is from an older design: nothing checks the payment later, and the charge is final.
 // res.chargedMicroUsd = price plus our markup plus the flat tx-fee surcharge.
 // Unsupported or unsafe payment terms return a stable public error without
 // reflecting the provider's raw demand.
@@ -119,15 +119,14 @@ responses pass through for a flat routing fee); a 402 quoting Solana USDC -
 either the standard x402 `X-PAYMENT` dialect or Bounded's own intake dialect -
 is authorized from the relay wallet and retried with proof; anything else is a
 call-out. A failure before signing, submission, or provider disclosure may
-return the reserved app charge immediately. After a transaction is submitted
-or a signed authorization is disclosed, Bounded never guesses that payment did
-not happen and never automatically refunds from an HTTP result.
-The exact operation remains held until independent finalized chain evidence
-proves settlement, an exact failed transaction, or complete absence after the
-signed blockhash is invalid on both recovery RPCs.
-Provider receipts and transaction hints are accelerators only, never settlement
-truth. Retry or reconcile the same operation after an ambiguous response; do
-not create a replacement call or payment.
+return the reserved app charge immediately.
+Once a transaction is submitted or a signed authorization is disclosed, the charge is final.
+If the service then fails, times out or answers an error, the app stays charged and gets no result: Bounded never refunds from an HTTP result, and nothing checks the payment again later.
+A failed call throws, and the error's `body` is the reply.
+When a charged call fails, `body.refunded` says which happened: `true` means the charge was returned, and `false` means treat the charge as final, because nothing returns it later.
+`underReview: true` in such a reply, like `paid: "verification_pending"` on a successful call, is a name kept from an older design and does not mean anyone will review the call.
+Repeating the call with the same `idempotencyKey` is never charged or paid twice and returns the stored outcome.
+A new `idempotencyKey` is a new call: it is charged again and pays the service again if the service asks, so limit how often your code tries a failing service.
 Discovery: `ctx.services.search("x402")` / `describe("X402_FETCH")`. The relay
 is enabled on staging and production; it is environment-gated only in the
 sense that a local stack without the relay describes the tool as disabled.

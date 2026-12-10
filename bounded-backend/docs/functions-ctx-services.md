@@ -60,6 +60,8 @@ are on.
 A callable item's price is an estimate: the service quotes the real price when it is called, and the app pays that quote plus our markup and fee.
 A quote above the call's `maxUsd` is refused before anything is paid, so set `maxUsd` to the most the call may cost, not to the listed price.
 Some job services charge for every status check: a describe result's backend with `async.poll.cost` `per-poll` says so, and each check is then its own paid `X402_FETCH` call, fee included, so space the checks out.
+A paid `X402_FETCH` call is final once its payment could have been sent: if the service then fails, times out or answers an error, the app stays charged, gets no result, and nothing refunds or re-checks it later.
+Repeating the call with the same `idempotencyKey` is never charged or paid twice; a new key is a new call, charged again and paid again if the service asks.
 
 ### Requesting a capability Bounded does not have
 
@@ -158,6 +160,7 @@ and never re-runs the provider: a lost poll re-reads the same job.
   persisted terminal response is replayed; caller retries never invoke or
   refund twice. A successful provider result that cannot be durably persisted
   is outcome-unknown, not permission to replay paid work.
+  `X402_FETCH` is the exception: when a charged call fails, `refunded` in the thrown error's `body` says whether the charge was returned; a return that fails is not retried, and once the payment could have been sent the charge is final.
 - **Provider key UX:** if Bounded has not configured an upstream provider key for
   a selected provider, discovery still works but `invoke` throws
   `provider_key_not_configured` with a hint. Choose an enabled managed provider,
