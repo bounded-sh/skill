@@ -53,6 +53,9 @@ Its replies and checks read the constitution alone, so who it listens to, how it
   Past it a read refuses with `x_daily_limit` until the next UTC day, so set the function's schedule to fit.
   To raise it, the app's agent proposes `constitution_change` with section `limits` and payload `{"x":{"readsPerDay":600}}` (2,000 at most); it applies once approved.
   A read refuses with `x_account_not_linked` until an account is linked.
+  The same function replies to one of those posts with `ctx.x.reply({ postId, text })`, as the linked account: only to a post a mentions read returned in the last 7 days (`x_reply_not_a_mention` otherwise), and once per post, so a second call returns the first reply with `replay: true`.
+  A reply costs $0.0165, or $0.22 when its text has a link, and counts toward the app's X posts for the day, shared with its agent: 100 by default, raised the same way with `{"x":{"postsPerDay":300}}` (1,000 at most).
+  Write the reply as set sentences with values filled in, never words copied from the mention; a text the public check flags is refused.
 - A site or backend can run outside OpenApps. Admins review custody of those services before the sale.
   An app in or after its APO cannot depend on a vendor account, external server, or admin backdoor that a person holds.
 - Prefer native capabilities or live catalog actions, then the steward's x402 relay for supported paid APIs.
