@@ -58,26 +58,65 @@ const ROOT_DESCRIPTION = [
 const OPENAPPS_PASSAGES = {
   'bounded-deploy/docs/cli-reference.md': [
     [
-      "| `create <prompt>` | Create an app from a prompt, submit its first build, watch it to completion, and link the app so the next command resolves it | `--name`, `--no-watch`, `--timeout` (default 30m; `0` waits indefinitely) |",
-      "| `create <idea>` | Create an app with its own agent, which builds it, and print the app's agent page ([once it has its agent](../../openapps/SKILL.md#once-the-app-has-its-own-agent)) | `--name`, `--tagline`, `--icon`, `--focus`, `--public-page` |",
+      "## Prompt-driven builds - `create`, `edit`, `builds`\n\nBounded's own build agent writes the app from a prompt. The same control plane\nthe hosted create page and the in-app widget drive: a prompt creates the app and\nits first build, and later prompts iterate on it. A run started from the CLI is\nthe same object the widget shows, and vice versa.",
+      [
+        '## An app with its own agent - `create`, `bring`, `page`',
+        '',
+        '`create` makes an app from an idea together with its own agent, which builds the first version and keeps working on it.',
+        '`bring` gives an app you already have its own agent; deploy it with its source first.',
+        'Both print the app\'s agent page, where its creator follows the agent and talks to it, and neither links this folder: later commands about the app take `--app-id <appId>`.',
+        '',
+        '| Command | Does | Key flags |',
+        '|---|---|---|',
+        '| `create <idea>` | Create an app with its own agent, which builds it, and print its agent page | `--name`, `--tagline`, `--icon`, `--focus`, `--public-page` |',
+        '| `bring` | Give the app in this folder (or `--app-id`) its own agent and print its agent page; with `--github <owner>/<name>` it makes nothing and prints a link where the creator brings in that repository | `--app-id`, `--about`, `--name`, `--focus`, `--public-page`, `--github` |',
+        '| `page [public\\|private]` | Print the app\'s agent page, a private one included, or first choose who can see it | `--app-id` |',
+        '',
+        '```bash',
+        'npx openapps create "a notes app with tags and search"   # the app and its own agent, which builds it',
+        'npx openapps bring                                       # give the app in this folder its own agent',
+        'npx openapps page --app-id <appId>                       # print its agent page',
+        'npx openapps page public --app-id <appId>                # let anyone find it',
+        '```',
+        '',
+        'A new app\'s page is private unless `--public-page`; who can open the app\'s own site is a separate setting.',
+        '`bring` first checks that the app can be brought: an app that is not ready gets nothing made, and the refusal names the fix.',
+        'Run the same `create` or `bring` again after an error and it picks up the same app instead of creating a second one.',
+        '`--json` emits one document with `appId`, `rootAppId`, `name`, `slug`, `pageUrl`, `isPrivate` and `status`, plus `next` (each step\'s `command` and `why`) for `create` and `bring`; a refusal carries `code`, `error`, and a `fix` command or `url` where there is one.',
+        '`--quiet` prints the page URL.',
+        '[Once the app has its own agent](../../openapps/SKILL.md#once-the-app-has-its-own-agent) says how your coding agent keeps contributing.',
+        '',
+        '## Prompt-driven builds - `edit`, `builds`',
+        '',
+        'The platform\'s build agent can also change an app you deployed yourself from a prompt: `edit` submits the prompt against the linked app and watches its build.',
+      ].join('\n'),
     ],
     [
-      'bounded create "a notes app with tags and search"   # create + first build + watch',
-      'npx openapps create "a notes app with tags and search"   # the app and its own agent, which builds it',
+      "| `create <prompt>` | Create an app from a prompt, submit its first build, watch it to completion, and link the app so the next command resolves it | `--name`, `--no-watch`, `--timeout` (default 30m; `0` waits indefinitely) |\n",
+      '',
     ],
+    ['bounded create "a notes app with tags and search"   # create + first build + watch\n', ''],
     [
-      '`create` records the new app the same way `deploy --create` does, so `edit` and\n`builds` resolve it from the project with no `--app-id`.',
-      '`create` does not link this folder, and no build runs here to watch: the app\'s\nown agent builds it.',
-    ],
-    [
-      '**A created app is private.** Genesis mints every app behind the Bounded site\ngate, so its url shows visitors the private-site page until you publish it:\n\n```bash\nbounded site privacy public --app-id <id>\n```',
-      '**A created app\'s page is private** unless `--public-page`: `npx openapps page public`\nshows it to everyone, and `npx openapps page` prints its link.',
+      '\n`create` records the new app the same way `deploy --create` does, so `edit` and\n`builds` resolve it from the project with no `--app-id`.\n\n**A created app is private.** Genesis mints every app behind the Bounded site\ngate, so its url shows visitors the private-site page until you publish it:\n\n```bash\nbounded site privacy public --app-id <id>\n```\n',
+      '\n',
     ],
     [', plus `slug`/`url` for `create`); a run', '); a run'],
     ['the app id for `create`\nand `edit`, one run id', 'the app id for `edit`,\none run id'],
     [
-      'Creation is journaled by idempotency key, so a create that reports the prior\nattempt as still converging is waited out on the same key rather than creating a\nsecond app.',
-      'Running the same `create` again after a failure picks up the same app rather\nthan creating a second one.',
+      '\nCreation is journaled by idempotency key, so a create that reports the prior\nattempt as still converging is waited out on the same key rather than creating a\nsecond app.\n',
+      '\n',
+    ],
+  ],
+  'bounded-deploy/docs/quickstart.md': [
+    [
+      "To have Bounded's build agent write the app from a prompt instead, and to\niterate on it with more prompts, see [Prompt-driven builds](cli-reference.md#prompt-driven-builds---create-edit-builds).",
+      "To have the app's own agent write it from an idea instead, see\n[An app with its own agent](cli-reference.md#an-app-with-its-own-agent---create-bring-page).",
+    ],
+  ],
+  'bounded-deploy/SKILL.md': [
+    [
+      '| Build an app from a prompt, iterate with `edit`, watch/cancel/gate a run | [docs/cli-reference.md](docs/cli-reference.md) (Prompt-driven builds) |',
+      '| Create an app with its own agent, bring an app you have to one, print its agent page or choose who sees it | [docs/cli-reference.md](docs/cli-reference.md) (An app with its own agent) |\n| Change a deployed app from a prompt with `edit`, watch/cancel/gate a run | [docs/cli-reference.md](docs/cli-reference.md) (Prompt-driven builds) |',
     ],
   ],
   'agents/AGENTS.md': [
@@ -304,6 +343,7 @@ export function build({ out }) {
   rmSync(out, { recursive: true, force: true })
   mkdirSync(out, { recursive: true })
   const written = new Set()
+  const rewritten = new Set()
   for (const source of sources) {
     if (source === 'bounded/SKILL.md' || source === 'openapps/SKILL.md') continue
     if (SKIPPED.some((pattern) => pattern.test(source))) continue
@@ -314,8 +354,12 @@ export function build({ out }) {
     const destination = path.join(out, target)
     mkdirSync(path.dirname(destination), { recursive: true })
     const bytes = readFileSync(file)
-    writeFileSync(destination, TEXT_EXTENSIONS.has(path.extname(file)) ? rewrite(withOpenAppsPassages(source, bytes.toString('utf8'))) : bytes, { mode: statSync(file).mode })
+    const text = TEXT_EXTENSIONS.has(path.extname(file))
+    if (text && OPENAPPS_PASSAGES[source]) rewritten.add(source)
+    writeFileSync(destination, text ? rewrite(withOpenAppsPassages(source, bytes.toString('utf8'))) : bytes, { mode: statSync(file).mode })
   }
+  const unused = Object.keys(OPENAPPS_PASSAGES).filter((source) => !rewritten.has(source))
+  if (unused.length) die(`scripts/openapps/build.mjs rewrites passages of ${unused.join(', ')}, which the OpenApps family no longer builds`)
   const merged = mergeRoot(readFileSync(path.join(root, 'bounded/SKILL.md'), 'utf8'), readFileSync(path.join(root, 'openapps/SKILL.md'), 'utf8'))
   writeFileSync(path.join(out, 'openapps/SKILL.md'), rewrite(merged))
   writeFileSync(path.join(out, 'README.md'), readFileSync(path.join(here, 'README.md.tmpl'), 'utf8'))
