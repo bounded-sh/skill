@@ -95,6 +95,7 @@ try {
     const published = git(clone, ['rev-parse', 'HEAD'])
     console.log('pin for the CLI (internal/skillinstall OpenApps pin):')
     console.log(`  commit          ${published}`)
+    console.log(`  commit time     ${new Date(git(clone, ['show', '-s', '--format=%cI', 'HEAD'])).toISOString().replace('.000Z', 'Z')}`)
     console.log(`  archive sha256  ${await archiveSha256(published)}`)
     console.log(`  root sha256     ${sha256(readFileSync(path.join(clone, 'openapps/SKILL.md')))}`)
   }
