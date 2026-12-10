@@ -83,7 +83,6 @@ npx skills remove -y oapps-fun bounded-teams
 ```
 
 Replace any explicit `oapps-fun` skill selection with `openapps`.
-Managed app-computer bundles remain on their pinned commit; updating that pin also requires renaming their local runtime skill to avoid colliding with the public `openapps` skill.
 
 Using Codex, Cursor, or Windsurf instead of Claude? Grab the drop-in blocks in
 [`agents/`](agents/).
