@@ -103,7 +103,9 @@ returns a job instead of a result; poll it:
 ```ts
 const started = await ctx.services.invoke("CAP_VIDEO_GENERATE", { prompt }, { idempotencyKey: `video:${args.id}` });
 const job = await ctx.services.getJob(started.jobId);
-// job.status: "pending" | "succeeded" | "failed"; job.result on success
+// job.status: "pending" or "running" while it works; then "succeeded" (job.result),
+// "failed" (job.error) or "attention" (job.error; the outcome could not be read).
+// Keep reading until it is one of the last three.
 ```
 
 `getJob` is a read on the app's own job, billed as the action's contract says,
