@@ -162,6 +162,8 @@ frontend. The private-site gate is also keyed by `appId`, so it applies after
 host resolution to every static host for the app. Unmapped hosts 404
 (fail-closed) — a domain never serves the wrong app.
 
+An API on the same domain needs no extra record: a public function declared `"site": true` answers at `https://app.yourdomain.com/<functionName>/...` ([on the app's own address](../../bounded-backend/docs/public-functions.md#on-the-apps-own-address)).
+
 ## Security headers on every served page
 
 Bounded sets security headers on every static response it serves, for every app,

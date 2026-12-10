@@ -11,7 +11,9 @@ subdomains on the same SSL:
   and the backend runtime at `/agents/<name>/<session>` (see
   [backend-runtime.md](../../bounded-backend/docs/backend-runtime.md)), so the
   frontend calls its own backend at a sibling URL; a public function declared with
-  `cors: "app"` accepts the slug origin with no CORS setup.
+  `cors: "app"` accepts the slug origin with no CORS setup. A public function declared
+  `"site": true` also answers on the site host itself, at `/<functionName>/...`
+  ([on the app's own address](../../bounded-backend/docs/public-functions.md#on-the-apps-own-address)).
 
 ## What it CAN and CANNOT host
 

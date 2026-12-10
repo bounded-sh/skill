@@ -50,7 +50,7 @@ term.
 | Constants, reusable rules, `@const`, `@def` | [constants and defs](docs/constants-and-defs.md) |
 | Choose rule vs invariant vs hook vs function | [when to use functions](docs/functions-when-to-use.md) |
 | Functions; declare, `auth`, `entry`, `secrets`, `actAs`, `ctx.user`, `ctx.bounded`, `ctx.env`, `ctx.secrets`, invoke, deploy | [functions](docs/functions.md) |
-| Public functions: HTTP routes without a Bounded session at `<slug>-api.bounded.page`, `public`, `methods`, `cors`, public JWKS, machine callers, webhook and browser-public modes | [public functions](docs/public-functions.md) |
+| Public functions: HTTP routes without a Bounded session at `<slug>-api.bounded.page`, or on the app's own domain such as `https://app.example.com/api/...` (`"site": true`), `public`, `methods`, `cors`, public JWKS, machine callers, webhook and browser-public modes | [public functions](docs/public-functions.md) |
 | `ctx.ai.run`, `ctx.ai.evaluate`, `ctx.ai.generateImage`, `ctx.ai.generateSpeech`, `ctx.ai.generateVideo`, `getJob`, AI without API keys | [ctx.ai](docs/functions-ctx-ai.md) |
 | `ctx.ai.transcribe`, short audio transcription on staging | [Transcription](docs/functions-ctx-ai.md#speech-to-text-with-ctxaitranscribe) |
 | `ctx.services`, managed third-party APIs, `bounded services` | [ctx.services](docs/functions-ctx-services.md) |

@@ -68,12 +68,22 @@ name exists. The sub-path after the function name and the query string are yours
 
 ### On the app's own address
 
-`"site": true` puts the function on every address that serves the app's site: the slug host and each active custom domain, with no DNS record or certificate to add.
-`https://app.example.com/broker/v0/tokens` then reaches the `broker` function, and the other two addresses keep answering.
+Add `"site": true` and the function also answers on the app's own site address. The function's name is the path:
+
+```json
+"api": { "auth": "true", "entry": "functions/api.ts", "public": true, "methods": ["GET", "POST"], "site": true }
+```
+
+```text
+https://app.example.com/api/v1/status       the api function, on a custom domain
+https://<slug>.bounded.page/api/v1/status   the same function, on the slug host
+```
+
+It answers on every address that serves the app's site, with no DNS record or certificate to add, and the other two addresses keep answering.
 Once the app has an active custom domain, `bounded functions list` and a function deploy report that address as the function's public URL.
 A new declaration reaches every address within about 30 seconds of the deploy.
 
-- The function owns its first path segment on the site. A site file, page route or server route at `/<functionName>` or below it is never served, so check the site has nothing there before declaring it. Only the exact segment matches: `/brokerage` and `/v1/broker` stay with the site.
+- The function owns its first path segment on the site. A site file, page route or server route at `/<functionName>` or below it is never served, so check the site has nothing there before declaring it. Only the exact segment matches: `/apis` and `/v1/api` stay with the site.
 - A site deploy that carries files under that path still succeeds, and its `--json` output lists them in `upload.receipt.hiddenBySiteFunctions`, so a clash shows up at deploy time.
 - `health` cannot be a site function: the platform answers `/health` itself on every address.
 - The answer is served with `Content-Security-Policy: sandbox`, so HTML it returns renders without scripts, forms or the site's stored session, and a JavaScript content type is served as `text/plain`. Serve a page or a script from the site itself, or from the function's other addresses.
