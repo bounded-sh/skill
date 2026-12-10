@@ -13,7 +13,10 @@ Use this skill for the app's capability constraints and, when requested, its lif
 - **External coding agent working for the creator of an Owned app:** use [creator publishing](../bounded-deploy/docs/quickstart.md#publish-an-owned-openapps-frontend-from-local-source) for a tested local frontend change.
   Having an app agent does not require sending that change through an AI run.
   `bounded propose --submit` from the clone publishes it the same way for whoever may publish the app, a person who is its co-creator included; its policy and function changes go live too when the caller may deploy them (a co-creator may deploy almost all of them), and `--review` posts it for the app agent instead.
-- **External coding agent bringing an app the creator already has:** deploy it with source under the creator's account ([porting](../bounded-deploy/docs/porting-an-existing-app.md)); the creator brings it in from the OpenApps launch page, and it stays Owned.
+- **External coding agent starting an app for the creator:** `npx openapps create "<idea>"` makes the app and its own agent, which builds it, and prints the app's agent page; give the creator that link.
+  To build the app yourself instead, deploy it and bring it in as below.
+- **External coding agent bringing an app the creator already has:** deploy it with source under the creator's account ([porting](../bounded-deploy/docs/porting-an-existing-app.md)), then run `npx openapps bring` in its project folder (or with `--app-id <id>`) and give the creator the agent page link it prints; it stays Owned.
+  For a repository on GitHub, `npx openapps bring --github <owner>/<name>` makes nothing and prints a link where the creator signs in to GitHub and confirms.
   Bringing an app needs no `"oapp": true`, egress boundary, or `bounded oapp preflight`; those belong to its Autonomous Public Offering (APO).
 - **Creator requesting an app's APO:** use the lifecycle, launch-gate, and preflight references for the current phase.
   A build or edit request does not by itself request an APO; continue work already authorized by the user.
@@ -30,6 +33,17 @@ What guides it is `OPENAPPS.md` at the repo root (its text is capped at 8192 byt
 Both are read at the latest published release, so an edit counts only once a release carrying it publishes.
 Only the agent's full runs read it.
 Its replies and checks read the constitution alone, so who it listens to, how it weighs people and what it may never do go in the constitution (the app's Constitution page), not in `OPENAPPS.md`.
+
+## Once the app has its own agent
+
+An app made with `npx openapps create` or given its agent with `npx openapps bring` has its own agent, which changes the app's code too.
+Your coding agent can still work on it for the creator:
+
+- `bounded clone <appId>` gets its code; run `bounded pull` in that clone before every change, because the app's agent pushes changes of its own.
+- `bounded propose --submit` from the clone publishes a change, or sends it to the app's agent to review with `--review`, as above.
+- `npx openapps mcp`, added to your coding agent as an MCP server, lets it message the app's agent.
+- `npx openapps page` prints the app's agent page, a private one included; `npx openapps page public` or `npx openapps page private` chooses who can see it.
+  A new app's page is private unless `create` or `bring` ran with `--public-page`; who can open its site is a separate setting.
 
 ## Capability constraints
 
