@@ -35,6 +35,7 @@ by arbitrary HTTP paths.
 | `public` | `true` opens the route. **`auth: "true"` alone never does** - on `/invoke` that rule means "any signed-in caller", and every existing function that uses it stays token-gated. A public function must still declare the literal `auth: "true"`, and cannot combine with `actAs`, `build`, `apps`, `email`, `queueCallable`, `webhook`, or `browser`. |
 | `methods` | The verbs the route answers: any of `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, uppercase, no duplicates. Omitted means `POST` only. `HEAD` is admitted whenever `GET` is. `OPTIONS` follows `cors`. Anything else is a `405` naming the allowed set. |
 | `cors` | `"app"`: the platform answers preflight itself and reflects an `Origin` only when it is one of the app's configured origins - the slug host, active custom domains, and any extras you added with `bounded domains origins` (see [domains](../../bounded-deploy/docs/domains.md)). `"passthrough"`: `OPTIONS` reaches your function and your own `Access-Control-*` headers are honored. Omitted: no CORS headers cross at all, even if the function sets them. There is no wildcard mode; use `passthrough` and set the header yourself if a route is truly for any origin. |
+| `site` | `true` also serves the function on the app's own site address, at `/<functionName>/...` on every host that serves the site. Requires `public: true`. See [On the app's own address](#on-the-apps-own-address). |
 
 Deploy it like any function - the keys ride the policy, or the CLI flags:
 
@@ -44,9 +45,9 @@ bounded functions deploy broker --entry functions/broker.ts --app-id <id> \
 bounded functions list --app-id <id>     # prints the public URL beside each public function
 ```
 
-A code pin that omits the flags preserves `public`, `methods`, and `cors`
+A code pin that omits the flags preserves `public`, `methods`, `cors`, and `site`
 together; an explicit `--public=false` (or `public: false` in policy) drops all
-three. Withdrawing the route makes the function ordinary again, so give it a
+four. `site` has no flag: declare it in `policy.json`. Withdrawing the route makes the function ordinary again, so give it a
 caller-gated `auth` at the same time (for example `@user.id != null`) or delete
 it: an ordinary function whose rule is the literal `"true"` has no caller gate
 at all, and nothing refuses that for you. `auth: "true"` never opens a route on
@@ -58,11 +59,27 @@ refuses every invalid combination by name.
 ```text
 https://<slug>-api.bounded.page/<functionName>[/<anything>]        once the app has a slug
 https://functions.bounded.sh/apps/<appId>/<functionName>[/<anything>]   always
+https://<site host>/<functionName>[/<anything>]                    with "site": true
 ```
 
 `<slug>-api.bounded.page` keeps `/agents/*` for the whole-backend runtime; every
 other path is a public function, or `404` when no `public: true` function of that
 name exists. The sub-path after the function name and the query string are yours.
+
+### On the app's own address
+
+`"site": true` puts the function on every address that serves the app's site: the slug host and each active custom domain, with no DNS record or certificate to add.
+`https://app.example.com/broker/v0/tokens` then reaches the `broker` function, and the other two addresses keep answering.
+Once the app has an active custom domain, `bounded functions list` and a function deploy report that address as the function's public URL.
+A new declaration reaches every address within about 30 seconds of the deploy.
+
+- The function owns its first path segment on the site. A site file, page route or server route at `/<functionName>` or below it is never served, so check the site has nothing there before declaring it. Only the exact segment matches: `/brokerage` and `/v1/broker` stay with the site.
+- A site deploy that carries files under that path still succeeds, and its `--json` output lists them in `upload.receipt.hiddenBySiteFunctions`, so a clash shows up at deploy time.
+- `health` cannot be a site function: the platform answers `/health` itself on every address.
+- The answer is served with `Content-Security-Policy: sandbox`, so HTML it returns renders without scripts, forms or the site's stored session, and a JavaScript content type is served as `text/plain`. Serve a page or a script from the site itself, or from the function's other addresses.
+- A private site's sign-in does not cover it: it is as public there as on its other addresses.
+- Calls from the site's own pages are same-origin, so they need no `cors`.
+- While a deploy is publishing, the site address can answer `503` for a moment, as the site's pages do.
 
 ## Write one
 
@@ -96,7 +113,7 @@ export default async function broker(req: Request, ctx) {
 
 What crosses in and out:
 
-- `req.url` is the entry origin plus the sub-path and query: `https://<slug>-api.bounded.page/v0/tokens?x=1` on the app host, `https://functions.bounded.sh/v0/tokens?x=1` on the dispatcher host. Route on `pathname`.
+- `req.url` is the entry origin plus the sub-path and query: `https://<slug>-api.bounded.page/v0/tokens?x=1` on the app host, `https://functions.bounded.sh/v0/tokens?x=1` on the dispatcher host, `https://app.example.com/v0/tokens?x=1` on a site address. Route on `pathname`.
 - Your caller's headers reach you as sent, including `Authorization` (so your own tokens work), minus `cookie`, `x-bounded-*`, `x-internal-*`, `x-test-*`, and hop-by-hop fields.
 - Request bodies are UTF-8 text up to 128 KiB, never compressed. `GET`/`HEAD` carry no body.
 - Response headers cross only from this allowlist: `content-type`, `cache-control`, `etag`, `last-modified`, `expires`, `vary`, `content-language`, `content-disposition`, `allow`, `retry-after`, `www-authenticate`, `link`, x402's `payment-required`, `payment-response` and `x-payment-response`, plus the `Access-Control-*` set under `cors: "passthrough"`. `Set-Cookie` never does.
