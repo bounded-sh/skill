@@ -49,6 +49,51 @@ const ROOT_DESCRIPTION = [
   'OpenApps skill for backend, frontend, deployment, or onchain work.',
 ]
 
+// Passages whose meaning differs between the two names, rewritten for openapps
+// before the generic rules below: under openapps, `create` makes an app with its
+// own agent, where under bounded it is the prompt-build lane. Each is an exact
+// passage of its source file that must occur there once, so an upstream edit to
+// one fails the build instead of shipping the Bounded meaning under the OpenApps
+// name.
+const OPENAPPS_PASSAGES = {
+  'bounded-deploy/docs/cli-reference.md': [
+    [
+      "| `create <prompt>` | Create an app from a prompt, submit its first build, watch it to completion, and link the app so the next command resolves it | `--name`, `--no-watch`, `--timeout` (default 30m; `0` waits indefinitely) |",
+      "| `create <idea>` | Create an app with its own agent, which builds it, and print the app's agent page ([once it has its agent](../../openapps/SKILL.md#once-the-app-has-its-own-agent)) | `--name`, `--tagline`, `--icon`, `--focus`, `--public-page` |",
+    ],
+    [
+      'bounded create "a notes app with tags and search"   # create + first build + watch',
+      'npx openapps create "a notes app with tags and search"   # the app and its own agent, which builds it',
+    ],
+    [
+      '`create` records the new app the same way `deploy --create` does, so `edit` and\n`builds` resolve it from the project with no `--app-id`.',
+      '`create` does not link this folder, and no build runs here to watch: the app\'s\nown agent builds it.',
+    ],
+    [
+      '**A created app is private.** Genesis mints every app behind the Bounded site\ngate, so its url shows visitors the private-site page until you publish it:\n\n```bash\nbounded site privacy public --app-id <id>\n```',
+      '**A created app\'s page is private** unless `--public-page`: `npx openapps page public`\nshows it to everyone, and `npx openapps page` prints its link.',
+    ],
+    [', plus `slug`/`url` for `create`); a run', '); a run'],
+    ['the app id for `create`\nand `edit`, one run id', 'the app id for `edit`,\none run id'],
+    [
+      'Creation is journaled by idempotency key, so a create that reports the prior\nattempt as still converging is waited out on the same key rather than creating a\nsecond app.',
+      'Running the same `create` again after a failure picks up the same app rather\nthan creating a second one.',
+    ],
+  ],
+  'agents/AGENTS.md': [
+    [
+      '- `bounded create "<prompt>"` hands the whole app to Bounded\'s build agent and\n  `bounded edit "<prompt>"` iterates on it, with `bounded builds` to watch,\n  cancel, or decide a gate. That is a different path from the flow above: use it\n  when the user wants the platform to write the app, not when you are writing it.',
+      '- `npx openapps create "<idea>"` makes the app with its own agent, which writes\n  it, and prints the app\'s agent page to give the user. That is a different path\n  from the flow above: use it when the user wants the platform to write the app,\n  not when you are writing it.',
+    ],
+  ],
+  'agents/windsurfrules.md': [
+    [
+      '`bounded create "<prompt>"` hands the whole app to Bounded\'s build agent and\n`bounded edit "<prompt>"` iterates on it; `bounded builds list|watch|cancel|gate`\nsteers the run. Use that path when the user wants the platform to write the app,\nnot when you are writing it.',
+      '`npx openapps create "<idea>"` makes the app with its own agent, which writes it,\nand prints the app\'s agent page to give the user. Use that path when the user\nwants the platform to write the app, not when you are writing it.',
+    ],
+  ],
+}
+
 function die(message) {
   console.error(`openapps build: ${message}`)
   process.exit(1)
@@ -89,6 +134,18 @@ function targetPath(source) {
 }
 
 const commandAlternation = CLI_COMMANDS.map((command) => command.replace('-', '\\-')).join('|')
+
+// withOpenAppsPassages applies OPENAPPS_PASSAGES to one source file's text.
+export function withOpenAppsPassages(source, text) {
+  for (const [from, to] of OPENAPPS_PASSAGES[source] ?? []) {
+    const at = text.indexOf(from)
+    if (at < 0 || text.indexOf(from, at + 1) >= 0) {
+      die(`${source} no longer holds exactly one passage that scripts/openapps/build.mjs rewrites for openapps: ${JSON.stringify(from.slice(0, 60))}`)
+    }
+    text = text.slice(0, at) + to + text.slice(at + from.length)
+  }
+  return text
+}
 
 // rewrite turns Bounded wording into OpenApps wording. Each rule is narrow on
 // purpose: identifiers the runtime still reads (@bounded-sh/client, BOUNDED_*,
@@ -170,6 +227,7 @@ function mergeRoot(routerSource, openappsSource) {
   return frontmatter + [
     openapps.preamble,
     openapps.take('Choose the workflow'),
+    openapps.take('Once the app has its own agent'),
     openapps.take('Capability constraints'),
     router.take('Start'),
     workByPhase,
@@ -256,7 +314,7 @@ export function build({ out }) {
     const destination = path.join(out, target)
     mkdirSync(path.dirname(destination), { recursive: true })
     const bytes = readFileSync(file)
-    writeFileSync(destination, TEXT_EXTENSIONS.has(path.extname(file)) ? rewrite(bytes.toString('utf8')) : bytes, { mode: statSync(file).mode })
+    writeFileSync(destination, TEXT_EXTENSIONS.has(path.extname(file)) ? rewrite(withOpenAppsPassages(source, bytes.toString('utf8'))) : bytes, { mode: statSync(file).mode })
   }
   const merged = mergeRoot(readFileSync(path.join(root, 'bounded/SKILL.md'), 'utf8'), readFileSync(path.join(root, 'openapps/SKILL.md'), 'utf8'))
   writeFileSync(path.join(out, 'openapps/SKILL.md'), rewrite(merged))
