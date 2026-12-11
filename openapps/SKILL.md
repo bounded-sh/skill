@@ -16,7 +16,11 @@ Give them the link without asking first; the page is private to them unless they
 - **A new app from an idea:** run `npx openapps create "<idea>"`.
   It makes the app and its own agent, which builds it, and prints the link.
   Build the app yourself only when the person asked you to.
-- **An app you built, or one the person has:** deploy it with its source, then run `npx openapps bring` in its project folder (or with `--app-id <id>`).
+- **An app you build:** `npx openapps deploy --create --name <name>`, or a first `npx openapps site deploy` in a folder with no app, makes it an OpenApps app in that command.
+  It syncs the project source, gives the app its own agent and prints the link (`openApp.pageUrl` in `--json`); the agent rests until the person starts it on that page.
+  When OpenApps refuses, the command fails with the reason.
+  A refusal over unsynced source (`--no-source` on that first command) is finished by the next deploy from the project; for any other, settle what it names, then run `npx openapps bring`.
+- **An app the person already has:** deploy it with its source, then run `npx openapps bring` in its project folder (or with `--app-id <id>`).
   It gives the app its own agent and prints the link.
   A live site with an address is not the finish: run `bring` too.
 
@@ -48,7 +52,7 @@ Its replies and checks read the constitution alone, so who it listens to, how it
 
 ## Once the app has its own agent
 
-An app made with `npx openapps create` or given its agent with `npx openapps bring` has its own agent, which changes the app's code too.
+An app made with `npx openapps create` or `npx openapps deploy --create`, or given its agent with `npx openapps bring`, has its own agent, which changes the app's code too once it is working.
 Your coding agent can still work on it for the creator:
 
 - `bounded clone <appId>` gets its code; run `bounded pull` in that clone before every change, because the app's agent pushes changes of its own.
