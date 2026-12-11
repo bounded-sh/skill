@@ -14,7 +14,10 @@ Large docs start with a line-numbered `## Contents` table: read lines 1-45 first
 An external coding agent creating or bringing an app is done only once the person has the app's agent page link (give it without asking; private unless made public):
 
 - **New app from an idea:** run `npx openapps create "<idea>"` - creates the app and its agent, builds it, and prints the link. Build it yourself only when asked.
-- **App you built or an existing app:** deploy with source, then run `npx openapps bring` in its folder (or `--app-id <id>`) to attach its agent and print the link. A live site alone is not done.
+- **New app you build:** `npx openapps deploy --create --name <name>`, or a first `npx openapps site deploy` in a folder with no app, attaches its agent and prints the link (`openApp.pageUrl` in `--json`); no `bring`.
+  With `deploy --create`, the agent of the person's first app does one paid first run (introduces itself, changes nothing). Every other agent made this way rests and spends nothing until started on its page: further apps, apps an app's agent makes, published sites, and anything made with `--no-start`.
+  A refusal fails the command with the reason. Unsynced source is finished by the next deploy; for anything else, fix what it names, then run `bring`. With a wallet key, source sync needs `"auth": { "wallets": true }` in the policy.
+- **App the person already has:** deploy with source, then run `npx openapps bring` in its folder (or `--app-id <id>`) to attach its agent and print the link. Its agent does a first run unless `--no-start`. A live site alone is not done.
 
 If `npx openapps bring --help` fails, run `npm install -D openapps@latest` first (older `create` runs prompt builds instead).
 
