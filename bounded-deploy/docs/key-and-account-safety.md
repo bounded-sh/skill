@@ -116,7 +116,7 @@ switch was only for one command — or run the one command from a throwaway dir
 **Browser and terminal login.** `bounded login` opens the hosted sign-in page, uses a temporary loopback callback with PKCE, then closes the callback server after saving the session.
 It sends no reusable CLI secret to the browser.
 With no browser on the machine, such as a coding agent's shell, use `bounded login --device`: the person approves its link and code in any browser ([accounts](accounts.md#sign-in-with-no-browser)).
-`bounded login --email you@example.com` sends a 6-digit code to that inbox and reads it on stdin, so it is for a person typing in their own terminal; don't script around that prompt, and in `--json` mode the CLI refuses to prompt for it.
+`bounded login --email you@example.com` sends a 6-digit code to that inbox and waits for it on stdin, in `--json` mode too (without printing a prompt), so it is for a person typing in their own terminal; don't script around that prompt.
 The session lands in `~/.bounded/web-session.json` and refreshes itself.
 There is one web session at a time: logging in with a second email replaces the first, so with two accounts expect to re-login when you switch (or keep one as the linked keypair and one as the web session).
 

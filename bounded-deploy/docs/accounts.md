@@ -31,7 +31,7 @@ A coding agent's shell, CI, or a remote machine cannot use the browser sign-in.
 Sign in with a link and a short code the person approves in any browser where they are signed in:
 
 1. Start `bounded login --device` so it keeps running after your command returns, such as in the background with its output going to a file.
-   If it stops before the approval, run it again: it shows the same code while that code is still good.
+   If it stops before the approval, run it again: it shows the same code while that code has more than a minute left, and a new one after that.
 2. Give the person the link and the code it prints; they approve only if the page shows the same code.
 3. Wait for it to report the sign-in (a code is good for 10 minutes), then run `bounded whoami`.
    Tell the person the sign-in worked only once `whoami` shows their account.
@@ -39,7 +39,7 @@ Sign in with a link and a short code the person approves in any browser where th
 `bounded login --device --no-wait --json` prints the link and code and returns at once; `bounded login --device` then waits on that same link.
 
 In a terminal that can read input, `bounded login --email you@example.com` sends an email code and reads it there.
-JSON mode does not prompt.
+With `--json` it prints no prompt but still waits for the code on stdin.
 The saved session refreshes automatically when possible.
 
 ## Project selection

@@ -194,7 +194,9 @@ too.
 
 `link` flags: `--no-browser` (just print the URL), `--email <addr>` (headless
 approval: email an OTP, read it from stdin, approve this wallet key), `--timeout
-<dur>` (default `10m`). `login` flags: `--email <addr>` (terminal OTP),
+<dur>` (default `10m`). `login` flags: `--device` (a link and code to approve
+in any browser; the default without a terminal or with `--json`), `--no-wait` (with `--device`:
+print the link and code and return), `--email <addr>` (terminal OTP),
 `--no-browser` (prompt for terminal OTP). Collaboration grants
 **control-plane** authority (manage the app), not a data-plane bypass — give data
 powers explicitly via policy rules ([admin-and-ownership.md](../../bounded-backend/docs/admin-and-ownership.md)).
@@ -270,7 +272,7 @@ bounded account use --project   # use <project>/.bounded/credentials
 bounded account use --global    # use ~/.bounded/credentials
 bounded account use --env       # require BOUNDED_PRIVATE_KEY
 bounded account use --web       # use ~/.bounded/web-session.json
-bounded login --email you@example.com
+bounded login                   # browser sign-in; with no browser: bounded login --device
 ```
 
 Explicit flags still win for app/environment routing: `--app-id` and `--env`

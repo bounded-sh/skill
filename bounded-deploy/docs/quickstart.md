@@ -50,7 +50,7 @@ bounded site deploy ./dist
 ```
 
 A plain static site with no build step keeps its files in a folder of their own, such as `./site`, and publishes that folder.
-Never publish the project folder itself: everything in it would go public, its policy, config and `.git` history included.
+Never publish the project folder itself: every file in it would go public, its policy and config included.
 
 The CLI packages the directory as one deterministic gzip-tar artifact and uploads it directly or through resumable multipart transport when needed.
 It does not sync project source unless `sourcePush` or `--with-source` explicitly requests that separate workflow.
