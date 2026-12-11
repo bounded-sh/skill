@@ -67,7 +67,9 @@ Choose a level supported by your model.
 Leave off `--effort` to use the local runner's default for the selected model.
 Each run reports the model and token usage; Codex reports gross token usage for the run.
 
-- One computer per app at a time. Ctrl-C disconnects and stops the run in progress.
+- The creator and each co-creator can connect their own computer, several at once. Ctrl-C disconnects and stops the run in progress.
+- `bounded agent connect --all` connects every Owned app the person created and worked with in the last 7 days (messaged its agent, used its page or the desktop app), except apps set to run in the cloud or run by another computer of theirs. Every 15 minutes it adds apps they came back to and lets go of idle ones they left.
+- `bounded agent connect` with no app, outside an app's clone, shows on a terminal every app the person created: which run there, on which engine and model, and what each is doing. Keys or clicks turn an app on or off and change its engine and model. The choices are kept in `~/.bounded/agent-connect.json` and used the next time; an app never chosen for follows `--all`. Turning on an app set to In the cloud sets it to On my computer when it's on. Without a terminal it connects the same apps and prints each run.
 - While connected, the creator's and co-creators' chat messages, the 15-minute check and full runs run there. The command waits to be sent a run; it does not poll.
 - Each run works in its own folder under `~/.bounded/agents/<app>/`, signed in as the app's agent, never as the person. Claude Code's sandbox confines the agent's commands to that folder and to the OpenApps, source and npm hosts and the app's own site.
 - The agent commits and pushes a `work/<runId>` branch. The folder starts again from `main` at every run, so work not pushed when a run ends is gone.
