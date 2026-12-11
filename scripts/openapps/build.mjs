@@ -112,25 +112,76 @@ const OPENAPPS_PASSAGES = {
   'bounded-deploy/docs/quickstart.md': [
     [
       "To have Bounded's build agent write the app from a prompt instead, and to\niterate on it with more prompts, see [Prompt-driven builds](cli-reference.md#prompt-driven-builds---create-edit-builds).",
-      "To have the app's own agent write it from an idea instead, see\n[An app with its own agent](cli-reference.md#an-app-with-its-own-agent---create-bring-page).",
+      "For a new app from an idea, `npx openapps create \"<idea>\"` makes the app and its own agent, which writes it; see\n[An app with its own agent](cli-reference.md#an-app-with-its-own-agent---create-bring-page).\nWhen you write the app yourself, this path ends by [giving it its own agent](#give-the-app-its-own-agent).",
+    ],
+    [
+      '## Publish an Owned OpenApps frontend from local source\n',
+      [
+        '## Give the app its own agent',
+        '',
+        'A new app is finished when it has its own agent and the person you work for has the link to its agent page.',
+        'Once its policy and site are deployed with source, run this in the project folder:',
+        '',
+        '```bash',
+        'npx openapps bring',
+        '```',
+        '',
+        'It prints the agent page link: give it to the person without asking first.',
+        'The page is private to them unless `--public-page` is passed, and when the app is not ready yet `bring` makes nothing and names the fix.',
+        '',
+        '## Publish an Owned OpenApps frontend from local source',
+        '',
+      ].join('\n'),
     ],
   ],
   'bounded-deploy/SKILL.md': [
+    [
+      'For a new project or a normal release, read\n[docs/quickstart.md](docs/quickstart.md). The expected path is:\n\n```bash\nbounded init\nbounded deploy --create --name my-app\n```\n',
+      [
+        'For a new app from an idea, `npx openapps create "<idea>"` makes the app and its own agent, which builds it; use it unless the person asked you to build the app yourself ([finish with the agent page](../openapps/SKILL.md#finish-with-the-agent-page)).',
+        'For an app you build yourself, or a normal release, read [docs/quickstart.md](docs/quickstart.md).',
+        'A new app\'s path ends with its own agent:',
+        '',
+        '```bash',
+        'npx openapps init',
+        'npx openapps deploy --create --name my-app',
+        'npx openapps site deploy ./dist   # its built site, in a folder of its own',
+        'npx openapps bring                # its own agent; prints the agent page link',
+        '```',
+        '',
+        'Give the person the agent page link `bring` prints; the work is not done before that.',
+        '',
+      ].join('\n'),
+    ],
     [
       '| Build an app from a prompt, iterate with `edit`, watch/cancel/gate a run | [docs/cli-reference.md](docs/cli-reference.md) (Prompt-driven builds) |',
       '| Create an app with its own agent, bring an app you have to one, print its agent page or choose who sees it | [docs/cli-reference.md](docs/cli-reference.md) (An app with its own agent) |\n| Change a deployed app from a prompt with `edit`, watch/cancel/gate a run | [docs/cli-reference.md](docs/cli-reference.md) (Prompt-driven builds) |',
     ],
   ],
+  'bounded/SKILL.md': [
+    [
+      'For a complete app, work through backend, frontend, then deploy. Add onchain\nonly when requested.\n\n```text\ndesign policy + functions -> build client -> deploy -> test happy path and a denied boundary\n```\n',
+      [
+        'For a complete app you write yourself, work through backend, frontend, then deploy, and finish with its [agent page](#finish-with-the-agent-page).',
+        'Add onchain only when requested.',
+        '',
+        '```text',
+        'design policy + functions -> build client -> deploy with source -> test happy path and a denied boundary -> npx openapps bring -> give the person the agent page link',
+        '```',
+        '',
+      ].join('\n'),
+    ],
+  ],
   'agents/AGENTS.md': [
     [
       '- `bounded create "<prompt>"` hands the whole app to Bounded\'s build agent and\n  `bounded edit "<prompt>"` iterates on it, with `bounded builds` to watch,\n  cancel, or decide a gate. That is a different path from the flow above: use it\n  when the user wants the platform to write the app, not when you are writing it.',
-      '- `npx openapps create "<idea>"` makes the app with its own agent, which writes\n  it, and prints the app\'s agent page to give the user. That is a different path\n  from the flow above: use it when the user wants the platform to write the app,\n  not when you are writing it.',
+      '- For a new app from an idea, `npx openapps create "<idea>"` makes the app with\n  its own agent, which writes it, and prints the app\'s agent page; give the user\n  that link. Follow the flow above only when the user asked you to write the app,\n  then finish with `npx openapps bring`, which gives it its own agent and prints\n  the same link.',
     ],
   ],
   'agents/windsurfrules.md': [
     [
       '`bounded create "<prompt>"` hands the whole app to Bounded\'s build agent and\n`bounded edit "<prompt>"` iterates on it; `bounded builds list|watch|cancel|gate`\nsteers the run. Use that path when the user wants the platform to write the app,\nnot when you are writing it.',
-      '`npx openapps create "<idea>"` makes the app with its own agent, which writes it,\nand prints the app\'s agent page to give the user. Use that path when the user\nwants the platform to write the app, not when you are writing it.',
+      'For a new app from an idea, `npx openapps create "<idea>"` makes the app with its\nown agent, which writes it, and prints the app\'s agent page; give the user that\nlink. Write the app yourself only when the user asked you to, then finish with\n`npx openapps bring`, which gives it its own agent and prints the same link.',
     ],
   ],
 }
@@ -267,6 +318,7 @@ function mergeRoot(routerSource, openappsSource) {
   const frontmatter = ['---', 'name: openapps', 'description: >-', ...ROOT_DESCRIPTION.map((line) => `  ${line}`), '---', ''].join('\n')
   return frontmatter + [
     openapps.preamble,
+    openapps.take('Finish with the agent page'),
     openapps.take('Choose the workflow'),
     openapps.take('Once the app has its own agent'),
     openapps.take('Capability constraints'),
@@ -360,9 +412,11 @@ export function build({ out }) {
     if (text && OPENAPPS_PASSAGES[source]) rewritten.add(source)
     writeFileSync(destination, text ? rewrite(withOpenAppsPassages(source, bytes.toString('utf8'))) : bytes, { mode: statSync(file).mode })
   }
+  const router = withOpenAppsPassages('bounded/SKILL.md', readFileSync(path.join(root, 'bounded/SKILL.md'), 'utf8'))
+  if (OPENAPPS_PASSAGES['bounded/SKILL.md']) rewritten.add('bounded/SKILL.md')
   const unused = Object.keys(OPENAPPS_PASSAGES).filter((source) => !rewritten.has(source))
   if (unused.length) die(`scripts/openapps/build.mjs rewrites passages of ${unused.join(', ')}, which the OpenApps family no longer builds`)
-  const merged = mergeRoot(readFileSync(path.join(root, 'bounded/SKILL.md'), 'utf8'), readFileSync(path.join(root, 'openapps/SKILL.md'), 'utf8'))
+  const merged = mergeRoot(router, readFileSync(path.join(root, 'openapps/SKILL.md'), 'utf8'))
   writeFileSync(path.join(out, 'openapps/SKILL.md'), rewrite(merged))
   writeFileSync(path.join(out, 'README.md'), readFileSync(path.join(here, 'README.md.tmpl'), 'utf8'))
   checkOutput(out)

@@ -40,8 +40,8 @@ another agent with terminal access, not a chat-only surface.
 `bounded init` also installs this skill family for the agents on the machine,
 then opens Bounded's hosted browser login when needed, then creates
 `policy.json` and public project config. It reuses a valid saved web session.
-It owns authentication for normal onboarding; no preliminary account command is
-needed.
+Where no browser can open, such as a coding agent's shell, sign in first with a link and code the person approves ([sign in with no browser](../bounded-deploy/docs/accounts.md#sign-in-with-no-browser)).
+Otherwise no separate account command is needed.
 
 ## Work by phase
 

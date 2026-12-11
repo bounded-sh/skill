@@ -8,15 +8,26 @@ description: Build or update apps for OpenApps (openapps.xyz, formerly oapps.fun
 An oApp is a Bounded app with its own agent that can become publicly owned by its community, so it can outlive its creator.
 Use this skill for the app's capability constraints and, when requested, its lifecycle: Owned, on sale, and publicly owned.
 
+## Finish with the agent page
+
+An external coding agent that makes an app for a person, or brings in an app they have, is done only when the person has the link to the app's agent page.
+Give them the link without asking first; the page is private to them unless they make it public.
+
+- **A new app from an idea:** run `npx openapps create "<idea>"`.
+  It makes the app and its own agent, which builds it, and prints the link.
+  Build the app yourself only when the person asked you to.
+- **An app you built, or one the person has:** deploy it with its source, then run `npx openapps bring` in its project folder (or with `--app-id <id>`).
+  It gives the app its own agent and prints the link.
+  A live site with an address is not the finish: run `bring` too.
+
+Both need a current CLI: when `npx openapps bring --help` fails, run `npm install -D openapps@latest` first, because an older `create` builds the app from a prompt instead.
+
 ## Choose the workflow
 
 - **External coding agent working for the creator of an Owned app:** use [creator publishing](../bounded-deploy/docs/quickstart.md#publish-an-owned-openapps-frontend-from-local-source) for a tested local frontend change.
   Having an app agent does not require sending that change through an AI run.
   `bounded propose --submit` from the clone publishes it the same way for whoever may publish the app, a person who is its co-creator included; its policy and function changes go live too when the caller may deploy them (a co-creator may deploy almost all of them), and `--review` posts it for the app agent instead.
-- **External coding agent starting an app for the creator:** `npx openapps create "<idea>"` makes the app and its own agent, which builds it, and prints the app's agent page; give the creator that link.
-  To build the app yourself instead, deploy it and bring it in as below.
-  Both need a current CLI: when `npx openapps bring --help` fails, run `npm install -D openapps@latest` first, because an older `create` builds the app from a prompt instead.
-- **External coding agent bringing an app the creator already has:** deploy it with source under the creator's account ([porting](../bounded-deploy/docs/porting-an-existing-app.md)), then run `npx openapps bring` in its project folder (or with `--app-id <id>`) and give the creator the agent page link it prints; it stays Owned.
+- **External coding agent bringing an app the creator already has:** deploy it with source under the creator's account ([porting](../bounded-deploy/docs/porting-an-existing-app.md)), then bring it as above; it stays Owned.
   For a repository on GitHub, `npx openapps bring --github <owner>/<name>` makes nothing and prints a link where the creator signs in, connects GitHub if the repository is private, and confirms.
   Bringing an app needs no `"oapp": true`, egress boundary, or `bounded oapp preflight`; those belong to its Autonomous Public Offering (APO).
 - **Creator requesting an app's APO:** use the lifecycle, launch-gate, and preflight references for the current phase.
