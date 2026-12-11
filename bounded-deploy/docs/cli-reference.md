@@ -49,8 +49,8 @@ The CLI also supports advanced local-signing sources:
   sign-in page for email or social login. The CLI uses Authorization Code + PKCE,
   stores the refreshable session in `~/.bounded/web-session.json`, and selects
   `web` for the current project when one exists. It does not create or link a
-  local key. Use `bounded login --email you@example.com` for a terminal OTP flow
-  when a browser is unavailable.
+  local key. When a browser is unavailable, use `bounded login --device`
+  ([accounts](accounts.md#sign-in-with-no-browser)).
 
 Outside a project, control-plane commands with an explicit `--app-id` also use
 the saved web session by default. They do not silently select or create
@@ -74,7 +74,7 @@ source remains an intentional wallet-mode selection.
 > `bounded account use --web` in the project, then `bounded whoami`. Profile keys
 > live at `~/.bounded/accounts/<profile>/credentials`, so one project can use your
 > default account and another can use a client/team account without committing
-> secrets. Use `bounded login --email ...` for web mode and `BOUNDED_PRIVATE_KEY`
+> secrets. Use `bounded login` (`--device` with no browser) for web mode and `BOUNDED_PRIVATE_KEY`
 > for wallet-mode CI.
 
 | Command | Does | Example |
@@ -211,7 +211,7 @@ Running `bounded account transfer-to-web --json` without `--yes` returns an `act
 The interactive browser device flow must expose a verification URL, user code, and security fingerprint before approval, so it is intentionally unavailable when the command must emit only one final JSON document.
 Use `bounded link --email you@example.com --json`, provide the OTP on stdin, and read the single `action: "linked"` result.
 The email device-link path performs its own OTP exchange and works without a saved web session.
-For commands that instead require an existing web control-plane session, such as default-web `bounded init` or transfer-to-web, an absent or unrefreshable session in JSON mode fails without opening a browser and directs the caller to run `bounded login --email <you@example.com>` first.
+For commands that instead require an existing web control-plane session, such as default-web `bounded init` or transfer-to-web, an absent or unrefreshable session in JSON mode fails without opening a browser and directs the caller to run `bounded login --device` first.
 
 Non-2xx responses and request transport/decode failures from the device start, info, approval, or polling API use `action: "deviceLink"`, the failed `stage`, and either an HTTP `statusCode` or a transport-safe fallback in JSON mode.
 Only `device_confirmation_required`, `device_already_linked`, and `account_link_would_merge_existing_projects` are preserved as upstream machine codes.

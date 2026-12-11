@@ -65,7 +65,7 @@ freshly selected global keypair may own nothing and will 401 on everything.
 each relevant identity before concluding anything**:
 
 ```bash
-bounded account use --web && bounded login --email you@example.com   # web/email session
+bounded account use --web && bounded login   # web session; with no browser, login --device
 bounded access --app-id <id>                                          # check as the web identity
 bounded account use --global                                          # your CLI keypair
 bounded access --app-id <id>                                          # check as the keypair
@@ -91,7 +91,7 @@ carried by a login to the linked email. So:
 bounded access --app-id <id> --json      # shows the owner identity (often a wallet)
 bounded whoami --json                     # who you are now; `linkedAccount` names the linked account
 cat ~/.bounded/account.json               # what the owner wallet is linked to
-bounded login --email <that-email>        # an OTP login to the LINKED email carries owner rights
+bounded login                             # signed in as the LINKED email, you carry its owner rights (no browser: login --device)
 bounded share <email> --role viewer --app-id <id>
 ```
 
@@ -164,7 +164,7 @@ For a human login, a `401` under a web source often means the session lapsed.
 Re-establish it, then re-run the check:
 
 ```bash
-bounded login --email you@example.com    # refresh ~/.bounded/web-session.json
+bounded login    # refresh ~/.bounded/web-session.json; with no browser, login --device
 bounded access --app-id <id>
 ```
 
