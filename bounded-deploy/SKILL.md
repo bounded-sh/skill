@@ -96,9 +96,11 @@ account profile, or recovery of an existing key-owned app.
   `bounded whoami` and `bounded access --app-id <id>` before changing identity.
   See [access playbook](docs/access-playbook.md).
 - `project_daily_limit_exceeded` (a `429`): a Free account may create 20 apps
-  per rolling 24 hours, and this one has. Read `limit` and `resetsAtMs` (also
-  `Retry-After`) and tell the user when the next create fits; wait for it or
-  reuse an existing app the user approves. Upgrading removes the limit;
+  per rolling 24 hours (a paid account only as many as an operator set, if
+  any), and this one has. Read `limit` and `resetsAtMs` (also `Retry-After`)
+  and tell the user when the next create fits; wait for it or reuse an
+  existing app the user approves. Upgrading removes a Free account's limit,
+  not one an operator set on a paid account (its `planId` is not `free`);
   deleting apps does not free it. Never delete or repurpose an app
   automatically. See [billing](../bounded/docs/billing.md#project-creation-limits).
 - `boundary_violation`: changing accounts will not bypass an app boundary. Use

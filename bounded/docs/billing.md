@@ -163,7 +163,8 @@ A `409 preview_payer_changed` means the app changed hands and the preview still 
 
 Project creation is account-scoped and rate-limited, not capped in total.
 A Free account can hold any number of projects but can create at most 20 per
-rolling 24 hours; Pro, Team, and Enterprise accounts have no creation limit.
+rolling 24 hours; Pro, Team, and Enterprise accounts have no creation limit
+unless an operator sets one on the account.
 Only user-owned project creations count: managed OpenApps child apps and
 preview apps are exempt, and bringing an existing app into OpenApps is not a
 creation.
@@ -199,8 +200,10 @@ creation lane, including `bounded create`, `bounded deploy --create`, and
 6. If the response says the key is unlinked, recommend `bounded link --email
    <their email>` first so the CLI key and web account share one account
    window.
-7. If the user wants the limit gone, help them upgrade to Pro through the
-   public billing checkout flow; paid plans have no creation limit.
+7. If the response's `planId` is `free` and the user wants the limit gone,
+   help them upgrade to Pro through the public billing checkout flow.
+   When `planId` is a paid plan, an operator set the limit on that account:
+   upgrading does not lift it, so wait for `resetsAtMs`.
    Do not initiate billing changes without approval.
 
 A function that creates user-owned apps can ask `ctx.apps.canCreate({
@@ -235,8 +238,9 @@ Common axes:
 
 A `429` is separate from funded usage. It can mean a short operational
 burst/shared-capacity guard, an app-authored daily, monthly, or participant
-policy window, or the Free tier's daily project-create limit
-(`project_daily_limit_exceeded`, a plan limit an upgrade removes; see
+policy window, or the account's daily project-create limit
+(`project_daily_limit_exceeded`: the Free tier's limit, which an upgrade
+removes, or an operator's limit on a paid account, which it does not; see
 [Project Creation Limits](#project-creation-limits)). Preserve the idempotency
 key and saved input, name the exact server reason, honor `resetsAtMs` and
 `Retry-After`, and retry after that delay. Do not describe it as a plan Build
