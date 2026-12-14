@@ -48,7 +48,7 @@ For everything else the agent refills the credits itself with `refill_operating_
 This works the same on Owned and publicly owned apps.
 Devnet test tokens cannot buy Bounded credits, and Devnet venues do not offer mainnet swaps or perps.
 
-Every 15 minutes the automatic check reads the app's measured daily spending, and wakes the agent once when the credits will not last until its next look and once a day when the day's use passes 80% of the limit.
+[The automatic check](lifecycle.md#the-automatic-check) reads the app's measured daily spending, and wakes the agent once when the credits will not last until its next look and once a day when the day's use passes 80% of the limit.
 When the app needs more than the treasury may pay under the limit, the agent chooses early: a higher daily limit proposed ahead of a lasting need, a credits proposal for a one-off need, or credits paid from its own wallet now, which also bridges the wait for an approval.
 It shares its wallet's address with the creator or the holders when the wallet needs funding.
 Every draw is recorded on the venue with its reason; the agent reads them with `read_treasury_history`.
