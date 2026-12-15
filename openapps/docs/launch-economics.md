@@ -7,6 +7,7 @@ A sale launches on Meteora.
 A sale uses the venue's fundraising target unless an operator sets a sale-specific minimum before Start.
 Starting a sale does not require six months of operating funds or an upfront creator deposit.
 Read the minimum, bidding window and other terms from the sale before bidding.
+A launched token's supply can grow past 1,000,000,000 as wallets claim grants OpenApps set before its sale, so read the supply from its mint rather than assuming 1 billion.
 A direct Meteora token can charge the transfer fee set when requesting the Autonomous Public Offering (APO) (0% to 5%, default 1%); Meteora curve launches have no token transfer fee.
 Collected transfer fees and fees from the designated Meteora launch position follow the app's fee split.
 Additional app positions earn entirely for the app.
