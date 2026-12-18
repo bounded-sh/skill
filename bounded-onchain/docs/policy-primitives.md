@@ -10,6 +10,7 @@ reads, PDAs/ATAs, or cross-app document access from policy bytecode.
 - [`@Bytes`](#bytes)
 - [Prediction-market arithmetic](#prediction-market-arithmetic)
 - [`@Solana`](#solana)
+- [Instruction introspection, `Bytes` fields, and relayer `funder`](#instruction-introspection-bytes-fields-and-relayer-funder)
 - [Real-network budgets](#real-network-resource-budget)
 - [Descriptor CPI](#descriptor-cpi-cpi)
 - [Onchain staged document updates](#onchain-staged-document-updates)
@@ -166,8 +167,27 @@ Pure/read primitives include:
 - `lamports(address)`, `data(address, offset, length)`, and `slot`
 - `pda(seeds, programId)`, `pdaBump(...)`, `ata(owner, mint)`
 - `signerAccount(name)` and `rentExemption(space)`
-- `systemProgram`, `tokenProgram`, `token2022Program`, `ataProgram`, `rent`, and `clock` are address constants.
+- `systemProgram`, `tokenProgram`, `token2022Program`, `ataProgram`, `rent`, `clock`, `privacyPoolProgram`, and `privacyRegistryProgram` are compile-time address constants.
   `@Solana.tokenProgram` is the classic SPL Token program and can be used as a compile-time account owner.
+  `@Solana.privacyPoolProgram` (`ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW`) and `@Solana.privacyRegistryProgram` (`regy3WAeRXMYuMYxr5iK3Bf9Arr3PcxGxyzAddbiqDQ`) are the canonical Helius Solana Privacy Rings program IDs (see [privacy-rings.md](privacy-rings.md)).
+
+### Instruction introspection, `Bytes` fields, and relayer `funder`
+
+Prefer composing orthogonal VM primitives (`@Solana.invoke`, `@Solana.ix*`, `@Bytes.*`, and `Bytes` fields) over adding protocol-specific Rust plugins when integrating external programs such as Helius Privacy Rings, XARK circuits, or post-quantum STARK verifiers.
+
+| Primitive or feature | Signature / value | Availability |
+|---|---|---|
+| `@Solana.privacyPoolProgram` | `Address` (`ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW`) | Compile-time address constant; usable anywhere `@Solana.invoke` is supported |
+| `@Solana.privacyRegistryProgram` | `Address` (`regy3WAeRXMYuMYxr5iK3Bf9Arr3PcxGxyzAddbiqDQ`) | Compile-time address constant; usable anywhere `@Solana.invoke` is supported |
+| `@Solana.ixCount()` | `() -> UInt` (top-level instruction count from Instructions sysvar) | Source and local-validator ready (runtime v11+ upgrade gate); gated on devnet and mainnet until the cluster upgrade ships |
+| `@Solana.ixProgram(index)` | `(UInt) -> Address` (program ID of top-level instruction `index`) | Source and local-validator ready (runtime v11+ upgrade gate); gated on devnet and mainnet until the cluster upgrade ships |
+| `@Solana.ixData(index, offset, len)` | `(UInt, UInt, UInt) -> Bytes` (bounds-checked slice of instruction data, `len <= 1024`) | Source and local-validator ready (runtime v11+ upgrade gate); gated on devnet and mainnet until the cluster upgrade ships |
+| `@Solana.ixAccount(index, accountIndex)` | `(UInt, UInt) -> Address` (account meta pubkey at `accountIndex` of instruction `index`) | Source and local-validator ready (runtime v11+ upgrade gate); gated on devnet and mainnet until the cluster upgrade ships |
+| `Bytes` field type | Binary document field (`FieldValue::BytesVal`, discriminant `5`) for proofs, commitments, nullifiers, and ciphertexts | Source and local-validator ready (runtime v11+ upgrade gate); gated on devnet and mainnet until the cluster upgrade ships |
+| Generalized relayer `funder` | External fee and rent funder distinct from `@user.address`, with CPI-signer confinement | Source and local-validator ready (runtime v11+ upgrade gate); gated on devnet and mainnet until the cluster upgrade ships |
+
+Do not assume devnet or mainnet live availability for gated runtime primitives before the cluster upgrade is deployed and live-verified.
+Check `bounded plugins describe` and the cluster's deployed runtime capability before compiling policies that depend on `@Solana.ix*`, `Bytes` fields, or an external relayer `funder`.
 
 Mutations include `invoke(programId, metas, data)` and
 `createAccount(name, space, ownerProgramId)`.
