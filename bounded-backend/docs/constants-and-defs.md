@@ -6,6 +6,23 @@ fragments (`@def.name`). Both are resolved at **compile time** (server-side,
 during deploy), so the stored policy contains only literals.
 For *per-environment* values see [environments.md](../../bounded-deploy/docs/environments.md).
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [constants - named values](#constants--named-values) | - | L26-L51 |
+| [Platform-injected constants (`@const.BOUNDED_*`)](#platform-injected-constants-constbounded_) | - | L53-L74 |
+| [defs - reusable rule fragments](#defs--reusable-rule-fragments) | - | L76-L128 |
+| [Resolution model (where it happens)](#resolution-model-where-it-happens) | - | L130-L148 |
+| [`ctx.constants` - policy constants at runtime](#ctxconstants--policy-constants-at-runtime) | - | L150-L170 |
+| [`@const` in standalone `bounded functions deploy --auth`](#const-in-standalone-bounded-functions-deploy---auth) | Per-environment service identity (`actAs`) | L172-L223 |
+| [`@const` vs `@constants` vs `--constants` (don't confuse them)](#const-vs-constants-vs---constants-dont-confuse-them) | - | L225-L235 |
+| [Related](#related) | - | L237-L241 |
+<!-- toc:end -->
+
 ## constants — named values
 
 ```json

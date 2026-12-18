@@ -30,3 +30,12 @@ Your policy is the only check on what the app's own agent does inside the app.
 - Its browser wallet, which websites see as "OpenApps Agent", works on the sites in the constitution's `walletSites` (the platform default list when unset), with no proposal and no daily limit: only its balance is enforced.
   When the owner wants trading caps enforced, a swap standing approval on the treasury enforces them.
 - A treasury transfer pays only the agent's own wallets or a verified user, so a site's own wallet (pump.fun's, for example) is funded treasury, then browser wallet, then the site; the browser wallet can send its balance back to the treasury address.
+
+## The agent's X account
+
+An app's agent can have an X account that OpenApps links to it.
+
+- **Read mentions (`ctx.x.mentions`):** a function whose egress declares `service:x` reads posts mentioning that account with `ctx.x.mentions({ sinceId, max })` - newest first, each with `id`, `url`, `text`, `authorUsername`, and `createdAt`, plus `newestId` to pass as `sinceId` next time.
+  A read costs $0.0055 per returned post ($0 when none), counts toward the shared daily limit (300/day default; raises via `constitution_change` section `limits` with `{"x":{"readsPerDay":600}}`, max 2,000), and fails with `x_daily_limit` until the next UTC day or `x_account_not_linked` before linking.
+- **Reply (`ctx.x.reply`):** the same function replies with `ctx.x.reply({ postId, text })` as the linked account - only to a post returned by a mentions read in the last 7 days (`x_reply_not_a_mention` otherwise), and once per post (a second call returns the first reply with `replay: true`).
+  A reply costs $0.0165 ($0.22 when its text includes a link), counts toward the shared daily limit (100/day default; raises via `{"x":{"postsPerDay":300}}`, max 1,000), and must use set templates with filled values rather than copying text from the mention (flagged text is refused).

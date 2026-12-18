@@ -102,6 +102,72 @@ test('compact-layer pages stay within their line budgets', () => {
   }
 })
 
+// Always-loaded skill routers must stay lean so agents can route in O(1) without
+// crowding their context window. Byte ceilings prevent silent prose bloat.
+const ROUTER_BYTE_BUDGETS = [
+  ['bounded/SKILL.md', 5500],
+  ['bounded-backend/SKILL.md', 9500],
+  ['bounded-frontend/SKILL.md', 5800],
+  ['bounded-deploy/SKILL.md', 7500],
+  ['bounded-onchain/SKILL.md', 11500],
+  ['openapps/SKILL.md', 8500],
+]
+
+test('always-loaded SKILL.md routers stay within their byte budgets and advertise progressive disclosure', () => {
+  for (const [rel, maxBytes] of ROUTER_BYTE_BUDGETS) {
+    const source = read(rel)
+    const bytes = Buffer.byteLength(source, 'utf8')
+    assert.ok(bytes <= maxBytes, `${rel}: ${bytes} bytes exceeds its ${maxBytes}-byte router budget`)
+    assert.ok(
+      source.includes('read lines 1-45 first'),
+      `${rel}: missing progressive-disclosure instruction pointing agents to line-numbered Contents tables`,
+    )
+  }
+})
+
+test('sync-toc ignores code fences, disambiguates duplicate anchors, and computes exact post-insertion line ranges', async () => {
+  const { syncTocText } = await import('../sync-toc.mjs')
+  const filler = Array.from({ length: 145 }, (_, i) => `Body line ${i + 1}.`).join('\n')
+  const sample = [
+    '# Sample Doc',
+    '',
+    'Brief intro paragraph.',
+    '',
+    '## Overview',
+    '',
+    '```bash',
+    '# Not a heading',
+    '## Fake Section',
+    '```',
+    '',
+    '### Details',
+    '',
+    filler,
+    '',
+    '## Overview',
+    '',
+    'Second overview body.',
+    '',
+  ].join('\n')
+
+  const synced = syncTocText(sample)
+  const tocBlock = synced.slice(synced.indexOf('<!-- toc:start -->'), synced.indexOf('<!-- toc:end -->'))
+  assert.equal(syncTocText(synced), synced, 'syncTocText must be idempotent')
+  assert.ok(!tocBlock.includes('Fake Section'), 'fenced code block headings must be ignored')
+  assert.ok(tocBlock.includes('](#overview)'), 'first duplicate heading keeps base anchor')
+  assert.ok(tocBlock.includes('](#overview-1)'), 'second duplicate heading gets -1 suffix')
+
+  const lines = synced.split('\n')
+  for (const line of lines) {
+    const m = line.match(/^\| \[(.+?)\]\(#([^)]+)\) \| .+ \| L(\d+)-L(\d+) \|$/)
+    if (!m) continue
+    const startLine = Number(m[3])
+    const endLine = Number(m[4])
+    assert.match(lines[startLine - 1], /^## Overview$/, `start L${startLine} must match exact heading line`)
+    assert.ok(lines[endLine - 1].trim().length > 0, `end L${endLine} must be non-blank`)
+  }
+})
+
 test('policy-native financial state-machine guidance retains its cross-layer safety contract', () => {
   const page = read('bounded-onchain/docs/policy-native-state-machines.md')
   for (const expected of [

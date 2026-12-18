@@ -5,6 +5,21 @@ identity — not as the user who invoked it. Examples: a payout bot that writes 
 a `payouts` collection only it may touch, a market-maker posting quotes, a cron
 job that settles balances. Bounded supports this directly:
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [Fund an AI NPC / a live game call](#fund-an-ai-npc--a-live-game-call) | The simple way - `session.live.runAs` (session-wide identity), The per-function override - `actAs` | L82-L207 |
+| [You can have as many as you want](#you-can-have-as-many-as-you-want) | - | L209-L259 |
+| [Key storage - the important part](#key-storage--the-important-part) | - | L261-L301 |
+| [`actAs` cannot log in - that is what the SERVICE USER is for](#actas-cannot-log-in--that-is-what-the-service-user-is-for) | - | L303-L342 |
+| [Security properties](#security-properties) | - | L344-L356 |
+| [When to use this vs. acting as the caller](#when-to-use-this-vs-acting-as-the-caller) | - | L358-L367 |
+<!-- toc:end -->
+
 > **A function declares `actAs: "<address>"`. It then transacts as that fixed
 > service identity, and the policy authorizes that address like any other
 > (`@user.address == @const.PAYOUT_BOT`).**

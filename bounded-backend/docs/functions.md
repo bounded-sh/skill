@@ -14,6 +14,30 @@ then write. **Functions** close that gap — without breaking the policy boundar
 > not govern their logic** — but **they can't break your declared invariants**, and **only
 > authorized callers can invoke them**.
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [Why functions are still safe (the policy boundary)](#why-functions-are-still-safe-the-policy-boundary) | - | L41-L74 |
+| [When to reach for a function - read this first](#when-to-reach-for-a-function--read-this-first) | - | L76-L92 |
+| [Declare a function (policy)](#declare-a-function-policy) | - | L94-L188 |
+| [Write a function (the `ctx` API)](#write-a-function-the-ctx-api) | ctx.email - the app's mailbox | L190-L273 |
+| [Capabilities of `ctx` (one page each)](#capabilities-of-ctx-one-page-each) | - | L275-L295 |
+| [Invoke a function](#invoke-a-function) | From TypeScript | L297-L363 |
+| [Deploy a function](#deploy-a-function) | - | L365-L456 |
+| [Worked example - sync a Stripe subscription, then write](#worked-example--sync-a-stripe-subscription-then-write) | - | L458-L519 |
+| [Scheduled functions (run a function on a cadence)](#scheduled-functions-run-a-function-on-a-cadence) | - | L521-L600 |
+| [Invoked by a live game tick (the `call` path)](#invoked-by-a-live-game-tick-the-call-path) | - | L602-L651 |
+| [Gas sponsorship functions](#gas-sponsorship-functions) | - | L653-L732 |
+| [Secrets](#secrets) | - | L734-L753 |
+| [Limits](#limits) | - | L755-L767 |
+| [What's enforced vs not](#whats-enforced-vs-not) | - | L769-L781 |
+| [Related](#related) | - | L783-L797 |
+<!-- toc:end -->
+
 ## Why functions are still safe (the policy boundary)
 
 Two guarantees hold no matter what a function's code does:
@@ -631,13 +655,13 @@ null).
 An app on a Solana network decides who pays the network fee and rent of each
 user write through its **gas sponsorship setting** (owner-only,
 `PUT /app/<appId>/gas-sponsorship` on the platform API with the CLI session's
-bearer; the body is exactly `{ mode, function?, receipt? }`):
+bearer; the body is exactly `{ mode, function?, receipt?, allowUnauthenticated? }`):
 
 | `mode` | Who pays |
 |---|---|
 | `never` | the signer, from their own wallet (the default) |
-| `always` | Bounded's sponsor, charged to the app's credits at cost plus our markup |
-| `function` | the app decides per write: the platform asks the function named in `function` |
+| `always` | Bounded's sponsor, charged to the app's credits at cost plus our markup (authenticated-only) |
+| `function` | the app decides per write: the platform asks the function named in `function`; optional `allowUnauthenticated: true` admits sign-in-free / ephemeral-signer writes (such as 0-rent `isPassthrough: true` Privacy Rings writes) under per-app and per-IP hold caps |
 
 In `function` mode the platform invokes that function **after the write's trial
 simulation and before transaction bytes are released**, with `@origin.kind == 'sponsorship'`,
@@ -647,6 +671,7 @@ simulation and before transaction bytes are released**, with `@origin.kind == 's
 {
   writes: [{ path: string, op: 'set' | 'delete' }],   // the whole batch
   signer: string,                                      // the signing wallet
+  authenticated: boolean,                              // false when admitted via allowUnauthenticated: true
   quote: { feeLamportsMax, rentLamportsMax, microUsdMax, solPriceMicroUsd },
   recent: {                                            // this app's own sponsorship journal
     signer: { day: number, outstanding: number },      // this signer: held or settled in 24h, held now

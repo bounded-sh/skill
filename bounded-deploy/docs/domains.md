@@ -14,6 +14,20 @@ A successful `bounded site deploy ... --env <environment> --json` receipt is the
 When the intended environment returns a host such as `*.staging.bounded.page`, retain that exact host in deploy receipts, release markers, probes, and user-facing links.
 Never replace a returned staging host with a synthesized production hostname.
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [1. Vanity subdomain (free)](#1-vanity-subdomain-free) | Moving a slug to a different app | L39-L97 |
+| [2. Custom domain - `app.yourdomain.com` (Pro)](#2-custom-domain--appyourdomaincom-pro) | - | L99-L139 |
+| [After adding DNS: refresh through the CLI](#after-adding-dns-refresh-through-the-cli) | - | L141-L169 |
+| [How it routes (mental model)](#how-it-routes-mental-model) | - | L171-L179 |
+| [Security headers on every served page](#security-headers-on-every-served-page) | - | L181-L227 |
+<!-- toc:end -->
+
 > **Agents: claim a vanity slug by default.** Don't leave new apps on the raw
 > app id. Immediately after `bounded deploy --create`, run
 > `bounded domains slug <name-kebab-cased> --app-id <id>`. If the name is taken the CLI

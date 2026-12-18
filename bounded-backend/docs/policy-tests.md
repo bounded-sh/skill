@@ -6,6 +6,23 @@ and leaves the state you expect. They are the fast, example-based loop that
 guides a human or AI toward the right policy before it is deployed, and they run
 through the same enforcement engine production writes use.
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [What policy tests are](#what-policy-tests-are) | - | L26-L31 |
+| [When to write them](#when-to-write-them) | - | L33-L50 |
+| [File format](#file-format) | Ops | L52-L163 |
+| [Running](#running) | - | L165-L185 |
+| [How results read](#how-results-read) | - | L187-L195 |
+| [Isolation](#isolation) | - | L197-L208 |
+| [Related](#related) | - | L210-L217 |
+| [A rejection for the wrong reason is a FALSE GREEN](#a-rejection-for-the-wrong-reason-is-a-false-green) | - | L219-L253 |
+<!-- toc:end -->
+
 ## What policy tests are
 
 A policy test runs one concrete scenario through the real enforcement engine and

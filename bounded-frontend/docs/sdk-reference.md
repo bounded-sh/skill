@@ -5,6 +5,26 @@
 `createWalletClient`, `verifyWebhook`, and invoking a function. (Collaborators
 are managed by the CLI, not the SDK - see below.)
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [Setup](#setup) | `npm audit` reports a moderate `uuid` advisory - here is the fix | L45-L136 |
+| [Read - `get` / `getMany`](#read---get--getmany) | - | L138-L186 |
+| [Search & aggregate - `search` / `count` / `aggregate` / `queryAggregate`](#search--aggregate---search--count--aggregate--queryaggregate) | - | L188-L213 |
+| [Write - `set` / `setMany`](#write---set--setmany) | Delete / `set(path, null)`, Server-resolved field values - `increment` / `serverTimestamp` | L215-L359 |
+| [Subscribe (live) - `subscribe`](#subscribe-live---subscribe) | Never poll a collection | L361-L450 |
+| [Files - `setFile` / `getFiles`](#files---setfile--getfiles) | What `setFile` returns | L452-L508 |
+| [Policy queries & expressions - `runQuery` / `runExpression`](#policy-queries--expressions---runquery--runexpression) | Batch your queries | L510-L557 |
+| [Collaborators - managed via the CLI (not the SDK)](#collaborators---managed-via-the-cli-not-the-sdk) | - | L559-L573 |
+| [Auth (client) - `login` / `logout` / `getCurrentUser` / `useAuth`](#auth-client---login--logout--getcurrentuser--useauth) | The unified login widget - `openBoundedWidget` | L575-L747 |
+| [`@bounded-sh/server` - `createWalletClient`](#bounded-shserver---createwalletclient) | Verifying webhooks - `verifyWebhook`, Invoking a function - `functions.invoke` | L749-L889 |
+| [Related](#related) | - | L891-L898 |
+<!-- toc:end -->
+
 **Two packages, one operation surface.** The SDK ships as two npm packages:
 
 - `@bounded-sh/client` runs in the browser and React Native: end-user auth via

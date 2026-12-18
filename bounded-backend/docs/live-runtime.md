@@ -9,6 +9,28 @@ SDK. Bounded runs your code in an isolated room runtime, runs the tick ~30Hz
 server-authoritatively, snapshots + checkpoints state, and fans per-client views
 out live. You write the room logic — nothing else.
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [The four-artifact DX](#the-four-artifact-dx) | - | L54-L141 |
+| [The `session.live` policy block](#the-sessionlive-policy-block) | - | L143-L190 |
+| [Tiers: ephemeral (live) vs checkpointed (durable)](#tiers-ephemeral-live-vs-checkpointed-durable) | - | L192-L214 |
+| [Per-client view read-rules (structural fog-of-war)](#per-client-view-read-rules-structural-fog-of-war) | - | L216-L244 |
+| [Invariants as anti-cheat / integrity guards](#invariants-as-anti-cheat--integrity-guards) | - | L246-L322 |
+| [Data in a game (the three paths)](#data-in-a-game-the-three-paths) | - | L324-L342 |
+| [Calling out from a tick (the `call` primitive)](#calling-out-from-a-tick-the-call-primitive) | - | L344-L456 |
+| [Recording the result (per-room: authoritative today, read it through the view)](#recording-the-result-per-room-authoritative-today-read-it-through-the-view) | - | L458-L527 |
+| [Listing rooms (the lobby / discovery)](#listing-rooms-the-lobby--discovery) | - | L529-L574 |
+| [Reconnection & presence (drops, rejoins, leaves)](#reconnection--presence-drops-rejoins-leaves) | - | L576-L634 |
+| [Deploy + run lifecycle](#deploy--run-lifecycle) | Cold starts and keep-warm | L636-L683 |
+| [SDK client - worked example](#sdk-client--worked-example) | - | L685-L750 |
+| [Related](#related) | - | L752-L762 |
+<!-- toc:end -->
+
 The primitive is called **live** because it serves any server-authoritative
 realtime room, not just games — a Figma clone, a collaborative whiteboard, a
 multiplayer cursor layer, or a live ops dashboard are all the same shape: clients

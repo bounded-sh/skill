@@ -4,6 +4,20 @@
 [functions.md](functions.md) so a function that does not use it never loads it.
 Declaring, writing, invoking and deploying a function are in [functions.md](functions.md).
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [Typed answers: `ctx.ai.evaluate`](#typed-answers-ctxaievaluate) | - | L112-L153 |
+| [Speech to text with `ctx.ai.transcribe`](#speech-to-text-with-ctxaitranscribe) | - | L155-L197 |
+| [Any AI SDK, and streaming: the OpenAI-compatible endpoint](#any-ai-sdk-and-streaming-the-openai-compatible-endpoint) | - | L199-L226 |
+| [How your user pays for it - route through Bounded, don't hand-roll](#how-your-user-pays-for-it--route-through-bounded-dont-hand-roll) | - | L228-L248 |
+| [ctx.ai media generation - images, speech and music (sync), video (async jobs)](#ctxai-media-generation---images-speech-and-music-sync-video-async-jobs) | - | L250-L381 |
+<!-- toc:end -->
+
 **If your app needs an LLM, you do not need an OpenAI/Anthropic key or endpoint.**
 Bounded is your AI router. Call `ctx.ai.run(model, input)` inside any function: it
 routes through the Bounded AI Gateway, billed to the **app owner's** credit

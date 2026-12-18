@@ -4,6 +4,26 @@
 Part of the **bounded-backend** skill.
 The crypto equivalent is [accept-crypto.md](../../bounded-onchain/docs/accept-crypto.md); the managed-service call used here is [ctx.services](functions-ctx-services.md).
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [What it is](#what-it-is) | - | L27-L35 |
+| [Setup](#setup) | - | L37-L49 |
+| [The app pattern](#the-app-pattern) | 1. Start a checkout, 2. Claim the purchase | L51-L216 |
+| [Subscriptions](#subscriptions) | 1. Start it with the same `buy`, 2. Check it whenever you serve it, 3. Let the buyer cancel, Renewals | L218-L382 |
+| [Refunds and disputes](#refunds-and-disputes) | - | L384-L395 |
+| [CARD_CHECKOUT arguments and refusals](#card_checkout-arguments-and-refusals) | - | L397-L428 |
+| [CARD_MANAGE arguments and refusals](#card_manage-arguments-and-refusals) | - | L430-L449 |
+| [Limits](#limits) | - | L451-L461 |
+| [One company, many named apps](#one-company-many-named-apps) | - | L463-L468 |
+| [Store builds](#store-builds) | - | L470-L474 |
+| [OpenApps](#openapps) | - | L476-L485 |
+<!-- toc:end -->
+
 ## What it is
 
 An app owner can take card payments in their app, either once or every month or year until the buyer cancels.

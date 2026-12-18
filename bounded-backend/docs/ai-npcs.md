@@ -15,6 +15,21 @@ function and reads the answer next time around. Read
 [principals-and-origins.md](principals-and-origins.md) for *who* the function
 runs as and *where* the call came from (`@origin`).
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [The funding recipe - `session.live.runAs` (the mature default)](#the-funding-recipe--sessionliverunas-the-mature-default) | - | L33-L55 |
+| [The shape - three pieces](#the-shape--three-pieces) | - | L57-L73 |
+| [Worked example - a Claude/LLM NPC](#worked-example--a-claudellm-npc) | 1. Policy - fund with `runAs`, whitelist `npcBrain`, gate it with `@origin`, 2. The tick - emit a call, then read its `@effect` result later, 3. The function - `ctx.ai.run`, funded by `runAs` | L75-L212 |
+| [Caveats - state them to the user](#caveats--state-them-to-the-user) | - | L214-L238 |
+| [Alternative - an external agent joins a room AS a player](#alternative--an-external-agent-joins-a-room-as-a-player) | - | L240-L274 |
+| [Related](#related) | - | L276-L284 |
+<!-- toc:end -->
+
 ## The funding recipe — `session.live.runAs` (the mature default)
 
 A live tick has **no human** behind it. By default a call runs as the anonymous

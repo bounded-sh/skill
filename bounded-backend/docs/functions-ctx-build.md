@@ -4,6 +4,20 @@
 [functions.md](functions.md) so a function that does not use it never loads it.
 Declaring, writing, invoking and deploying a function are in [functions.md](functions.md).
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [The `ctx.build` API](#the-ctxbuild-api) | - | L102-L136 |
+| [Image and video builds](#image-and-video-builds) | - | L138-L173 |
+| [Preview iteration](#preview-iteration) | - | L175-L234 |
+| [Who may see the app a build produces](#who-may-see-the-app-a-build-produces) | - | L236-L268 |
+| [Lifecycle hooks - how the build tells your app what happened](#lifecycle-hooks--how-the-build-tells-your-app-what-happened) | - | L270-L285 |
+<!-- toc:end -->
+
 `ctx.build` lets a function **originate AI app builds** - create a new app, edit
 this app, or fork an app it can read - through the unified Build control plane.
 Every build is funded, rate-limited, and governed

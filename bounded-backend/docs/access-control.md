@@ -11,6 +11,24 @@ and [roles.md](roles.md). The two compose; the bridge below connects them.
 > block required. Only reach for this when you want collaborators, external contributors,
 > or a multi-tenant platform with super-admins.
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [The one model](#the-one-model) | - | L32-L41 |
+| [⚠️ Read this first: control roles vs an `admins/$userId` collection](#-read-this-first-control-roles-vs-an-adminsuserid-collection) | - | L43-L71 |
+| [Control roles (preset bundles of capabilities)](#control-roles-preset-bundles-of-capabilities) | What each preset actually contains (the capability matrix), `bounded share` sets ONE role per collaborator (last-write-wins) | L73-L146 |
+| [Custom roles + capabilities (the flexible layer)](#custom-roles--capabilities-the-flexible-layer) | The `developer` role IS the "bounded-agent" role | L148-L206 |
+| [Share by email - registered OR brand-new (important)](#share-by-email--registered-or-brand-new-important) | - | L208-L217 |
+| [The bridge - control roster → data plane (no backdoor)](#the-bridge--control-roster--data-plane-no-backdoor) | - | L219-L239 |
+| [Invite codes - gating data on "redeemed an invite"](#invite-codes---gating-data-on-redeemed-an-invite) | - | L241-L280 |
+| [Platform use-case - super-admins (multi-tenant apps on Bounded)](#platform-use-case--super-admins-multi-tenant-apps-on-bounded) | - | L282-L369 |
+| [Related](#related) | - | L371-L377 |
+<!-- toc:end -->
+
 ## The one model
 
 Two planes, one identity, one source of truth:

@@ -5,108 +5,68 @@ description: Build or update apps for OpenApps (openapps.xyz, formerly oapps.fun
 
 # OpenApps
 
-An oApp is a Bounded app with its own agent that can become publicly owned by its community, so it can outlive its creator.
-Use this skill for the app's capability constraints and, when requested, its lifecycle: Owned, on sale, and publicly owned.
+An oApp is a Bounded app with its own agent that can become publicly owned by its community and outlive its creator. Use this skill for capability constraints and, when requested, its lifecycle (Owned, on sale, publicly owned).
+
+Large docs start with a line-numbered `## Contents` table: read lines 1-45 first, then read only the exact line range you need.
 
 ## Finish with the agent page
 
-An external coding agent that makes an app for a person, or brings in an app they have, is done only when the person has the link to the app's agent page.
-Give them the link without asking first; the page is private to them unless they make it public.
+An external coding agent creating or bringing an app is done only once the person has the app's agent page link (give it without asking; private unless made public):
 
-- **A new app from an idea:** run `npx openapps create "<idea>"`.
-  It makes the app and its own agent, which builds it, and prints the link.
-  Build the app yourself only when the person asked you to.
-- **An app you built, or one the person has:** deploy it with its source, then run `npx openapps bring` in its project folder (or with `--app-id <id>`).
-  It gives the app its own agent and prints the link.
-  A live site with an address is not the finish: run `bring` too.
+- **New app from an idea:** run `npx openapps create "<idea>"` - creates the app and its agent, builds it, and prints the link. Build it yourself only when asked.
+- **App you built or an existing app:** deploy with source, then run `npx openapps bring` in its folder (or `--app-id <id>`) to attach its agent and print the link. A live site alone is not done.
 
-Both need a current CLI: when `npx openapps bring --help` fails, run `npm install -D openapps@latest` first, because an older `create` builds the app from a prompt instead.
+If `npx openapps bring --help` fails, run `npm install -D openapps@latest` first (older `create` runs prompt builds instead).
 
 ## Choose the workflow
 
-- **External coding agent working for the creator of an Owned app:** use [creator publishing](../bounded-deploy/docs/quickstart.md#publish-an-owned-openapps-frontend-from-local-source) for a tested local frontend change.
-  Having an app agent does not require sending that change through an AI run.
-  `bounded propose --submit` from the clone publishes it the same way for whoever may publish the app, a person who is its co-creator included; its policy and function changes go live too when the caller may deploy them (a co-creator may deploy almost all of them), and `--review` posts it for the app agent instead.
-- **External coding agent bringing an app the creator already has:** deploy it with source under the creator's account ([porting](../bounded-deploy/docs/porting-an-existing-app.md)), then bring it as above; it stays Owned.
-  For a repository on GitHub, `npx openapps bring --github <owner>/<name>` makes nothing and prints a link where the creator signs in, connects GitHub if the repository is private, and confirms.
-  Bringing an app needs no `"oapp": true`, egress boundary, or `bounded oapp preflight`; those belong to its Autonomous Public Offering (APO).
-- **Creator requesting an app's APO:** use the lifecycle, launch-gate, and preflight references for the current phase.
-  A build or edit request does not by itself request an APO; continue work already authorized by the user.
-- **Agent running on an OpenApps app computer:** the app already exists and you are its agent.
-  Apply the capability constraints below and use the installed runtime-specific instructions for previews, releases, proposals, and the app's mode (`openapps-internal` when provided).
-  Do not repeat creator initialization or request an APO to update it.
-  Repo notes such as `AGENTS.md` and `README.md` may predate OpenApps; correct any fact they state that the run context contradicts (the creator, whether it is an OpenApps app) in your next commit.
-  If those runtime instructions are unavailable, continue inspection and local work that the environment supports, and identify the missing instructions before attempting a governed release.
+- **Creator of an Owned app (external coding agent):** use [creator publishing](../bounded-deploy/docs/quickstart.md#publish-an-owned-openapps-frontend-from-local-source) for local frontend changes (no AI run needed). `bounded propose --submit` from a clone publishes directly for authorized publishers (co-creators included) or posts for agent review with `--review`.
+- **Bringing an existing app:** deploy with source under the creator's account ([porting](../bounded-deploy/docs/porting-an-existing-app.md)), then run `bring` (stays Owned). For a GitHub repo, `npx openapps bring --github <owner>/<name>` prints the creator launch URL without creating anything. Bringing needs no `"oapp": true`, egress boundary, or `bounded oapp preflight` (those belong to an APO).
+- **Creator requesting an APO:** use the lifecycle, launch-gate, and preflight references below. A build/edit request is not an APO request.
+- **Agent on an OpenApps app computer:** the app already exists and you are its agent. Apply the constraints below and follow the installed runtime instructions (`openapps-internal` when provided) without re-initializing or requesting an APO; fix stale `AGENTS.md`/`README.md` facts contradicting run context. If runtime instructions are unavailable, limit work to local inspection and note what is missing before any governed release.
 
-The project config is `openapps.json`. An older project's `bounded.json` still works; `openapps.json` wins when a directory holds both.
+Project config is `openapps.json`. An older project's `bounded.json` still works; `openapps.json` wins when a directory holds both.
 
-The app's agent does not load `AGENTS.md`, `CLAUDE.md` or other repo agent files into its context.
-What guides it is `OPENAPPS.md` at the repo root (its text is capped at 8192 bytes) and the files that file links with relative Markdown links.
-Both are read at the latest published release, so an edit counts only once a release carrying it publishes.
-Only the agent's full runs read it.
-Its replies and checks read the constitution alone, so who it listens to, how it weighs people and what it may never do go in the constitution (the app's Constitution page), not in `OPENAPPS.md`.
+The app's agent ignores `AGENTS.md`/`CLAUDE.md`; full runs read `OPENAPPS.md` at repo root (8,192-byte cap) plus relative Markdown links at the latest published release. Replies and checks read the constitution alone (put who it listens to and hard rules in the Constitution page, not `OPENAPPS.md`).
 
 ## Once the app has its own agent
 
-An app made with `npx openapps create` or given its agent with `npx openapps bring` has its own agent, which changes the app's code too.
-Your coding agent can still work on it for the creator:
-
-- `bounded clone <appId>` gets its code.
-  The app's agent pushes changes of its own, and publishing from a checkout that lacks them takes them off the live app.
-  So run `bounded pull` in that clone before every change and again before publishing; when it says the histories diverged, commit your work, run `git rebase origin/<branch>` (the pull already fetched it), then publish.
-  A project that was not made by `bounded clone` cannot pull: clone the app and move the work into the clone.
-- `bounded propose --submit` from the clone publishes a change, or sends it to the app's agent to review with `--review`, as above.
-- `claude mcp add openapps -- npx openapps mcp` (in Codex, `codex mcp add` with the same arguments) lets your coding agent message the app's agent.
-- `npx openapps page --app-id <appId>` prints the app's agent page, a private one included; `npx openapps page public --app-id <appId>` or `page private` chooses who can see it.
-  A new app's page is private unless `create` or `bring` ran with `--public-page`; who can open its site is a separate setting.
+- `bounded clone <appId>` fetches code; run `bounded pull` before editing and before publishing (on divergence: commit, `git rebase origin/<branch>`, then publish) so you never overwrite the agent's commits. Non-cloned folders cannot pull; move work into a clone.
+- `bounded propose --submit` publishes from the clone (`--review` sends it to the app's agent).
+- `claude mcp add openapps -- npx openapps mcp` (or `codex mcp add`) lets your coding agent message the app's agent.
+- `npx openapps page --app-id <appId>` prints the agent page; `page public` / `page private` changes its visibility (separate from site privacy).
 
 ## Capability constraints
 
-- Use Bounded-managed hosting, data, auth, payments, wallets, onchain access, and AI, billed to the app's own credit pool and governed by its policy.
-- The app's agent acts in the app wherever a rule admits its wallet, with no review, on Owned and publicly owned apps: the app's rules are its only check there ([the app's agent in your app](docs/app-agent.md)).
-- To hold USDC for a deal, keep it in an escrow in the app's own policy that the app's agent settles: [App escrow](docs/app-escrow.md).
-- OpenApps launches an app's token in its APO, which makes the app publicly owned: the APO's token sale creates the token, so it has no mint address until the sale completes, and its name and ticker are set when the app requests its APO ([Lifecycle](docs/lifecycle.md)).
-  A token an app's purpose or creator names with no address is likely this one, though it can be one that already exists.
-- An Owned app may keep services it already uses: its creator sets their keys with `bounded secret put` or Keys in the Fine print of the app's page, functions read them as `ctx.secrets`, and a [Next.js server](../bounded-frontend/docs/server-apps.md) reads them as `process.env`.
-  A key never goes in source.
-  `bounded secret put NAME --preview` (Previews only, on the app's page) sets the test key every preview of the app receives; the app's own value never reaches a preview.
-  `bounded secret put NAME --agent --host <host>` gives the app's agent a key for its own work, sealed on its computer and sent only to those hosts.
-  `bounded secret put NAME --app-id <sub-app>` sets a key on an app the app manages (`ctx.apps`) directly, without the agent donating one; the agent cannot replace it.
-  Only the creator sees the Keys panel, and it lists names, never values.
-- An APO requires that no person holds a key the app uses: the app holds no key a person set (its own values, preview values, or a key the creator put on its agent), and no function declares a key its agent did not donate.
-  A key the app's own agent obtains and donates is fine: the platform adds it to the app's requests to that key's hosts, and a function that declares it reads only a stand-in.
-- An app's agent can have an X account that OpenApps links to it.
-  A function whose egress declares `service:x` reads the posts that mention that account with `ctx.x.mentions({ sinceId, max })`: newest first, each with `id`, `url`, `text`, `authorUsername` and `createdAt`, plus `newestId` to pass as `sinceId` next time.
-  A read costs $0.0055 per post it returns and nothing when it returns none.
-  Each call counts toward the app's X reads for the day, one count shared with its agent: 300 by default.
-  Past it a read refuses with `x_daily_limit` until the next UTC day, so set the function's schedule to fit.
-  To raise it, the app's agent proposes `constitution_change` with section `limits` and payload `{"x":{"readsPerDay":600}}` (2,000 at most); it applies once approved.
-  A read refuses with `x_account_not_linked` until an account is linked.
-  The same function replies to one of those posts with `ctx.x.reply({ postId, text })`, as the linked account: only to a post a mentions read returned in the last 7 days (`x_reply_not_a_mention` otherwise), and once per post, so a second call returns the first reply with `replay: true`.
-  A reply costs $0.0165, or $0.22 when its text has a link, and counts toward the app's X posts for the day, shared with its agent: 100 by default, raised the same way with `{"x":{"postsPerDay":300}}` (1,000 at most).
-  Write the reply as set sentences with values filled in, never words copied from the mention; a text the public check flags is refused.
-- A site or backend can run outside OpenApps. Admins review custody of those services before the sale.
-  An app in or after its APO cannot depend on a vendor account, external server, or admin backdoor that a person holds.
-- Prefer native capabilities or live catalog actions, then the steward's x402 relay for supported paid APIs.
-  For a capability whose availability is unknown, use `bounded services search "<need>"` and read the [capability ladder](docs/capability-ladder.md).
-  Credential-free public endpoints still require declared egress.
-- If a capability is unavailable, explain the constraint and the nearest compliant alternative, and continue the independent work within the user's scope.
-  Do not silently replace a required feature or add a personal secret to bypass the constraint.
+- Use Bounded-managed hosting, data, auth, payments, wallets, onchain, and AI, billed to the app's credit pool and governed by policy.
+- The agent acts in-app wherever a rule admits its wallet with no review ([the app's agent in your app](docs/app-agent.md)); hold deal USDC in policy escrow ([App escrow](docs/app-escrow.md)).
+- The APO token sale creates the app's token (no mint address until the sale completes; name/ticker set at APO request; [Lifecycle](docs/lifecycle.md)).
+- **Owned-app secrets vs APO:** an Owned app may set keys via `bounded secret put` (never in source; `--preview`, `--agent --host <host>`, and `--app-id <sub-app>` scope keys; [live and preview values](docs/lifecycle.md#live-values-and-preview-values)), read as `ctx.secrets` or Next.js `process.env` ([server apps](../bounded-frontend/docs/server-apps.md)). An APO requires zero person-held keys (including preview and `--agent` keys); only keys the app's own agent obtains and donates are permitted.
+- **Linked X account:** functions with `service:x` egress can read mentions (`ctx.x.mentions`) and reply (`ctx.x.reply`) within shared daily limits and per-call pricing; see [the agent's X account](docs/app-agent.md#the-agents-x-account).
+- External sites/backends undergo admin custody review before a sale; in/after an APO the app cannot depend on any person-held vendor account, server, or admin backdoor.
+- Resolve external APIs via native capabilities -> live catalog (`bounded services search`) -> x402 relay ([capability ladder](docs/capability-ladder.md)); credential-free public endpoints still require declared egress. If unavailable, explain the constraint and nearest compliant alternative without silently adding personal keys.
 
 ## References
 
-Read the reference needed for the current task.
+Read only the reference needed for the current task.
+
+### Lifecycle & APO
 
 | Task | Read |
 |---|---|
-| The agent an app has from creation, live values and preview values, running an Owned app's agent on your own computer (`bounded agent connect`), Owned / on sale / publicly owned, requesting an APO, the token sale, mainnet, source sync, one sale per app | [Lifecycle](docs/lifecycle.md) |
-| What the app's agent may do in the app without review, rules that bound it, and money from the treasury to the app | [The app's agent in your app](docs/app-agent.md) |
-| App capability availability, unsupported dependencies, catalog requests, x402 payment and failure semantics | [Capability ladder](docs/capability-ladder.md) |
-| Card payments and subscriptions (the owner's Stripe account while Owned, one OpenApps holds for the app from the APO) | [Card payments](../bounded-backend/docs/card-payments.md) |
-| What the APO request checks: oApp mode, required boundaries and egress grants, secrets, the served site, `bounded propose` | [Launch gate](docs/launch-gate.md) |
+| Agent lifecycle, live vs preview values, `bounded agent connect`, Owned/sale/publicly owned, APO request, mainnet, source sync | [Lifecycle](docs/lifecycle.md) |
+| APO checks: oApp mode, locked egress/grants, secrets, served site vs source, `bounded propose` | [Launch gate](docs/launch-gate.md) |
 | `bounded oapp preflight` and its report | [Preflight](docs/preflight.md) |
-| Hide the platform widget on an Owned app (a publicly owned app always shows it) | [Hide the widget](../bounded-frontend/docs/frontend-hosting.md#hide-the-widget) |
 | Preparing to request an APO | [APO checklist](docs/checklist.md) |
-| Sealed launch economics, treasury fees, pending claims, operating reserves, how credits stay funded, and the agent's daily limit | [Launch economics](docs/launch-economics.md) |
+| Launch economics, treasury fees, pending claims, reserves, credits, agent daily limit | [Launch economics](docs/launch-economics.md) |
 
-For implementation mechanics, use [bounded-backend](../bounded-backend/SKILL.md), [bounded-frontend](../bounded-frontend/SKILL.md), or [bounded-onchain](../bounded-onchain/SKILL.md) as needed.
+### Agent, Capabilities & Payments
+
+| Task | Read |
+|---|---|
+| What the app's agent may do without review, treasury transfers, wallets, linked X account (`ctx.x`) | [The app's agent in your app](docs/app-agent.md) |
+| Capability ladder, unsupported dependencies, catalog requests, x402 relay semantics | [Capability ladder](docs/capability-ladder.md) |
+| Card payments and subscriptions (owner Stripe while Owned, OpenApps-held from APO) | [Card payments](../bounded-backend/docs/card-payments.md) |
+| Hide the platform widget on an Owned app (publicly owned apps always show it) | [Hide the widget](../bounded-frontend/docs/frontend-hosting.md#hide-the-widget) |
+
+For implementation mechanics, use [bounded-backend](../bounded-backend/SKILL.md), [bounded-frontend](../bounded-frontend/SKILL.md), or [bounded-onchain](../bounded-onchain/SKILL.md).

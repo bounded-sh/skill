@@ -4,6 +4,24 @@ What's in here: how a deployed backend/agent gets secret values (its own Stripe 
 key, etc.), the two ways a secret can be used, and the CLI. For the runtime itself see
 [backend-runtime.md](backend-runtime.md).
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [The one mental model](#the-one-mental-model) | - | L25-L42 |
+| [Simplest form (do this unless you need more)](#simplest-form-do-this-unless-you-need-more) | - | L44-L69 |
+| [Which surface accepts which form](#which-surface-accepts-which-form) | - | L71-L79 |
+| [Stronger form: egress-bound, runtime manifest only (the value never enters your code)](#stronger-form-egress-bound-runtime-manifest-only-the-value-never-enters-your-code) | - | L81-L121 |
+| [One secret, multiple uses](#one-secret-multiple-uses) | - | L123-L138 |
+| [Which form should I use?](#which-form-should-i-use) | - | L140-L150 |
+| [CLI](#cli) | - | L152-L182 |
+| [Rules & limits (so nothing surprises you)](#rules--limits-so-nothing-surprises-you) | - | L184-L214 |
+| [Related](#related) | - | L216-L218 |
+<!-- toc:end -->
+
 ## The one mental model
 
 A secret has **two halves, kept apart on purpose**:

@@ -2,16 +2,20 @@
 
 Integrate Helius Solana Privacy Rings (`@heliuslabs/spr` and `@heliuslabs/spr-web-prover`) with Bounded for confidential transfers, private PDA-owned escrows, regulated Custom Rings, and anonymous relayed claims without custom Rust plugins.
 
-## Quick index
+<!-- toc:start -->
+## Contents
 
-| Need | Jump to |
-|---|---|
-| Module injection, key locality, prover modes, leak guard, Tx v1 budgets | [Invariants and prover modes](#invariants-and-prover-modes) |
-| Program IDs, instruction tags, and devnet/mainnet runtime gate | [Constants and runtime gate](#constants-and-runtime-gate) |
-| Derive Bounded app escrow or named PDA as a Helius `ProgramOwner` | [Derive app PDAs](#derive-app-pdas) |
-| Default Ring transfer, private escrow, and `fieldTypes` (`u64`/`i64`) | [Default Ring escrow](#default-ring-escrow) |
-| Custom Ring (`ring_auth`), `ringAdapter`, `assemble`, and auditor view | [Custom Ring and auditor view](#custom-ring-and-auditor-view) |
-| Anonymous relayer, `feePayer` vs `rentFunder`, and XARK/STARK checks | [Anonymous relayer and sibling introspection](#anonymous-relayer-and-sibling-introspection) |
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [Invariants and prover modes](#invariants-and-prover-modes) | - | L20-L31 |
+| [Constants and runtime gate](#constants-and-runtime-gate) | - | L33-L43 |
+| [Derive app PDAs](#derive-app-pdas) | - | L45-L58 |
+| [Default Ring escrow](#default-ring-escrow) | - | L60-L121 |
+| [Custom Ring and auditor view](#custom-ring-and-auditor-view) | - | L123-L162 |
+| [Anonymous relayer and sibling introspection](#anonymous-relayer-and-sibling-introspection) | Unauthenticated gas sponsorship for anonymous passthrough writes | L164-L237 |
+<!-- toc:end -->
 
 ## Invariants and prover modes
 
@@ -214,3 +218,20 @@ try {
   ephemeral.destroy();
 }
 ```
+
+### Unauthenticated gas sponsorship for anonymous passthrough writes
+
+For 0-rent `isPassthrough: true` Privacy Rings writes signed by an `EphemeralSigner` (with no Bounded session), an app owner can opt into unauthenticated `function`-mode gas sponsorship via `PUT /app/:id/gas-sponsorship`:
+
+```json
+{
+  "mode": "function",
+  "function": "sponsorPrivacyWrite",
+  "allowUnauthenticated": true
+}
+```
+
+- The decision function receives `authenticated: false` in `args` (alongside `writes`, `signer`, `quote`, and `recent`), so it can restrict sponsorship to specific `isPassthrough: true` paths and check `quote` / `recent` before returning `{ sponsor: true, attribution }` or `{ sponsor: false }`.
+- Bounded enforces per-app and per-IP hold caps on unauthenticated sponsorships to prevent credit drain from anonymous callers.
+- `mode: "always"` remains authenticated-only and refuses `allowUnauthenticated: true`.
+- See [gas sponsorship functions](../../bounded-backend/docs/functions.md#gas-sponsorship-functions) for the full decision/receipt contract and [onchain.md](onchain.md#gas-sponsorship-and-unauthenticated-function-mode) for the onchain overview.

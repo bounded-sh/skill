@@ -2,6 +2,24 @@
 
 Real-network failure lookup for `"onchain": true` collections: what broke, why, and the fix. Budgets and policy-vs-network boundaries live in [policy-primitives.md](policy-primitives.md#real-network-resource-budget); custody semantics in [custody and PDAs](custody-and-pdas.md).
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [Error to cause to fix](#error-to-cause-to-fix) | - | L23-L46 |
+| [CLI submission needs an explicit RPC endpoint](#cli-submission-needs-an-explicit-rpc-endpoint) | - | L48-L65 |
+| [Browser/SDK RPC defaults and overrides](#browsersdk-rpc-defaults-and-overrides) | - | L67-L87 |
+| [A wallet returned a different transaction](#a-wallet-returned-a-different-transaction) | - | L89-L115 |
+| [Missing onchain accounts vs platform 502s](#missing-onchain-accounts-vs-platform-502s) | - | L117-L129 |
+| [Platform resolver and onchain-query 502s](#platform-resolver-and-onchain-query-502s) | - | L131-L141 |
+| [A rule that could not be evaluated](#a-rule-that-could-not-be-evaluated) | - | L143-L164 |
+| [Confirmation behavior](#confirmation-behavior) | - | L166-L168 |
+| [Environment differences](#environment-differences) | - | L170-L178 |
+<!-- toc:end -->
+
 ## Error to cause to fix
 
 | Symptom | Likely cause | Fix |

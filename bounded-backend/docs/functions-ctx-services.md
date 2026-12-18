@@ -4,6 +4,21 @@
 [functions.md](functions.md) so a function that does not use it never loads it.
 Declaring, writing, invoking and deploying a function are in [functions.md](functions.md).
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [Readiness: live, callable, requestable, disabled](#readiness-live-callable-requestable-disabled) | - | L48-L79 |
+| [Requesting a capability Bounded does not have](#requesting-a-capability-bounded-does-not-have) | - | L81-L95 |
+| [Direct invocations](#direct-invocations) | - | L97-L113 |
+| [Async actions: `ctx.services.getJob`](#async-actions-ctxservicesgetjob) | - | L115-L185 |
+| [Chain data toolkits: helius, alchemy - read-only, metered like every managed service](#chain-data-toolkits-helius-alchemy--read-only-metered-like-every-managed-service) | - | L187-L223 |
+| [Card payments: the CARD toolkit](#card-payments-the-card-toolkit) | - | L225-L234 |
+<!-- toc:end -->
+
 Use `ctx.services` when a function or agent needs a third-party API that Bounded
 can proxy for the app. This is the managed path for "find the right API, inspect
 its schema, then call it" without putting provider credentials in app code.

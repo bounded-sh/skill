@@ -5,6 +5,26 @@
 plus the runtime-maintained `windowSum` aggregate and the rule-vs-invariant
 decision.
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [RULES vs INVARIANTS - the decision](#rules-vs-invariants--the-decision) | - | L63-L93 |
+| [`conserve` - sums don't change](#conserve--sums-dont-change) | - | L95-L212 |
+| [`rollingSum` - caps over time windows](#rollingsum--caps-over-time-windows) | Partitioned caps (`scopeVariable`), Multi-window caps, Onchain rolling caps, Recipe - rate-limit an action with a separate event log | L214-L393 |
+| [`windowSum` - an exact sliding-window aggregate you can READ and SORT BY](#windowsum--an-exact-sliding-window-aggregate-you-can-read-and-sort-by) | - | L395-L464 |
+| [`flowBound` - per-partition "outflow never exceeds inflow" across two collections](#flowbound--per-partition-outflow-never-exceeds-inflow-across-two-collections) | v1 state and scaling limits, Read and decline privacy | L466-L591 |
+| [`bound` - hard ceilings / floors on a field (anti-cheat)](#bound--hard-ceilings--floors-on-a-field-anti-cheat) | - | L593-L637 |
+| [`tenantTag` - documents carry their tenant](#tenanttag--documents-carry-their-tenant) | - | L639-L680 |
+| [`tenantEdge` - references stay inside the tenant](#tenantedge--references-stay-inside-the-tenant) | - | L682-L763 |
+| [Onchain coverage](#onchain-coverage) | - | L765-L797 |
+| [When NOT to use an invariant](#when-not-to-use-an-invariant) | - | L799-L806 |
+| [Related](#related) | - | L808-L811 |
+<!-- toc:end -->
+
 Write-gating invariants are **transaction postconditions**. On documented
 offchain mutation surfaces that route through invariant evaluation, they run
 before commit and `set-many` batches remain atomic. Coverage does not extend to

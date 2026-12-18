@@ -15,6 +15,22 @@ Two separate things, and the difference is the whole point:
 
 ---
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [1. The request/reveal pair](#1-the-requestreveal-pair) | The reveal collection's shape is mandatory | L34-L99 |
+| [2. Reading the roll](#2-reading-the-roll) | - | L101-L121 |
+| [3. THE ROLL IS READABLE BEFORE IT IS USED](#3-the-roll-is-readable-before-it-is-used) | - | L123-L158 |
+| [4. Making the DRAW provable, not just the number](#4-making-the-draw-provable-not-just-the-number) | Why the obvious fix is impossible, The fix: keep the answer ready, don't search for it, Four facts you need, all worth knowing before you design around them, Freeze the resolution basis before the roll is readable, NEVER split one roll into two picks, Bind everything the caller could otherwise choose | L160-L279 |
+| [5. Liveness: a queue that cannot drain is worse than a slow one](#5-liveness-a-queue-that-cannot-drain-is-worse-than-a-slow-one) | - | L281-L310 |
+| [6. What is still trusted](#6-what-is-still-trusted) | - | L312-L320 |
+| [Related](#related) | - | L322-L326 |
+<!-- toc:end -->
+
 ## 1. The request/reveal pair
 
 Randomness is asynchronous: you *request* it, the oracle *fulfils* it, then you

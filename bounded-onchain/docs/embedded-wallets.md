@@ -3,6 +3,23 @@
 Bounded gives supported email/social users a non-custodial Solana wallet by
 default. The normal behavior is:
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [Wallets are scoped to the app](#wallets-are-scoped-to-the-app) | - | L40-L63 |
+| [The recommended login for an onchain app](#the-recommended-login-for-an-onchain-app) | - | L65-L136 |
+| [What the user gets](#what-the-user-gets) | - | L138-L183 |
+| [When to configure auth explicitly](#when-to-configure-auth-explicitly) | Disable embedded wallets, Legacy hosted Bounded auth | L185-L223 |
+| [Turnkey login and signing](#turnkey-login-and-signing) | - | L225-L258 |
+| [Bring-your-own wallet is a companion path](#bring-your-own-wallet-is-a-companion-path) | - | L260-L290 |
+| [Origins and custom domains](#origins-and-custom-domains) | - | L292-L302 |
+| [Checklist](#checklist) | - | L304-L314 |
+<!-- toc:end -->
+
 - `authMode` defaults to **Turnkey**.
 - Wallet provisioning defaults to **enabled** and **eager**.
 - Turnkey is the sole embedded-wallet implementation. There is no provider

@@ -18,6 +18,20 @@ Email login and normal signing share a retained Bounded iframe; blocked frame st
 Social-provider redirects and popups keep their current behavior.
 See [embedded wallets](../../bounded-onchain/docs/embedded-wallets.md#wallets-are-scoped-to-the-app) for balances, guest identity, and recovery after app deletion.
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [Developer and server authentication](#developer-and-server-authentication) | - | L35-L41 |
+| [End-user auth - the `user` object](#end-user-auth--the-user-object) | Choosing your login methods & UX, Login-method matrix - the whole menu, Solana wallet login (bring your own), Solana Mobile (Seeker / Saga), Sign-in-free wallet-direct onchain writes, Hosted login - email, social, and text in one flow, OAuth provider availability, SMS / text OTP, Hosted auth on web and React Native, React | L43-L614 |
+| [How `@user.*` reaches your rules](#how-user-reaches-your-rules) | - | L616-L662 |
+| [When a session expires](#when-a-session-expires) | - | L664-L722 |
+| [Related](#related) | - | L724-L733 |
+<!-- toc:end -->
+
 ## Developer and server authentication
 
 For CLI login, read [developer accounts](../../bounded-deploy/docs/accounts.md).
@@ -354,8 +368,8 @@ const receipt = await set(
 | `signer` | `{ publicKey, signTransaction, signTransactionV1? }`; sent on `PUT /items` with no `Authorization` header, verified against the built tx authority, and signed locally. |
 | `sync` | `"await"` (default), `"background"`, or `"none"` for post-confirmation mirror sync. |
 | `skipPreflight` | Forwarded to `sendRawTransaction` (`false` by default). |
-| Scope | Chain-authoritative onchain bundles on `solana_devnet` / `solana_mainnet` only; always user-paid (`sponsorLevel: "none"`). Opt out in policy with `"auth": { "onchainWithoutLogin": false }`. |
-| Full session still needed for | Offchain collections, private reads, gas sponsorship, and Turnkey email/social wallets. |
+| Scope | Chain-authoritative onchain bundles on `solana_devnet` / `solana_mainnet` only; user-paid (`sponsorLevel: "none"`) by default unless the app opts into unauthenticated `function`-mode gas sponsorship (`allowUnauthenticated: true`; see [gas sponsorship](../../bounded-onchain/docs/onchain.md#gas-sponsorship-and-unauthenticated-function-mode) and [Privacy Rings](../../bounded-onchain/docs/privacy-rings.md#unauthenticated-gas-sponsorship-for-anonymous-passthrough-writes)). Opt out in policy with `"auth": { "onchainWithoutLogin": false }`. |
+| Full session still needed for | Offchain collections, private reads, `mode: "always"` gas sponsorship, and Turnkey email/social wallets. |
 
 #### Two-way Solana ecosystem wallet interop
 

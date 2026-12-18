@@ -11,6 +11,25 @@ and cheat-resistant, but "correct" is not automatically "smooth." The patterns b
 are the standard authoritative-server netcode playbook (Valve Source / Gaffer-on-Games),
 adapted to Bounded.
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [1. Transport: intents already ride the WebSocket](#1-transport-intents-already-ride-the-websocket) | - | L33-L63 |
+| [2. Send input only when it CHANGES (event-driven, not every frame)](#2-send-input-only-when-it-changes-event-driven-not-every-frame) | - | L65-L115 |
+| [3. Interpolate REMOTE players (hide jitter)](#3-interpolate-remote-players-hide-jitter) | - | L117-L138 |
+| [4. Predict the LOCAL player (instant response)](#4-predict-the-local-player-instant-response) | 4b. Input-replay reconciliation - REQUIRES command-driven movement, 4c. Interpolate on the SERVER clock, not arrival time | L140-L261 |
+| [5. Authorize who may ACT - `session.intentRule`](#5-authorize-who-may-act--sessionintentrule) | - | L263-L297 |
+| [6. Lobby & match lifecycle - durable docs + persistent identity](#6-lobby--match-lifecycle--durable-docs--persistent-identity) | - | L299-L338 |
+| [Checklist for a smooth live game](#checklist-for-a-smooth-live-game) | - | L340-L349 |
+| [Scaling to many players (the climb past 1v1)](#scaling-to-many-players-the-climb-past-1v1) | - | L351-L375 |
+| [Reference implementation](#reference-implementation) | - | L377-L387 |
+| [Related](#related) | - | L389-L393 |
+<!-- toc:end -->
+
 ## 1. Transport: intents already ride the WebSocket
 
 `live.intent(roomPath, intent)` sends over the **same WebSocket** your

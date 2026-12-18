@@ -7,6 +7,22 @@ its own subset of the policy's functions. The CLI resolves it and
 deploys a normal policy. Builds on
 [constants-and-defs.md](../../bounded-backend/docs/constants-and-defs.md).
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [Shape](#shape) | - | L26-L73 |
+| [Usage](#usage) | - | L75-L106 |
+| [Staging + production, end to end](#staging--production-end-to-end) | - | L108-L162 |
+| [Per-environment schedule cadence](#per-environment-schedule-cadence) | - | L164-L209 |
+| [Environment-scoped functions](#environment-scoped-functions) | - | L211-L251 |
+| [Notes](#notes) | - | L253-L264 |
+| [Related](#related) | - | L266-L271 |
+<!-- toc:end -->
+
 ## Shape
 
 ```json

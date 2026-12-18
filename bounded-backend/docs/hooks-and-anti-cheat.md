@@ -8,6 +8,19 @@ mainnet deploy needs a signature. For the *generation* side — exact `hooks`,
 [hooks-scheduled-webhooks.md](hooks-scheduled-webhooks.md) and
 [realtime-and-games.md](realtime-and-games.md).
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [The hook policy model](#the-hook-policy-model) | - | L24-L105 |
+| [Games anti-cheat: structurally secure vs. not](#games-anti-cheat-structurally-secure-vs-not) | SECURE - structurally shut down through Bounded, NOT FULLY SOLVABLE - by anyone, NEVER SECURE - don't build it this way | L107-L214 |
+| [Onchain-update signing note](#onchain-update-signing-note) | - | L216-L242 |
+| [Related](#related) | - | L244-L249 |
+<!-- toc:end -->
+
 ## The hook policy model
 
 Two layers protect data, and they protect against different things. Keep them

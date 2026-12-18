@@ -14,6 +14,23 @@ custody model that every call here inherits, read
 > not live evidence. Confirm any transaction you send and poll for the expected
 > Bounded postcondition rather than assuming it.
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [Conventions that apply to every call](#conventions-that-apply-to-every-call) | - | L34-L49 |
+| [Launching a token](#launching-a-token) | Pairs and the creator fee (runtime v12) | L51-L107 |
+| [Buying on the curve](#buying-on-the-curve) | - | L109-L129 |
+| [Creator fees](#creator-fees) | - | L131-L157 |
+| [Fee sharing (splitting creator fees between several parties)](#fee-sharing-splitting-creator-fees-between-several-parties) | - | L159-L194 |
+| [PumpSwap liquidity (after graduation)](#pumpswap-liquidity-after-graduation) | - | L196-L212 |
+| [Reading curve state](#reading-curve-state) | - | L214-L223 |
+| [What this surface cannot do](#what-this-surface-cannot-do) | - | L225-L233 |
+<!-- toc:end -->
+
 ## Conventions that apply to every call
 
 - **`source` / `creator` follow the standard custody rule.** A value that parses as

@@ -18,6 +18,22 @@ Use backend runtime when an app needs:
 
 Use a normal Bounded function for short request/response tasks.
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [Project Shape](#project-shape) | - | L37-L81 |
+| [Public `ctx` Surface](#public-ctx-surface) | - | L83-L107 |
+| [Agent Entry](#agent-entry) | - | L109-L197 |
+| [Boundaries](#boundaries) | - | L199-L228 |
+| [Long-Running Work](#long-running-work) | - | L230-L241 |
+| [Deploy](#deploy) | - | L243-L259 |
+| [Related](#related) | - | L261-L265 |
+<!-- toc:end -->
+
 ## Project Shape
 
 Create a directory with a manifest and a TypeScript entry:

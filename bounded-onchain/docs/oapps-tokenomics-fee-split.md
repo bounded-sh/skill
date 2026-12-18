@@ -11,6 +11,23 @@
 > See [Token-2022 fee collection](token-transfer-fees.md) for collection authority and accounting.
 > Source registration and local verification do not establish availability on a deployed network; check the target environment's plugin capabilities before submitting a policy.
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [The shape of the split](#the-shape-of-the-split) | - | L48-L76 |
+| [Tier 1 - the native legs (`launch` + `pools`)](#tier-1---the-native-legs-launch--pools) | - | L78-L125 |
+| [Tier 2 - the atomic permissionless distribute (`claims` + `distributions`)](#tier-2---the-atomic-permissionless-distribute-claims--distributions) | - | L127-L157 |
+| [Phase asymmetry - post-migration is a full 3-way policy split](#phase-asymmetry---post-migration-is-a-full-3-way-policy-split) | - | L159-L195 |
+| [The keeper / offchain schedule → function → onchain write](#the-keeper--offchain-schedule--function--onchain-write) | - | L197-L253 |
+| [The fee-funded build allowance / an enforced rolling burn cap](#the-fee-funded-build-allowance--an-enforced-rolling-burn-cap) | - | L255-L283 |
+| [ENFORCED vs TRUSTED vs NEEDS LIVE PROOF](#enforced-vs-trusted-vs-needs-live-proof) | - | L285-L326 |
+| [Run it](#run-it) | - | L328-L337 |
+<!-- toc:end -->
+
 **What's in here / when to read this:** you launched a token on Meteora (see
 [meteora-token-launch.md](meteora-token-launch.md)) and now you need to *route the
 trading fees to more than two parties*. This historical oApps model is **55%

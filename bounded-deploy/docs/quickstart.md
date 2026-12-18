@@ -6,6 +6,23 @@ and the client, and the CLI ships them.
 To have Bounded's build agent write the app from a prompt instead, and to
 iterate on it with more prompts, see [Prompt-driven builds](cli-reference.md#prompt-driven-builds---create-edit-builds).
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [Initialize](#initialize) | - | L26-L39 |
+| [Deploy](#deploy) | - | L41-L59 |
+| [Publish a web frontend](#publish-a-web-frontend) | - | L61-L83 |
+| [Publish an Owned OpenApps frontend from local source](#publish-an-owned-openapps-frontend-from-local-source) | - | L85-L115 |
+| [Develop locally](#develop-locally) | - | L117-L128 |
+| [Confirm the release](#confirm-the-release) | - | L130-L137 |
+| [Existing project](#existing-project) | - | L139-L144 |
+| [Multiple app IDs from one project](#multiple-app-ids-from-one-project) | - | L146-L180 |
+<!-- toc:end -->
+
 ## Initialize
 
 ```bash
