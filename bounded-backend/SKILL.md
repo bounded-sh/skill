@@ -27,7 +27,7 @@ Building one of the five most common app shapes? Take the [quick path](docs/quic
 
 | Task or term | Read |
 |---|---|
-| One-screen syntax: field types, tiers, variables, operators, where logic goes | [policy cheat sheet](docs/policy-cheat-sheet.md) |
+| One-screen syntax & policy design checklist: field types, tiers, variables, operators, top-level blocks, `isPassthrough`, where logic goes | [policy cheat sheet](docs/policy-cheat-sheet.md) |
 | Generate or repair a policy from an app description | [policy generation](docs/policy-generation-guide.md) |
 | Complete policy examples by intent (marketplace, escrow, vaults, staking, tokens) | [examples index](docs/examples.md) |
 | Worked multi-collection policies (team SaaS, marketplace, realtime game) | [examples](docs/policy-examples.md) |
@@ -66,7 +66,7 @@ Building one of the five most common app shapes? Take the [quick path](docs/quic
 | Task or term | Read |
 |---|---|
 | Atomic writes, subset attacks, `requiresInBatch`, `incomplete_batch` | [data plane](docs/data-plane.md) |
-| Keeping deleted records readable, `keepRecordOnDelete`, `_deletedAt`, reclaiming onchain rent | [data plane](docs/data-plane.md#keep-deleted-records-with-keeprecordondelete) |
+| Keeping deleted records readable, `keepRecordOnDelete`, `_deletedAt`, `delete` rent reclaim, `isPassthrough` | [data plane](docs/data-plane.md#keep-deleted-records-with-keeprecordondelete) · [passthrough & rent](../bounded-onchain/docs/onchain.md#passthrough-collections-ispassthrough-true-vs-stored-docs-and-rent) |
 | Queries, pagination, `queryAggregate`, `count`, filters, missing vs `null`, `$exists`, sort, cursor | [queries](docs/queries.md) |
 | Files, `setFile`, storage, full-text search | [files and search](docs/files-and-search.md) |
 | Realtime rooms; `session.tick`, `settleTo`, `settleFrom`, fog-of-war views | [realtime and games](docs/realtime-and-games.md) |
@@ -103,4 +103,4 @@ Building one of the five most common app shapes? Take the [quick path](docs/quic
 - Use `conserve` for fixed totals, `rollingSum` for windowed caps, `flowBound` for cumulative outflow <= inflow, atomic `set-many` for multi-write correctness, and `requiresInBatch` to block partial-subset writes.
 - Know the acting principal before writing a rule (`runAs`/`actAs` and `@origin` decide `@user`). Put provider API keys in Bounded secrets, never frontend code.
 - For authenticated actions, use SDK `functions.invoke` + function `auth` + `ctx.user` (never pass session tokens in args or verify JWTs in a public HTTP function). Keep public data in a separate public function without user-state access.
-- Test private flows as a non-owner (and guest if supported) across reload/resume; owner CLI calls mask read denials, which look like missing data.
+- Test private flows as a non-owner (and guest if supported) across reload/resume; owner CLI calls mask read denials, which look like missing data, so investigate authorization before recreating state or weakening rules.

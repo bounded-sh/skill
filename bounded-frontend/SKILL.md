@@ -35,7 +35,7 @@ Read only the row matching the current task or term.
 | Task or term | Read |
 |---|---|
 | Email OTP, OAuth, `openBoundedWidget`, unified login widget, default Turnkey auth | [app auth](docs/app-auth.md) |
-| Bring-your-own wallet login; `walletLogin`, `authMethod:'phantom'`, `supportsWalletSignIn`, Wallet Standard, reload session restore (`bounded_last_auth_method`) | [wallet login](docs/auth.md#solana-wallet-login-bring-your-own) |
+| Bring-your-own wallet login; `walletLogin`, `authMethod:'phantom'`, `supportsWalletSignIn`, Wallet Standard, `getCurrentUser() null after reload`, reload session restore (`bounded_last_auth_method`) | [wallet login](docs/auth.md#solana-wallet-login-bring-your-own) |
 | Wallet-direct onchain writes without SIWS (`set({ signer, sync, skipPreflight })`) | [wallet-direct writes](docs/auth.md#sign-in-free-wallet-direct-onchain-writes) |
 | Two-way Solana ecosystem interop: `getSolanaWallet()`, `getSolanaKitSigner()`, `withExternalWallet()`, `loginWithExternalWallet()` | [ecosystem interop](../bounded-onchain/docs/ecosystem-interop.md) |
 | Guests, anonymous users, invite links, account upgrade | [anonymous accounts](docs/anonymous-accounts.md) |
