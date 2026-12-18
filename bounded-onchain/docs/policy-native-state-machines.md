@@ -9,6 +9,26 @@ only propose the next legal transition.** A function may calculate a payload or
 turn a crank, but the collection rules must independently derive and constrain
 every value that moves money, allocates tokens, or advances lifecycle state.
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [Choose the right Bounded mechanism](#choose-the-right-bounded-mechanism) | - | L32-L49 |
+| [Start with identities, units, and lifecycle](#start-with-identities-units-and-lifecycle) | Identity table, Unit table, Lifecycle table | L51-L101 |
+| [Head plus receipts, not a writable god document](#head-plus-receipts-not-a-writable-god-document) | - | L103-L129 |
+| [`get`, `getAfter`, and complete batches](#get-getafter-and-complete-batches) | - | L131-L155 |
+| [Bound work by aggregate state, not participant count](#bound-work-by-aggregate-state-not-participant-count) | - | L157-L176 |
+| [Lazy settlement needs sufficient snapshots](#lazy-settlement-needs-sufficient-snapshots) | - | L178-L197 |
+| [Arithmetic discipline](#arithmetic-discipline) | Derive dimensions before optimizing expressions, State every rounding direction, Keep an independent differential oracle | L199-L254 |
+| [Onchain receipt success and retry](#onchain-receipt-success-and-retry) | Never read reserved receipt stamps in a rule | L256-L329 |
+| [Roles and automation](#roles-and-automation) | - | L331-L347 |
+| [Evidence ladder](#evidence-ladder) | - | L349-L368 |
+| [Final review checklist](#final-review-checklist) | - | L370-L390 |
+<!-- toc:end -->
+
 ## Choose the right Bounded mechanism
 
 | Need | Use | Do not substitute |

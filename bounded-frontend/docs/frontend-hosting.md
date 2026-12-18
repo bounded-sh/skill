@@ -15,6 +15,25 @@ subdomains on the same SSL:
   `"site": true` also answers on the site host itself, at `/<functionName>/...`
   ([on the app's own address](../../bounded-backend/docs/public-functions.md#on-the-apps-own-address)).
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [What it CAN and CANNOT host](#what-it-can-and-cannot-host) | - | L37-L65 |
+| [Deploy](#deploy) | - | L67-L109 |
+| [Repeated-load asset caching](#repeated-load-asset-caching) | - | L111-L152 |
+| [Public proof page (opt-in)](#public-proof-page-opt-in) | - | L154-L169 |
+| [Hide the widget](#hide-the-widget) | - | L171-L187 |
+| [Public source page](#public-source-page) | - | L189-L283 |
+| [Version history and retention](#version-history-and-retention) | - | L285-L311 |
+| [Typical flow](#typical-flow) | - | L313-L325 |
+| [Per-route social cards (`ogRoutes`) - make shared links unfurl per resource](#per-route-social-cards-ogroutes--make-shared-links-unfurl-per-resource) | - | L327-L393 |
+| [Interrupted publication](#interrupted-publication) | - | L395-L398 |
+<!-- toc:end -->
+
 ## What it CAN and CANNOT host
 
 Bounded serves your static files **exactly as uploaded**.

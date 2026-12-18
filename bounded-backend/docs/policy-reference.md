@@ -11,6 +11,24 @@ commit. Invariants get their own doc:
 [invariants.md](invariants.md). For the method of *generating* a policy, see
 [policy-generation-guide.md](policy-generation-guide.md).
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [Collections & path templates](#collections--path-templates) | - | L32-L54 |
+| [Fields](#fields) | `!` is enforced by the runtime | L56-L124 |
+| [Ownership fields](#ownership-fields) | - | L126-L154 |
+| [Rules & the expression language](#rules--the-expression-language) | Variables, Operators & literals, Plugin functions in rules, Semantic constraints the validator enforces | L156-L268 |
+| [Tiers](#tiers) | - | L270-L279 |
+| [Hooks](#hooks) | - | L281-L320 |
+| [Every accepted config key](#every-accepted-config-key) | Top-level blocks (alongside the collection keys), oApp mode and closed egress | L322-L437 |
+| [Error disclosure](#error-disclosure) | - | L439-L477 |
+| [Related](#related) | - | L479-L483 |
+<!-- toc:end -->
+
 ## Collections & path templates
 
 Unreserved top-level keys are **path templates**.

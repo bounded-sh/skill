@@ -2,6 +2,25 @@
 
 **What's in here:** how an oApp starts with its own agent, how its live app and previews get different values, the three modes an app is in, running an Owned app's agent on your own computer, what requesting its Autonomous Public Offering (APO) requires, what happens during and after the token sale, why every oApp runs on mainnet, and source sync. Part of the **openapps** skill; the compact rules and the router are in [../SKILL.md](../SKILL.md).
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [One app and its agent, from the start](#one-app-and-its-agent-from-the-start) | - | L24-L37 |
+| [Live values and preview values](#live-values-and-preview-values) | - | L39-L49 |
+| [The three modes](#the-three-modes) | - | L51-L66 |
+| [The automatic check](#the-automatic-check) | - | L68-L80 |
+| [Running an Owned app's agent on your own computer](#running-an-owned-apps-agent-on-your-own-computer) | - | L82-L111 |
+| [From Owned to publicly owned](#from-owned-to-publicly-owned) | - | L113-L143 |
+| [Backing before the sale](#backing-before-the-sale) | - | L145-L155 |
+| [What requesting an APO requires](#what-requesting-an-apo-requires) | - | L157-L184 |
+| [oApps run on mainnet](#oapps-run-on-mainnet) | - | L186-L199 |
+| [Source sync](#source-sync) | - | L201-L238 |
+<!-- toc:end -->
+
 ## One app and its agent, from the start
 
 An OpenApps app is two Bounded apps that stay together for its whole life: the app people use, and the root app of its agent.
@@ -22,7 +41,7 @@ The app that goes on sale, and the app its holders later govern, is the same app
 The agent tests a change on a preview: a separate app on the test network, with its own app id, data and address.
 Values that differ between the live app and its previews belong in two places:
 
-- **Keys** go in secrets. The live app reads the value set with `bounded secret put NAME`, and every preview reads the test value set with `bounded secret put NAME --preview`; a preview never receives the live value.
+- **Keys** go in secrets (never in source; only the creator sees the Keys panel in Fine print, which lists names, never values). The live app reads `bounded secret put NAME`, every preview reads `bounded secret put NAME --preview` (live values never reach previews), `bounded secret put NAME --agent --host <host>` seals a key on the agent's computer sent only to those hosts, and `bounded secret put NAME --app-id <sub-app>` sets a key directly on a managed sub-app (`ctx.apps`) that the agent cannot replace.
 - **Everything else** that differs (a network name, an RPC host, addresses, caps, a schedule's cadence) goes in policy `constants` with an [`environments` block](../../bounded-deploy/docs/environments.md). The base `constants` hold the test values, and the entry whose `appId` is the live app holds the live ones.
 
 A release applies the entry whose `appId` is the live app: its constants, its schedule cadence, and the functions scoped to it.

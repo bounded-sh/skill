@@ -8,6 +8,29 @@ Once the policy is deployed, all writes go through the data plane. Every
 write is checked against rules and invariants atomically; rejections are
 fail-closed and nothing partial is ever applied.
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [Commands](#commands) | - | L34-L51 |
+| [Which identity runs a data command](#which-identity-runs-a-data-command) | - | L53-L78 |
+| [On-chain vs off-chain collections](#on-chain-vs-off-chain-collections) | - | L80-L101 |
+| [Collection tier is not the physical document backend](#collection-tier-is-not-the-physical-document-backend) | - | L103-L126 |
+| [Failure semantics](#failure-semantics) | Debugging a denied write | L128-L239 |
+| [Worked example: the spend cap](#worked-example-the-spend-cap) | - | L241-L265 |
+| [Atomic `set-many`](#atomic-set-many) | - | L267-L290 |
+| [In-batch composition](#in-batch-composition) | - | L292-L340 |
+| [getAfter() FALLS BACK to committed state](#getafter-falls-back-to-committed-state) | - | L342-L374 |
+| [Atomic is not the same as COMPLETE](#atomic-is-not-the-same-as-complete) | Require companion writes with `requiresInBatch` | L376-L515 |
+| [Window-live append-only caps](#window-live-append-only-caps) | - | L517-L529 |
+| [Keep deleted records with `keepRecordOnDelete`](#keep-deleted-records-with-keeprecordondelete) | - | L531-L589 |
+| [SDK write path](#sdk-write-path) | - | L591-L604 |
+| [Related](#related) | - | L606-L613 |
+<!-- toc:end -->
+
 ## Commands
 
 ```bash

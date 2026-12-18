@@ -14,6 +14,29 @@ For account credit, read `.credits.pool.available` from a successful `bounded bi
 A billing error is not a zero balance; retry the read and avoid paying again for an already-paid checkout.
 See [billing.md](../../bounded/docs/billing.md#checking-status) for settlement guidance.
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [Execution limits](#execution-limits) | - | L40-L56 |
+| [Identity & teams](#identity--teams) | `apps delete` - permanent, browser-confirmed app deletion, `update` - native CLI upgrades, Machine-readable onboarding, Project config - `bounded.json`, The per-app marker - `.bounded/app.json` | L58-L403 |
+| [Policy lifecycle](#policy-lifecycle) | Recover an in-progress policy deploy, Will this deploy land? (`bounded deploy preflight`), Is a fresh deploy safe? (`bounded deploy status`), Structured errors and when a recovery command is offered, Exact release provenance, `tests` - policy tests | L405-L821 |
+| [Prompt-driven builds - `create`, `edit`, `builds`](#prompt-driven-builds---create-edit-builds) | - | L823-L894 |
+| [Cloud source sync](#cloud-source-sync) | `propose` / `proposals` - OpenApps code changes | L896-L1009 |
+| [Billing](#billing) | - | L1011-L1032 |
+| [Capabilities - `services`](#capabilities---services) | - | L1034-L1045 |
+| [Open Apps - `oapp`](#open-apps---oapp) | `--constants`, `--environment` | L1047-L1088 |
+| [Backend code & hosting (deployed THROUGH Bounded)](#backend-code--hosting-deployed-through-bounded) | Publication history and concurrent deployments | L1090-L1177 |
+| [Domains](#domains) | - | L1179-L1200 |
+| [Data plane](#data-plane) | `subscribe` - realtime watch from the CLI, `data get` flags (collection reads), `data aggregate` flags, `data search` flags, `data set-many` - per-bundle limit, `data delete`, `--skip-preflight` | L1202-L1338 |
+| [Debugging denied writes - `bounded decisions`](#debugging-denied-writes--bounded-decisions) | - | L1340-L1374 |
+| [Functions (the imperative escape hatch)](#functions-the-imperative-escape-hatch) | - | L1376-L1432 |
+| [Related](#related) | Interrupted site deployments | L1434-L1456 |
+<!-- toc:end -->
+
 ## Execution limits
 
 The following limits apply to CLI version 0.0.135 and later.

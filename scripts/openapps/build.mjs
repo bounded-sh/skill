@@ -19,6 +19,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { headingAnchorsFromText, syncTocText, TOC_START } from '../sync-toc.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -330,30 +331,10 @@ function mergeRoot(routerSource, openappsSource) {
   ].map((part) => part.replace(/\n*$/, '\n')).join('\n')
 }
 
-// githubSlug and headingAnchors match scripts/validate.mjs, so an anchor the
-// rewrite renamed is caught the same way a hand-written broken anchor is.
-function githubSlug(text) {
-  return text
-    .trim()
-    .toLowerCase()
-    .replace(/<[^>]*>/g, '')
-    .replace(/[`*~]/g, '')
-    .replace(/[^\p{L}\p{N}\s_-]/gu, '')
-    .replace(/\s/g, '-')
-}
-
+// headingAnchors matches scripts/validate.mjs (code-fence aware), so an anchor
+// the rewrite renamed is caught the same way a hand-written broken anchor is.
 function headingAnchors(file) {
-  const anchors = new Set()
-  const counts = new Map()
-  for (const line of readFileSync(file, 'utf8').split('\n')) {
-    const heading = line.match(/^#{1,6}\s+(.+?)\s*#*\s*$/)?.[1]
-    if (!heading) continue
-    const base = githubSlug(heading)
-    const count = counts.get(base) ?? 0
-    counts.set(base, count + 1)
-    anchors.add(count === 0 ? base : `${base}-${count}`)
-  }
-  return anchors
+  return headingAnchorsFromText(readFileSync(file, 'utf8'))
 }
 
 function checkOutput(out) {
@@ -410,7 +391,13 @@ export function build({ out }) {
     const bytes = readFileSync(file)
     const text = TEXT_EXTENSIONS.has(path.extname(file))
     if (text && OPENAPPS_PASSAGES[source]) rewritten.add(source)
-    writeFileSync(destination, text ? rewrite(withOpenAppsPassages(source, bytes.toString('utf8'))) : bytes, { mode: statSync(file).mode })
+    if (text) {
+      let transformed = rewrite(withOpenAppsPassages(source, bytes.toString('utf8')))
+      if (transformed.includes(TOC_START)) transformed = syncTocText(transformed, { force: true })
+      writeFileSync(destination, transformed, { mode: statSync(file).mode })
+    } else {
+      writeFileSync(destination, bytes, { mode: statSync(file).mode })
+    }
   }
   const router = withOpenAppsPassages('bounded/SKILL.md', readFileSync(path.join(root, 'bounded/SKILL.md'), 'utf8'))
   if (OPENAPPS_PASSAGES['bounded/SKILL.md']) rewritten.add('bounded/SKILL.md')

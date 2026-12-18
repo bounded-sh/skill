@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isWithinRoot } from './lib/contained-path.mjs'
+import { headingAnchorsFromText } from './sync-toc.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 // _fragments holds inclusion sources for the generated plugin pages; their relative
@@ -43,28 +44,8 @@ function frontmatter(source) {
   return { name, description, internal }
 }
 
-function githubSlug(text) {
-  return text
-    .trim()
-    .toLowerCase()
-    .replace(/<[^>]*>/g, '')
-    .replace(/[`*~]/g, '')
-    .replace(/[^\p{L}\p{N}\s_-]/gu, '')
-    .replace(/\s/g, '-')
-}
-
 function headingAnchors(file) {
-  const anchors = new Set()
-  const counts = new Map()
-  for (const line of readFileSync(file, 'utf8').split('\n')) {
-    const heading = line.match(/^#{1,6}\s+(.+?)\s*#*\s*$/)?.[1]
-    if (!heading) continue
-    const base = githubSlug(heading)
-    const count = counts.get(base) ?? 0
-    counts.set(base, count + 1)
-    anchors.add(count === 0 ? base : `${base}-${count}`)
-  }
-  return anchors
+  return headingAnchorsFromText(readFileSync(file, 'utf8'))
 }
 
 function checkMarkdownLink(sourceFile, rawTarget, line) {
@@ -555,6 +536,17 @@ if (!process.argv.includes('--no-tests')) {
     fail(`contract tests failed\n${result.stdout || ''}${result.stderr || ''}`)
   }
   contractTestCount = testFiles.length
+}
+
+// Generated nested TOC blocks must stay synchronized with every large doc.
+{
+  const result = spawnSync(process.execPath, [path.join(root, 'scripts/sync-toc.mjs'), '--check'], {
+    cwd: root,
+    encoding: 'utf8',
+  })
+  if (result.status !== 0) {
+    fail(`TOC drift check failed\n${result.stdout || ''}${result.stderr || ''}`)
+  }
 }
 
 // Every push to main also publishes the OpenApps skill family built from this

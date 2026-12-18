@@ -17,6 +17,22 @@ settlement) read [onchain.md](onchain.md) first - this builds on it.
 > Meteora is not blocked: the replacement DAMM v2 config `BQS7mc9ouPRb29BKMkZj3pA5yP4Yu6AKHL4MaaYG5YTG` was adopted on 2026-07-29 and the deployed runtime targets it, so the Meteora rows are unverified pending live proof rather than externally blocked.
 > Source presence, Poofnet behavior, and local cloned-program tests are not live support evidence.
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [Current devnet status](#current-devnet-status) | - | L36-L45 |
+| [The model: a plugin call in an onchain hook](#the-model-a-plugin-call-in-an-onchain-hook) | `source` - who holds the position (custody), Named escrow accounts - the third custody model (read this before pooling funds) | L47-L139 |
+| [Phoenix perps - `@PhoenixPerpsPlugin`](#phoenix-perps---phoenixperpsplugin) | Minimal perp flow | L141-L203 |
+| [DEX swaps - `@DeFiPlugin`](#dex-swaps---defiplugin) | `swapInMeteoraVirtualPool` takes a required minimum-output floor | L205-L254 |
+| [Making it safe (the Bounded part)](#making-it-safe-the-bounded-part) | - | L256-L269 |
+| [Reserve-at-open loss cap / making the enforced cap bind the *real* onchain loss](#reserve-at-open-loss-cap--making-the-enforced-cap-bind-the-real-onchain-loss) | The lifecycle: reserve → submit → reconcile, The policy, What is ENFORCED vs what is trusted (state it honestly) | L271-L371 |
+| [Notes & gotchas](#notes--gotchas) | - | L373-L382 |
+<!-- toc:end -->
+
 ## Current devnet status
 
 | Integration | Devnet support | Live verification |

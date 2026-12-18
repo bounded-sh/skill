@@ -17,6 +17,19 @@ ever enumerates the whole collection, and no burst decides how much work one
 pass does. Anything past a cap stays due for the next pass, and the cursor sweep
 is the eventual backstop, so nothing is dropped.
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [Schedule and service identity](#schedule-and-service-identity) | - | L33-L189 |
+| [Selection code shape](#selection-code-shape) | - | L191-L298 |
+| [Idempotent merge-writes](#idempotent-merge-writes) | - | L300-L350 |
+| [Checklist](#checklist) | - | L352-L371 |
+<!-- toc:end -->
+
 ## Schedule and service identity
 
 Attach `schedule` to an offchain collection. Its `run` names a top-level

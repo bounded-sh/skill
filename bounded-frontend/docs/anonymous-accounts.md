@@ -7,6 +7,23 @@ Bounded's policy-enforced boundary. The current published client supports this
 flow in browsers with WebCrypto Ed25519 + IndexedDB; standard React Native does
 not provide the required IndexedDB key store.
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [0. Opt in (anonymous is OFF by default)](#0-opt-in-anonymous-is-off-by-default) | - | L55-L71 |
+| [1. Anonymous sign-in (the guest)](#1-anonymous-sign-in-the-guest) | - | L73-L92 |
+| [2. Gate guests in policy with `@user.isAnonymous`](#2-gate-guests-in-policy-with-userisanonymous) | - | L94-L117 |
+| [2b. Guests are offchain-only - and warn your users](#2b-guests-are-offchain-only---and-warn-your-users) | - | L119-L154 |
+| [3. Migrate browser guest data to a real account](#3-migrate-browser-guest-data-to-a-real-account) | - | L156-L297 |
+| [4. Carry data across with transferable ownership (ownership-as-data)](#4-carry-data-across-with-transferable-ownership-ownership-as-data) | - | L299-L345 |
+| [When to use this](#when-to-use-this) | - | L347-L352 |
+| [Gotchas](#gotchas) | - | L354-L367 |
+<!-- toc:end -->
+
 In Bounded **a keypair *is* an account**: a guest is an ed25519 keypair generated in
 the browser that signs the same auth challenge a wallet would. It is durable across
 reloads and owns data keyed by its stable `@user.id`.

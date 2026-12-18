@@ -4,6 +4,23 @@
 there is **no implicit creator bypass**. Read this whenever an app needs an
 admin/moderator/owner with data powers (moderation, config, refunds).
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [The differentiator: invariants bind EVERYONE](#the-differentiator-invariants-bind-everyone) | - | L39-L47 |
+| [Two planes](#two-planes) | - | L49-L70 |
+| [Granting data powers explicitly - the admins collection](#granting-data-powers-explicitly--the-admins-collection) | - | L72-L130 |
+| [Linked and web accounts: one stable identity across logins](#linked-and-web-accounts-one-stable-identity-across-logins) | - | L132-L147 |
+| [Bootstrapping the first admin - the genesis flow](#bootstrapping-the-first-admin--the-genesis-flow) | - | L149-L183 |
+| [Keep the admin set closed](#keep-the-admin-set-closed) | - | L185-L218 |
+| [Agent guidance - designing the admin model](#agent-guidance--designing-the-admin-model) | - | L220-L245 |
+| [Related](#related) | - | L247-L253 |
+<!-- toc:end -->
+
 > **Which "admin" do you mean?** If the admin is one of your **app's end-users** with
 > elevated in-app powers (a forum **moderator**, a game admin) that changes at runtime →
 > you're in the right place: make a data-plane `admins/$userId` collection (below). If the

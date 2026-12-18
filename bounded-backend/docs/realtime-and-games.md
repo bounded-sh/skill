@@ -17,6 +17,24 @@ honest limit on what anti-cheat can enforce is in
 > realtime room with logic in code), use the native runtime:
 > **[live-runtime.md](live-runtime.md)**.
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [Subscriptions & live queries](#subscriptions--live-queries) | React: `useQuery` (recommended - no callback to get wrong), Imperative: `subscribe` | L38-L139 |
+| [Tiers for realtime](#tiers-for-realtime) | - | L141-L152 |
+| [Sessions - rooms with a server loop](#sessions--rooms-with-a-server-loop) | - | L154-L198 |
+| [Server-authoritative state (no forged ticks)](#server-authoritative-state-no-forged-ticks) | - | L200-L213 |
+| [Intents + enforced rate caps](#intents--enforced-rate-caps) | - | L215-L251 |
+| [Fog-of-war via per-player view collections](#fog-of-war-via-per-player-view-collections) | - | L253-L269 |
+| [The agar.io example (full)](#the-agario-example-full) | - | L271-L280 |
+| [The honest anti-cheat boundary](#the-honest-anti-cheat-boundary) | - | L282-L298 |
+| [Related](#related) | - | L300-L308 |
+<!-- toc:end -->
+
 ## Subscriptions & live queries
 
 Every collection is live. There are two ways to consume a live feed; **in React,

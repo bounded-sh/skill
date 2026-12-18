@@ -10,21 +10,29 @@ transactions. Client-signed game handoff is not currently supported.
 This is the home for everything onchain. [data-plane.md](../../bounded-backend/docs/data-plane.md) and
 [invariants.md](../../bounded-backend/docs/invariants.md#onchain-coverage) summarize and point here.
 
+<!-- toc:start -->
 ## Contents
 
-- [Opt in and protocols](#default-is-off-chain--opt-in-deliberately)
-- [Capability status](#check-capability-status-before-building)
-- [Onchain writes and reads](#what-changes-when-a-collection-is-onchain)
-- [Onchain update patches](#onchain-updates-are-patches)
-- [Mixing onchain and offchain collections](#onchain-and-offchain-collections-coexist-and-the-0xbc4-gotcha)
-- [Identity rules](#onchain-rules-useraddress-only)
-- [Mirror synchronization and confirmed receipts](#mirror-synchronization-and-confirmed-receipts)
-- [Poofnet parity](#poofnet-onchain-simulation-on-realtime_offchain)
-- [Shared prices and counters](#shared-prices-and-counters-under-load)
-- [Transaction-size limit](#transaction-size-limit-one-hook--one-solana-transaction)
-- [Policy upgrade governance](#policy-upgrade-governance-runtime-v3)
-- [Invariant coverage](#invariant-coverage-onchain)
-- [Game settlement](#game-settlement-the-two-directions)
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [Default is off-chain / opt in deliberately](#default-is-off-chain--opt-in-deliberately) | `--protocol` | L37-L60 |
+| [Mainnet apps are owned by your wallet, immutably](#mainnet-apps-are-owned-by-your-wallet-immutably) | - | L62-L139 |
+| [Check capability status before building](#check-capability-status-before-building) | - | L141-L178 |
+| [What changes when a collection is onchain](#what-changes-when-a-collection-is-onchain) | Onchain updates are patches, Gas sponsorship and unauthenticated function mode | L180-L234 |
+| [Onchain rules: `@user.address` only](#onchain-rules-useraddress-only) | - | L236-L252 |
+| [Guests cannot write to an onchain collection](#guests-cannot-write-to-an-onchain-collection) | - | L254-L298 |
+| [Mirror synchronization and confirmed receipts](#mirror-synchronization-and-confirmed-receipts) | - | L300-L343 |
+| [Onchain and offchain collections coexist (and the `0xbc4` gotcha)](#onchain-and-offchain-collections-coexist-and-the-0xbc4-gotcha) | Diagnose custom errors by the live Anchor log name | L345-L381 |
+| [Poofnet: onchain simulation on `realtime_offchain`](#poofnet-onchain-simulation-on-realtime_offchain) | Mirror completeness, `--skip-preflight` | L383-L499 |
+| [Shared prices and counters under load](#shared-prices-and-counters-under-load) | - | L501-L551 |
+| [Transaction-size limit: one hook = one Solana transaction](#transaction-size-limit-one-hook--one-solana-transaction) | When deploy rejects a hook for size - how to fix it, in order | L553-L644 |
+| [Policy upgrade governance (runtime v3)](#policy-upgrade-governance-runtime-v3) | - | L646-L672 |
+| [Invariant coverage onchain](#invariant-coverage-onchain) | - | L674-L683 |
+| [Game settlement: the two directions](#game-settlement-the-two-directions) | 1. Server-signed - composable today, 2. Client-signed handoff - not currently supported | L685-L771 |
+| [Related](#related) | - | L773-L783 |
+<!-- toc:end -->
 
 ## Default is off-chain / opt in deliberately
 
@@ -216,6 +224,14 @@ The update rule can and should keep its immutability clause because `@newData` r
 
 After confirming the update transaction, poll the Bounded mirror until it contains the new mutable values and the original readonly value.
 Do not treat omission as deletion, and do not copy the complete mirrored document back into an onchain update.
+
+### Gas sponsorship and unauthenticated function mode
+
+An app owner configures who pays network fees and document rent with `PUT /app/:id/gas-sponsorship` (`mode`: `"never"`, `"always"`, or `"function"`; see [gas sponsorship functions](../../bounded-backend/docs/functions.md#gas-sponsorship-functions)).
+
+- **Self-serve unauthenticated `function` mode**: pass `{ mode: "function", function: "<fn>", allowUnauthenticated: true }` to let the app's decision function sponsor sign-in-free or ephemeral-signer writes (ideal for 0-rent `isPassthrough: true` [Privacy Rings](privacy-rings.md#unauthenticated-gas-sponsorship-for-anonymous-passthrough-writes) writes).
+- The decision function receives `authenticated: false` in `args` so it can allowlist specific passthrough paths and gate on `quote` and `recent`.
+- Unauthenticated sponsorships are bounded by per-app and per-IP hold caps; `mode: "always"` remains authenticated-only.
 
 ## Onchain rules: `@user.address` only
 

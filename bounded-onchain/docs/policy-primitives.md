@@ -3,21 +3,28 @@
 Read this for custom program interaction, raw byte encoding, Solana account
 reads, PDAs/ATAs, or cross-app document access from policy bytecode.
 
+<!-- toc:start -->
 ## Contents
 
-- [Runtime capability gates](#status-first-compiler-support-is-not-deployment-support)
-- [`@contract.address`](#contractaddress-is-a-sentinel-not-the-escrow-address)
-- [`@Bytes`](#bytes)
-- [Prediction-market arithmetic](#prediction-market-arithmetic)
-- [`@Solana`](#solana)
-- [Instruction introspection, `Bytes` fields, and relayer `funder`](#instruction-introspection-bytes-fields-and-relayer-funder)
-- [Real-network budgets](#real-network-resource-budget)
-- [Descriptor CPI](#descriptor-cpi-cpi)
-- [Onchain staged document updates](#onchain-staged-document-updates)
-- [Cross-app Documents](#cross-app-documents-app)
-- [Poofnet/offchain parity](#poofnet-and-offchain-parity)
-- [Policy updates](#invariant-and-policy-updates)
-- [Verification](#verification-checklist)
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [Status first: compiler support is not deployment support](#status-first-compiler-support-is-not-deployment-support) | - | L29-L51 |
+| [Surface map](#surface-map) | - | L53-L64 |
+| [`@contract.address` is a sentinel, not the escrow address](#contractaddress-is-a-sentinel-not-the-escrow-address) | - | L66-L96 |
+| [`@Bytes`](#bytes) | - | L98-L112 |
+| [Rule arithmetic is bounded on-chain - write pins division-first](#rule-arithmetic-is-bounded-on-chain---write-pins-division-first) | - | L114-L146 |
+| [Prediction-market arithmetic](#prediction-market-arithmetic) | - | L148-L167 |
+| [`@Solana`](#solana) | Instruction introspection, `Bytes` fields, and relayer `funder` | L169-L303 |
+| [Real-network resource budget](#real-network-resource-budget) | - | L305-L326 |
+| [Descriptor CPI (`@CPI`)](#descriptor-cpi-cpi) | String arguments cannot contain `,` `{` `}` `(` `)` | L328-L356 |
+| [Onchain staged document updates](#onchain-staged-document-updates) | - | L358-L430 |
+| [Cross-app Documents (`@App`)](#cross-app-documents-app) | - | L432-L462 |
+| [Poofnet and offchain parity](#poofnet-and-offchain-parity) | - | L464-L480 |
+| [Invariant and policy updates](#invariant-and-policy-updates) | - | L482-L497 |
+| [Verification checklist](#verification-checklist) | - | L499-L556 |
+<!-- toc:end -->
 
 ## Status first: compiler support is not deployment support
 

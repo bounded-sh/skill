@@ -4,6 +4,23 @@ Use this guide when the user brings an existing repository or asks to migrate an
 First determine what can run with its existing architecture; the migration recipes below apply only to changes the user chose.
 Part of the **bounded-deploy** skill.
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [Preserve the app first](#preserve-the-app-first) | - | L24-L35 |
+| [The decision tree](#the-decision-tree) | - | L37-L68 |
+| [The order that works](#the-order-that-works) | - | L70-L88 |
+| [Third-party dependencies: the ladder before any key](#third-party-dependencies-the-ladder-before-any-key) | - | L90-L101 |
+| [Recipes by dependency](#recipes-by-dependency) | - | L103-L122 |
+| [Keep your backend](#keep-your-backend) | - | L124-L135 |
+| [Recipes by source stack](#recipes-by-source-stack) | Facts that every data port runs into, Supabase or Firebase, Express, Fastify, Next API routes, Rails, Django, A backend that exists mainly to hold API keys | L137-L192 |
+| [Verify before you say it is ported](#verify-before-you-say-it-is-ported) | - | L194-L201 |
+<!-- toc:end -->
+
 ## Preserve the app first
 
 Importing a repository does not authorize rewriting it or replacing its backend, authentication, data, or features.

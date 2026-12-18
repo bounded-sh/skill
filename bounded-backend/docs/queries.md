@@ -9,6 +9,21 @@ plane (the workhorse), **policy `queries`** (computed scalar fields validated at
 deploy), and **`links` / `relationships`** (point-lookup joins). Single-document
 authorization joins use `get()` inside a rule.
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [Runtime filters - the data-plane query API](#runtime-filters--the-data-plane-query-api) | Operators, Missing fields versus null, Array-valued fields, Sort, limit, cursor pagination, CLI form, Aggregations | L27-L181 |
+| [Policy `queries` - computed scalar fields](#policy-queries--computed-scalar-fields) | - | L183-L205 |
+| [Joins - `links` and `relationships`](#joins--links-and-relationships) | `links` (recommended) - top-level foreign keys, `relationships` (per-collection) - explicit local/foreign fields | L207-L295 |
+| [Authorization joins - `get()` in a rule](#authorization-joins--get-in-a-rule) | - | L297-L309 |
+| [Picking the right tool](#picking-the-right-tool) | - | L311-L322 |
+| [Related](#related) | - | L324-L330 |
+<!-- toc:end -->
+
 ## Runtime filters — the data-plane query API
 
 `get(path, opts)` on a **collection** path takes a structured filter/sort. Read

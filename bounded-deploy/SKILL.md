@@ -9,9 +9,9 @@ description: >-
 
 # Bounded deploy
 
-Use this skill to initialize, ship, configure, and share a Bounded app.
-Policy authoring belongs in **bounded-backend**; client code and app-user auth
-belong in **bounded-frontend**.
+Initialize, ship, configure, and share a Bounded app. Policy authoring lives in **bounded-backend**; client SDK and app-user auth live in **bounded-frontend**.
+
+Large docs start with a line-numbered `## Contents` table: read lines 1-45 first, then read only the exact line range you need.
 
 ## Default workflow
 
@@ -23,99 +23,62 @@ bounded init
 bounded deploy --create --name my-app
 ```
 
-`bounded init` reuses a saved web session or opens hosted browser login. It
-writes public `bounded.json` (with `"sourcePush": true`, so deploys sync the
-project source) and `policy.json`; credentials never belong in either file.
+`bounded init` reuses a saved web session or opens hosted browser login, writing public `bounded.json` (`"sourcePush": true`) and `policy.json`. Never put credentials in either file.
 
 ## Task router
 
 Read only the reference needed for the current task.
 
+### Setup, Deploy & Environments
+
 | Task | Read |
 |---|---|
-| First setup, normal deploy, creator publishing an Owned OpenApps frontend without an AI run, multiple app IDs from one project | [docs/quickstart.md](docs/quickstart.md) |
-| Normal web account login, sign-in with no browser, session refresh, account switching | [docs/accounts.md](docs/accounts.md) |
-| Hosted web frontend, preview, private/public access | [frontend-hosting.md](../bounded-frontend/docs/frontend-hosting.md) |
+| First setup, normal deploy, creator publishing an Owned OpenApps frontend, multiple app IDs | [docs/quickstart.md](docs/quickstart.md) |
+| Web account login, headless sign-in, session refresh, account switching | [docs/accounts.md](docs/accounts.md) |
 | Multi-environment policies: per-env app id, constants, schedule cadence, function scoping | [docs/environments.md](docs/environments.md) |
 | Build an app from a prompt, iterate with `edit`, watch/cancel/gate a run | [docs/cli-reference.md](docs/cli-reference.md) (Prompt-driven builds) |
+| Bring or migrate an existing app; preserve its stack where supported | [docs/porting-an-existing-app.md](docs/porting-an-existing-app.md) |
+
+### Hosting, Domains & Source
+
+| Task | Read |
+|---|---|
+| Hosted web frontend, preview, private/public access | [frontend-hosting.md](../bounded-frontend/docs/frontend-hosting.md) |
 | Source sync, `--with-source`, clone, pull | [docs/source-sync.md](docs/source-sync.md) |
-| Bring or migrate an existing app; preserve its stack where supported and agree on any material migration | [docs/porting-an-existing-app.md](docs/porting-an-existing-app.md) |
-| Third-party API discovery, readiness, and requests: `bounded services search/describe/request/status` | [docs/cli-reference.md](docs/cli-reference.md) (Capabilities) |
-| The dry run of the checks an oApp must pass for its Autonomous Public Offering (APO): `bounded oapp preflight` | [docs/cli-reference.md](docs/cli-reference.md) (Open Apps) |
 | Custom domains and vanity slugs | [docs/domains.md](docs/domains.md) |
+
+### Access, Capabilities & Reference
+
+| Task | Read |
+|---|---|
 | Share, access, owner mismatch, `401`/`403` | [docs/access-playbook.md](docs/access-playbook.md) |
+| Third-party API discovery and requests: `bounded services search/describe/request/status` | [docs/cli-reference.md](docs/cli-reference.md) (Capabilities) |
+| APO dry run: `bounded oapp preflight` | [docs/cli-reference.md](docs/cli-reference.md) (Open Apps) |
 | Delete an app permanently (browser-confirmed, owner only) | [docs/cli-reference.md](docs/cli-reference.md) (`apps delete`) |
 | Uncommon command or exact flag lookup | [docs/cli-reference.md](docs/cli-reference.md) |
-| Local signing keys, profiles, CI key auth, legacy key-owned apps | [docs/key-and-account-safety.md](docs/key-and-account-safety.md) |
+| Local signing keys, profiles, CI key auth, legacy key-owned apps (advanced only) | [docs/key-and-account-safety.md](docs/key-and-account-safety.md) |
 
-Do not load the local-key reference during normal onboarding. It is an advanced
-alternative for users who explicitly request local signing, CI key auth, an
-account profile, or recovery of an existing key-owned app.
+Do not load the local-key reference during normal onboarding; use it only when explicitly asked for local signing, CI key auth, profiles, or key-owned app recovery.
 
 ## Incident router
 
-- `deploy_in_progress`, `operationId`, or `recoveryCommand`: use only the exact
-  owner-visible recovery command with unchanged inputs, then let the CLI poll.
-  See [deploy recovery](docs/cli-reference.md#recover-an-in-progress-policy-deploy).
-- An error with `code`/`state` but NO `recoveryCommand` is terminal for that
-  operation - `410 policy_operation_unrecoverable` and the abandoned, superseded,
-  target-mismatch and manual-intervention states. Re-running the recovery can
-  never commit it; run a fresh `bounded deploy` (or escalate, when the message
-  says operator review). Never invent a recovery command for these.
-- `onchain_creation_pending`, `onchain_creation_unreadable`, or
-  `onchain_creation_superseded` (all `409`): the app's mainnet creation never
-  finished - its on-chain owner is not proven at finalized yet, so nothing can
-  be deployed to it and nothing has been signed or spent.
-  Re-run the SAME `bounded deploy` for that app id: the platform resumes the
-  original creation and lifts the fence as soon as the account is finalized.
-  Never re-run `--create`, and never create a replacement app - the first app's
-  on-chain account is already paid for and a second one strands that rent.
-- `onchain_creation_owner_conflict` (`409`): the app's on-chain account is
-  finalized under a wallet the creation did not intend. That is an integrity
-  fault, not a state to retry; escalate for operator review.
-- A site upload reports `canonical_apply_pending`, `canonical_apply_in_progress`, or a generic `external_apply_unavailable`: use the [interrupted site deployment guide](docs/cli-reference.md#interrupted-site-deployments).
-  Inspect `bounded site versions --app-id <id> --json`; the policy deployment status command does not diagnose a site publication reservation.
-- Unsure which applies, or unsure whether a fresh deploy is safe: run the
-  read-only `bounded deploy status --json` first. It reports what holds the
-  deploy slot and a `freshDeploySafe` verdict, and it never mutates anything.
-- Before a deploy, to know whether it will LAND (not just whether the slot is
-  free): run the read-only `bounded deploy preflight --json`. Deploys are metered
-  against the app's credit balance - each leg charges its actual Cloudflare infra
-  cost (sub-cent; no per-tier deploy cap, no minimum), so an out-of-credit app is
-  refused. Preflight reports the credit balance + a `would_likely_admit/refuse/
-  unknown` verdict so you can tell the user "this will land" or "top up first"
-  before spending time on the deploy. It never mutates anything.
-- `402 deploy_credit_insufficient` on `site deploy`: billing, not identity. The
-  deploying account has no spendable credit for the deploy's infra cost. Run
-  `bounded billing status`, add credit with `bounded billing topup --credits <n>`,
-  then retry under the same identity. Switching accounts never helps here.
-- Custom domain still pending after DNS is configured: rerun `bounded domains list --app-id <id> --env <environment> --json` to refresh status and reconcile activation.
-  Verify DNS and follow the bounded retry/escalation steps in [domains](docs/domains.md#after-adding-dns-refresh-through-the-cli).
-  Listing does not generally restart provider validation; do not substitute provider-dashboard instructions for a public CLI workflow.
-- `site_control_denied` (a `403`), wrong owner, or unexpected `401`/`403`: run
-  `bounded whoami` and `bounded access --app-id <id>` before changing identity.
-  See [access playbook](docs/access-playbook.md).
-- `project_daily_limit_exceeded` (a `429`): a Free account may create 20 apps
-  per rolling 24 hours, and this one has. Read `limit` and `resetsAtMs` (also
-  `Retry-After`) and tell the user when the next create fits; wait for it or
-  reuse an existing app the user approves. Upgrading removes the limit;
-  deleting apps does not free it. Never delete or repurpose an app
-  automatically. See [billing](../bounded/docs/billing.md#project-creation-limits).
-- `boundary_violation`: changing accounts will not bypass an app boundary. Use
-  the boundary-lock section of the access playbook.
+| Symptom / code | Action |
+|---|---|
+| `deploy_in_progress`, `operationId`, `recoveryCommand` | Run only the exact owner-visible `recoveryCommand` with unchanged inputs and let the CLI poll ([deploy recovery](docs/cli-reference.md#recover-an-in-progress-policy-deploy)). |
+| Terminal op (`410 policy_operation_unrecoverable`, abandoned, superseded, target-mismatch, manual-intervention; no `recoveryCommand`) | Never invent a recovery command; run a fresh `bounded deploy` or escalate if operator review is named. |
+| `onchain_creation_pending` / `unreadable` / `superseded` (`409`) | Re-run the SAME `bounded deploy` for that app id to resume mainnet creation. Never re-run `--create` (strands rent). |
+| `onchain_creation_owner_conflict` (`409`) | Integrity fault (finalized under unexpected wallet); do not retry, escalate for operator review. |
+| Site upload `canonical_apply_pending` / `in_progress` / `external_apply_unavailable` | Inspect `bounded site versions --app-id <id> --json` ([interrupted site deployments](docs/cli-reference.md#interrupted-site-deployments)); policy deploy status does not diagnose site slots. |
+| Unsure if deploy slot is free or will land | Run read-only `bounded deploy status --json` (`freshDeploySafe`) and `bounded deploy preflight --json` (credit balance + `would_likely_admit/refuse/unknown`). |
+| `402 deploy_credit_insufficient` on `site deploy` | Billing, not identity: run `bounded billing status`, `bounded billing topup --credits <n>`, and retry under the same identity. |
+| Custom domain still pending after DNS | Run `bounded domains list --app-id <id> --env <environment> --json` and follow [domains](docs/domains.md#after-adding-dns-refresh-through-the-cli) (no provider-dashboard steps). |
+| `site_control_denied` (`403`), wrong owner, `401`/`403`, `boundary_violation` | Run `bounded whoami` and `bounded access --app-id <id>` first; see [access playbook](docs/access-playbook.md) (switching accounts never bypasses boundaries). |
+| `project_daily_limit_exceeded` (`429`) | Free cap (20 apps / 24h): report `limit`/`resetsAtMs`, wait, reuse a user-approved app, or upgrade; deleting apps does not free quota ([billing](../bounded/docs/billing.md#project-creation-limits)). |
 
 ## Release rules
 
-- Read `bounded.json` first in an existing app.
-- The `policy.json` that `bounded.json` names is what deploys.
-  Before running a script that generates it, diff its output against the committed file; if it drops or changes anything you did not mean to change, the generator is stale: update it or delete it, never deploy its output.
-- `bounded deploy` validates and compiles the policy and refuses an invalid one before anything changes; there is no separate proof step.
-- After a release-critical deploy, use
-  `bounded apps inspect --app-id <id> --json` to confirm the active policy and
-  runtime publication before measuring behavior.
-- Resolve the hosted URL from the exact site receipt or
-  `bounded domains list --app-id <id> --env <environment> --json`. Do not invent
-  a hostname.
-- Share control-plane access with
-  `bounded share <email-or-wallet> --role admin|developer|viewer|billing`.
-- Do not commit credentials, web sessions, refresh tokens, or provider secrets.
+- Read `bounded.json` first; its named `policy.json` is what deploys. Diff any policy generator against the committed file before running it (update or delete stale generators).
+- `bounded deploy` validates/compiles and refuses invalid policies before changes (no separate proof step).
+- After release-critical deploys, verify with `bounded apps inspect --app-id <id> --json`.
+- Resolve hosted URLs from the site receipt or `bounded domains list --app-id <id> --env <environment> --json`; never invent a hostname.
+- Share access via `bounded share <email-or-wallet> --role admin|developer|viewer|billing`. Never commit credentials, sessions, tokens, or secrets.

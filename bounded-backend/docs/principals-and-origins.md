@@ -14,6 +14,19 @@ live-call principals, the **`@origin`** authorization model, and the
 > declares the acting identity. Authorization (`@origin`) and identity (`runAs`)
 > are orthogonal and both BUILT.
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [The three live-call principals](#the-three-live-call-principals) | 1. Anonymous system - the no-identity fallback, 2. `session.live.runAs` - the session-wide acting identity, 3. function `actAs` - the per-function override | L30-L107 |
+| [`@origin` - where the call came from (WIRED)](#origin--where-the-call-came-from-wired) | The function `auth` rule IS evaluated for live calls, What forgery foreclosure guarantees (a strength) | L109-L201 |
+| [The act-vs-see-vs-state triad](#the-act-vs-see-vs-state-triad) | - | L203-L226 |
+| [See also](#see-also) | - | L228-L235 |
+<!-- toc:end -->
+
 ## The three live-call principals
 
 When a tick `call`s a function there is no human. The **acting identity** is

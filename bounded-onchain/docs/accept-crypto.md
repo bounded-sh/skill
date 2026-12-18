@@ -5,6 +5,21 @@ Declare **one policy block** and your app can accept **USDC on Solana**, paid
 on-chain** and (optionally) **emails you** when it lands - but **never holds your
 keys or funds** at any point.
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [1. Seller setup (three steps)](#1-seller-setup-three-steps) | - | L65-L78 |
+| [2. The intents API (`/crypto/*` on the Bounded host)](#2-the-intents-api-crypto-on-the-bounded-host) | Create an intent - `POST /crypto/intents`, Pay it, Verify + settle - `POST /crypto/intents/:id/verify`, Poll status - `GET /crypto/intents/:id` | L80-L211 |
+| [3. Fee semantics](#3-fee-semantics) | - | L213-L222 |
+| [4. Crypto and card payments](#4-crypto-and-card-payments) | - | L224-L233 |
+| [5. Signing and receiving with Turnkey](#5-signing-and-receiving-with-turnkey) | - | L235-L247 |
+| [6. Cash out](#6-cash-out) | - | L249-L254 |
+<!-- toc:end -->
+
 ```json
 {
   "payments": {

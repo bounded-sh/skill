@@ -2,6 +2,27 @@
 
 Public plan limits, shared account credits, usage warnings, and payment recovery.
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [Public Model](#public-model) | - | L26-L61 |
+| [Transparent Fees](#transparent-fees) | - | L63-L75 |
+| [Checking Status](#checking-status) | - | L77-L106 |
+| [Function runs are funded before they start](#function-runs-are-funded-before-they-start) | - | L108-L117 |
+| [Sponsored on-chain writes](#sponsored-on-chain-writes) | - | L119-L126 |
+| [Credit alerts](#credit-alerts) | - | L128-L149 |
+| [Usage Alerts](#usage-alerts) | - | L151-L173 |
+| [Preview Budgets](#preview-budgets) | - | L175-L181 |
+| [Project Creation Limits](#project-creation-limits) | - | L183-L229 |
+| [Handling Limit Errors](#handling-limit-errors) | - | L231-L264 |
+| [App Payments](#app-payments) | - | L266-L278 |
+| [Related](#related) | - | L280-L286 |
+<!-- toc:end -->
+
 ## Public Model
 
 Bounded uses one shared credit balance for each payer.

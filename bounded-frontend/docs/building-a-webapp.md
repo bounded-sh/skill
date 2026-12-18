@@ -8,6 +8,23 @@ enforcing every operation. The backend is your `policy.json` — deploy it first
 
 > Beta: Bounded is in beta; the API shape below is stable.
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [Install](#install) | - | L28-L47 |
+| [Initialize (once, at startup)](#initialize-once-at-startup) | - | L49-L77 |
+| [Authenticate users](#authenticate-users) | - | L79-L121 |
+| [Read & write](#read--write) | - | L123-L157 |
+| [Subscribe (live UI)](#subscribe-live-ui) | - | L159-L191 |
+| [Develop on localhost](#develop-on-localhost) | - | L193-L227 |
+| [Shipping to mobile](#shipping-to-mobile) | - | L229-L233 |
+| [Related](#related) | - | L235-L241 |
+<!-- toc:end -->
+
 ## Install
 
 ```bash

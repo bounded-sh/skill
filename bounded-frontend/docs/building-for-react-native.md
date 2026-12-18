@@ -7,6 +7,20 @@ identical to web. Only the auth wiring differs.
 
 > Beta: Bounded is in beta; the API shape below is stable.
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [What's the same as web](#whats-the-same-as-web) | - | L24-L31 |
+| [What's different: auth](#whats-different-auth) | Guest auth boundary on React Native, Privy (alternative real-account path), Wallet providers | L33-L367 |
+| [Reads, writes, subscriptions](#reads-writes-subscriptions) | - | L369-L386 |
+| [Gotchas](#gotchas) | - | L388-L413 |
+| [Related](#related) | - | L415-L420 |
+<!-- toc:end -->
+
 ## What's the same as web
 
 Everything in the data layer: `init`, `get`, `getMany`, `set`,

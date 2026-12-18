@@ -8,6 +8,22 @@ This is what Bounded is built for: an autonomous agent that needs a real,
 rule-enforced backend (a spend ledger, a task store, a multi-tenant data plane)
 without a person clicking through a console.
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [Why agents fit Bounded](#why-agents-fit-bounded) | - | L27-L35 |
+| [The end-to-end flow](#the-end-to-end-flow) | - | L37-L69 |
+| [Designing the policy for an agent](#designing-the-policy-for-an-agent) | - | L71-L116 |
+| [Reading and writing: CLI or SDK](#reading-and-writing-cli-or-sdk) | - | L118-L129 |
+| [Agent loop tips](#agent-loop-tips) | - | L131-L155 |
+| [Hand the login link to your user](#hand-the-login-link-to-your-user) | - | L157-L170 |
+| [Related](#related) | - | L172-L179 |
+<!-- toc:end -->
+
 ## Why agents fit Bounded
 
 - **Zero-ceremony identity.** The keypair *is* the account — no signup, no email

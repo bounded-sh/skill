@@ -9,6 +9,19 @@ The product is the policy. A backend that "works" but lets an agent overspend, o
 lets one tenant read another's data, is broken-but-compiling. A good policy makes
 those failures *impossible by construction*.
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [The method (eight steps)](#the-method-eight-steps) | Step 1 - Collections & path keys, Step 2 - Field types, Step 3 - Auth rules, Step 4 - Identify the boundaries, Step 5 - Express boundaries as invariants, Step 6 - Choose tiers, Step 7 - Add the extras the description needs, Step 8 - Test, fix, deploy | L25-L322 |
+| [Worked examples](#worked-examples) | - | L324-L328 |
+| [Common mistakes](#common-mistakes) | - | L330-L344 |
+| [Related](#related) | - | L346-L353 |
+<!-- toc:end -->
+
 ## The method (eight steps)
 
 Work in this order. Each step narrows the next.

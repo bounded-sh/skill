@@ -12,6 +12,19 @@ Two collection features for content-heavy apps: **storage** collections store fi
 with the same path-scoped auth as data, and **search** declares full-text
 indexing on chosen fields.
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [Files - `type: "storage"`](#files--type-storage) | System metadata vs your declared fields, Reading files back, Reading a file from a function, Saving a file from a function, Deleting a file from a function | L28-L230 |
+| [Search - `search: { fields: (...) }`](#search--search--fields--) | The search query | L232-L288 |
+| [Choosing between them and ordinary data](#choosing-between-them-and-ordinary-data) | - | L290-L297 |
+| [Related](#related) | - | L299-L304 |
+<!-- toc:end -->
+
 ## Files — `type: "storage"`
 
 A collection declared `"type": "storage"` stores each document as a file

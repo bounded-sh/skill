@@ -14,6 +14,25 @@ builds on the same server-signed `hooks.onchain` mechanism.
 > Registered proof contracts and matching manifests establish source shape only, and neither they nor a local shard run is live devnet evidence.
 > If a live write fails today it typically fails on PLATFORM configuration - the environment's devnet signing/RPC secrets (errors naming `ATTESTATION_KEYPAIR` / `SOLANA_DEVNET_RPC_URL`) - not on anything Meteora-specific; that failure class is a platform provisioning gap, and `bounded plugins describe` remains the compile-time source of truth.
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [Direct DAMM v2 and transfer-fee tokens](#direct-damm-v2-and-transfer-fee-tokens) | - | L36-L45 |
+| [The two phases](#the-two-phases) | - | L47-L73 |
+| [`createMeteoraConfig` / the launch config](#createmeteoraconfig--the-launch-config) | Anti-snipe fee decay (opt-in) | L75-L165 |
+| [`createMeteoraVirtualPool` - mint + open the pool](#createmeteoravirtualpool---mint--open-the-pool) | Deriving the mint: always the 3-arg `getTokenMintAddress`, The `uri` must be a Metaplex metadata JSON, not an image | L167-L257 |
+| [Trading on the curve + claiming fees](#trading-on-the-curve--claiming-fees) | Pass the swap's required minimum-output floor, What the fee surface cannot tell you yet (read before building fee accounting) | L259-L295 |
+| [Graduation to DAMM v2 + post-migration](#graduation-to-damm-v2--post-migration) | - | L297-L307 |
+| [One escrow per launch, not one escrow per app](#one-escrow-per-launch-not-one-escrow-per-app) | - | L309-L330 |
+| [The fee-split reality (honest)](#the-fee-split-reality-honest) | - | L332-L362 |
+| [What is ENFORCED vs what is trusted (state it honestly)](#what-is-enforced-vs-what-is-trusted-state-it-honestly) | - | L364-L378 |
+| [Notes & gotchas](#notes--gotchas) | - | L380-L394 |
+<!-- toc:end -->
+
 ## Direct DAMM v2 and transfer-fee tokens
 
 For an existing Token-2022 mint, `createPool` can create DAMM v2 liquidity directly.

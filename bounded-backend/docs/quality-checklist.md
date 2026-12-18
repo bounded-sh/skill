@@ -6,6 +6,19 @@ rule that an unauthenticated caller satisfies). This checklist is distilled from
 the eval rubrics that grade generated policies; it catches the difference between
 "compiles" and "correct."
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [The self-check](#the-self-check) | Auth - every collection, every action, No trivial, dead, or unsatisfiable rules, Boundaries covered by invariants, Types match intent, Tiers justified, Onchain only where needed, Extras are warranted, Tests pass clean | L22-L142 |
+| [The two failures that hide in green policies](#the-two-failures-that-hide-in-green-policies) | - | L144-L151 |
+| [Is the product real? (don't ship a stub)](#is-the-product-real-dont-ship-a-stub) | - | L153-L175 |
+| [Related](#related) | - | L177-L180 |
+<!-- toc:end -->
+
 ## The self-check
 
 ### Auth — every collection, every action

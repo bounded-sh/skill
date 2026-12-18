@@ -9,6 +9,21 @@ token**. This is the diagnostic playbook that runs the real checks instead of
 surrendering. For the roles/capabilities model behind it, see
 [access-control.md](../../bounded-backend/docs/access-control.md).
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [First move: run the canonical check (never hand-roll a token curl)](#first-move-run-the-canonical-check-never-hand-roll-a-token-curl) | - | L41-L63 |
+| [The five things an access error is (almost always) really telling you](#the-five-things-an-access-error-is-almost-always-really-telling-you) | 1. Wrong identity selected - the #1 cause, 1b. Owner-only operations (`share`, roster, transfer): find WHICH login is the owner, 2. `requires a keypair` on a management command = a CLI-version bug, 3. Collaborators are cross-account - a different owner does NOT mean no access, 4. Stale token / expired web session, 5. "Blocked by this app's boundaries" - the 403 that is NOT an identity problem | L65-L224 |
+| [If you genuinely lack access - obtain it (don't wait, ask correctly)](#if-you-genuinely-lack-access--obtain-it-dont-wait-ask-correctly) | - | L226-L244 |
+| [Letting people INTO a private app without naming them: invite codes](#letting-people-into-a-private-app-without-naming-them-invite-codes) | - | L246-L283 |
+| [The whole playbook in one flow](#the-whole-playbook-in-one-flow) | - | L285-L295 |
+| [Related](#related) | - | L297-L304 |
+<!-- toc:end -->
+
 Two refusals are **never** identity problems, so nothing below applies to them: a
 `boundary_violation` (an app boundary that refuses every author; see the
 boundary-lock section) and a **`402 deploy_credit_insufficient`** (billing: the

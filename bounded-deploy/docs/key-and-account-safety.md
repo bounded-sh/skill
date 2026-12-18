@@ -13,6 +13,28 @@ an existing key-owned app. Normal projects use the web account selected by
 > of a local key. Public `bounded.json` and `.bounded/app.json` are safe to commit;
 > credentials and web-session files are not.
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [1. Wallet credentials own apps in wallet/keypair mode](#1-wallet-credentials-own-apps-in-walletkeypair-mode) | - | L38-L68 |
+| [2. `BOUNDED_PRIVATE_KEY` - wallet CI override](#2-bounded_private_key--wallet-ci-override) | - | L70-L88 |
+| [3. Account source resolution](#3-account-source-resolution) | - | L90-L148 |
+| [3b. Deploy denied? You may be using the wrong identity - try the other one first](#3b-deploy-denied-you-may-be-using-the-wrong-identity--try-the-other-one-first) | - | L150-L209 |
+| [4. Public project markers - `bounded.json` and `.bounded/app.json`](#4-public-project-markers--boundedjson-and-boundedappjson) | - | L211-L272 |
+| [5. The managed `.gitignore` block](#5-the-managed-gitignore-block) | - | L274-L297 |
+| [6. `bounded link` - wallet-mode anti-loss](#6-bounded-link--wallet-mode-anti-loss) | - | L299-L340 |
+| [7. `bounded share` - add a collaborator before you need one](#7-bounded-share---add-a-collaborator-before-you-need-one) | - | L342-L366 |
+| [8. Recovery decision table](#8-recovery-decision-table) | - | L368-L379 |
+| [9. Agent guidance for an advanced local-key project](#9-agent-guidance-for-an-advanced-local-key-project) | - | L381-L413 |
+| [First-time local-key setup (only when explicitly selected)](#first-time-local-key-setup-only-when-explicitly-selected) | - | L415-L426 |
+| [Returning / new machine (don't spawn an accidental wallet identity)](#returning--new-machine-dont-spawn-an-accidental-wallet-identity) | - | L428-L455 |
+| [Related](#related) | - | L457-L463 |
+<!-- toc:end -->
+
 ## 1. Wallet credentials own apps in wallet/keypair mode
 
 When you first run a command that needs auth (e.g. `bounded whoami` or

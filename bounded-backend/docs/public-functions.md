@@ -13,6 +13,24 @@ needs, and it is the only supported way to serve them: the whole-backend runtime
 (`bounded runtime deploy`) is invoked through `/agents/<name>/<session>` only, not
 by arbitrary HTTP paths.
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [Declare one](#declare-one) | - | L34-L73 |
+| [Where it answers](#where-it-answers) | On the app's own address | L75-L110 |
+| [Write one](#write-one) | - | L112-L150 |
+| [What the caller gets, and what the platform records](#what-the-caller-gets-and-what-the-platform-records) | Replays, Refusals - nothing ran, nothing was charged | L152-L202 |
+| [Who is calling](#who-is-calling) | - | L204-L241 |
+| [Background work from a public route](#background-work-from-a-public-route) | - | L243-L273 |
+| [Limits and fences](#limits-and-fences) | - | L275-L291 |
+| [The two narrower public modes](#the-two-narrower-public-modes) | - | L293-L308 |
+| [Related](#related) | - | L310-L315 |
+<!-- toc:end -->
+
 ## Declare one
 
 ```json

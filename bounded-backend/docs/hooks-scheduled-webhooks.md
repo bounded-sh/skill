@@ -11,6 +11,23 @@ an invariant, and none of them gate (only `rules` and `invariants` reject
 writes). For the games/anti-cheat deep dive see
 [hooks-and-anti-cheat.md](hooks-and-anti-cheat.md).
 
+<!-- toc:start -->
+## Contents
+
+Read only the line range you need.
+
+| Section | Subsections | Lines |
+|---|---|---|
+| [hooks.offchain - side effects on write](#hooksoffchain--side-effects-on-write) | - | L31-L101 |
+| [enforceRules - privileged vs. caller-bound hooks](#enforcerules--privileged-vs-caller-bound-hooks) | - | L103-L138 |
+| [hooks.tick - the realtime game loop](#hookstick--the-realtime-game-loop) | - | L140-L155 |
+| [hooks.scheduled + schedule - recurring jobs](#hooksscheduled--schedule--recurring-jobs) | - | L157-L207 |
+| [dueRows - one-shot timers](#duerows--one-shot-timers) | - | L209-L265 |
+| [webhooks - outbound notifications](#webhooks--outbound-notifications) | The delivery (verified 2026-06-16), Verifying a webhook on your server | L267-L379 |
+| [The model in one line](#the-model-in-one-line) | - | L381-L387 |
+| [Related](#related) | - | L389-L395 |
+<!-- toc:end -->
+
 ## hooks.offchain — side effects on write
 
 Attach an effect to `create`/`update`/`delete`. Offchain hooks call **offchain**
