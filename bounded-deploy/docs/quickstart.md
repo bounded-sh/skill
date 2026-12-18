@@ -94,7 +94,8 @@ That is the app's creator, a collaborator holding `ui:deploy`, or a person who i
 It publishes a backend change too: the policy, then the functions the change reaches, when the caller may deploy them (`bounded propose` in the [CLI reference](cli-reference.md)).
 A co-creator publishes almost all of it this way; a change to who may change the app, its OpenApps settings, a constant the platform reads by name or a `boundaries` lock nobody could undo publishes nothing and is posted for the app agent to apply as is, which uses an agent run and the normal release decision.
 `--review` posts the change for the app agent to review and adapt instead of publishing it.
-From anyone else, `bounded propose --submit` posts a code change for the app agent.
+`--pending` posts it as a pending change with a preview, which goes live only when the owner or a co-creator approves it on the app's page.
+From anyone else, `bounded propose --submit` posts a code change for the app agent; on an Owned app its owner or a co-creator can also press Merge on the post, which builds the patch as written and files it as a pending change.
 Repository instructions saying "nobody deploys an OpenApp directly" must distinguish this external creator workflow from the app agent's runtime workflow.
 
 ## Develop locally

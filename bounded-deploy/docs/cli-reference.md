@@ -959,6 +959,7 @@ When a later step fails, it returns `publish_incomplete` (in JSON: `code`, `fail
 A policy that drops its `functions` block while the app has functions is refused before anything runs, because the platform would keep them; leave `"functions": {}` to remove them all.
 JSON output is the site deploy's receipt, with `policy` and `functions` fields holding those steps' receipts when they ran.
 `--review` posts the change for the agent to review instead of publishing it, and a `--preview` change is always posted.
+`--pending` posts it as a pending change instead of publishing it, with no agent run: the clone's source (at most 512 files and 7 MB, 1 MB a file) is captured, built with a preview, and filed on the app's page under Decisions, where it goes live only when the owner or a co-creator approves it and expires unpublished otherwise. It needs an Owned app that runs on mainnet and has had its first release, and one pending change is open at a time.
 The platform still refuses a publish on an app in its APO or publicly owned.
 
 Otherwise `--submit` signs in, uploads the diff as the caller's own public Discussion text file named `code-change.diff`, and calls the venue function `submitCodeChange`, which posts it in the app's Discussion under Ideas as the caller.
