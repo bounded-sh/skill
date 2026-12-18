@@ -47,6 +47,18 @@ test('high-value pre-reorganization guidance remains at full fidelity', () => {
   assert.ok(onchainSkill.includes('`onchain: false` for anything calling an offchain-only plugin'))
   assert.ok(!onchainSkill.includes('until standalone chain-query execution is fixed'))
   assert.ok(onchainSkill.includes('discovery, deployed-runtime support, and live-network verification as three independent states'))
+  assert.ok(onchainSkill.includes('`_hook_completed == _transaction_hash`'))
+  assert.ok(onchainSkill.includes('before the first deposit'))
+  assert.ok(onchainSkill.includes('`delete: "false"` locks rent forever'))
+
+  const cheatSheet = read('bounded-backend/docs/policy-cheat-sheet.md')
+  assert.ok(cheatSheet.includes('## Policy Design Checklist'))
+  assert.ok(cheatSheet.includes('`Bytes`'))
+  assert.ok(cheatSheet.includes('`isPassthrough: true`'))
+
+  const genGuide = read('bounded-backend/docs/policy-generation-guide.md')
+  assert.ok(!genGuide.includes('no built-in role system'))
+  assert.ok(genGuide.includes('@const.X'))
 
   const custody = read('bounded-onchain/docs/custody-and-pdas.md')
   assert.ok(custody.includes('validator statically rejects `@AccountPlugin.getAccountAddress(id)` in signer-position arguments'))
@@ -57,6 +69,7 @@ test('high-value pre-reorganization guidance remains at full fidelity', () => {
 // Keywords must appear in the SAME router row (a single table line) as the link.
 const FIXTURES = [
   // custody / PDA class (the CCA failure class)
+  { router: 'bounded-onchain/SKILL.md', keywords: ['isPassthrough', 'delete', 'keepRecordOnDelete'], target: 'docs/onchain.md#passthrough-collections-ispassthrough-true-vs-stored-docs-and-rent' },
   { router: 'bounded-onchain/SKILL.md', keywords: ['custody', 'named PDA'], target: 'docs/custody-and-pdas.md' },
   { router: 'bounded-onchain/SKILL.md', keywords: ['signature', 'manifest argument'], target: 'docs/plugins.md' },
   { router: 'bounded-onchain/SKILL.md', keywords: ['escrow', 'vault', 'treasury'], target: 'docs/examples.md' },
@@ -80,7 +93,8 @@ test('every task fixture resolves through one router row to one existing page', 
       && line.includes(`(${target})`))
     assert.equal(hit.length, 1,
       `${router}: expected exactly one row matching ${JSON.stringify(keywords)} -> ${target}, found ${hit.length}`)
-    assert.ok(existsSync(path.join(root, path.dirname(router), target)), `${target} missing`)
+    const filePart = target.split('#')[0]
+    assert.ok(existsSync(path.join(root, path.dirname(router), filePart)), `${filePart} missing`)
   }
 })
 
@@ -109,7 +123,7 @@ const ROUTER_BYTE_BUDGETS = [
   ['bounded-backend/SKILL.md', 9500],
   ['bounded-frontend/SKILL.md', 5800],
   ['bounded-deploy/SKILL.md', 7500],
-  ['bounded-onchain/SKILL.md', 11500],
+  ['bounded-onchain/SKILL.md', 12000], // <=12,000 B (-37% vs original 18,948 B), preserving passthrough/rent, Poofnet receipt, and pre-deposit custody rules
   ['openapps/SKILL.md', 8500],
 ]
 

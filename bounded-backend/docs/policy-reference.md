@@ -19,14 +19,14 @@ Read only the line range you need.
 | Section | Subsections | Lines |
 |---|---|---|
 | [Collections & path templates](#collections--path-templates) | - | L32-L54 |
-| [Fields](#fields) | `!` is enforced by the runtime | L56-L124 |
-| [Ownership fields](#ownership-fields) | - | L126-L154 |
-| [Rules & the expression language](#rules--the-expression-language) | Variables, Operators & literals, Plugin functions in rules, Semantic constraints the validator enforces | L156-L268 |
-| [Tiers](#tiers) | - | L270-L279 |
-| [Hooks](#hooks) | - | L281-L320 |
-| [Every accepted config key](#every-accepted-config-key) | Top-level blocks (alongside the collection keys), oApp mode and closed egress | L322-L437 |
-| [Error disclosure](#error-disclosure) | - | L439-L477 |
-| [Related](#related) | - | L479-L483 |
+| [Fields](#fields) | `!` is enforced by the runtime | L56-L125 |
+| [Ownership fields](#ownership-fields) | - | L127-L155 |
+| [Rules & the expression language](#rules--the-expression-language) | Variables, Operators & literals, Plugin functions in rules, Semantic constraints the validator enforces | L157-L269 |
+| [Tiers](#tiers) | - | L271-L280 |
+| [Hooks](#hooks) | - | L282-L321 |
+| [Every accepted config key](#every-accepted-config-key) | Top-level blocks (alongside the collection keys), oApp mode and closed egress | L323-L441 |
+| [Error disclosure](#error-disclosure) | - | L443-L481 |
+| [Related](#related) | - | L483-L487 |
 <!-- toc:end -->
 
 ## Collections & path templates
@@ -64,7 +64,7 @@ transaction metadata stamped on confirmation (`_transaction_hash`,
 write them.
 
 The accepted scalar type names are **exactly** `String`, `Int`, `UInt`, `Bool`,
-`Float`, `Address` (plus the `?` / `!` suffixes below). Anything else is rejected
+`Float`, `Address`, `Bytes` (plus the `?` / `!` suffixes below). Anything else is rejected
 at deploy.
 
 | Type | Meaning |
@@ -72,9 +72,10 @@ at deploy.
 | `String` | UTF-8 string. Required for `tenantTag`/`tenantEdge` fields. |
 | `Int` | Signed safe integer. |
 | `UInt` | Unsigned safe integer. **Required for `rollingSum` fields.** |
-| `Bool` | true / false. **`Boolean` is NOT a valid type name — use `Bool`.** |
-| `Float` | Decimal. **Not allowed on onchain collections** — use Int/UInt. |
+| `Bool` | true / false. **`Boolean` is NOT a valid type name - use `Bool`.** |
+| `Float` | Decimal. **Not allowed on onchain collections** - use Int/UInt. |
 | `Address` | Wallet / account address. |
+| `Bytes` | Raw binary bytes (proofs, digests, opaque payloads); runtime v13 onchain ([policy primitives](../../bounded-onchain/docs/policy-primitives.md#instruction-introspection-bytes-fields-and-relayer-funder)). |
 
 > **`Bool`, not `Boolean`.** `deploy` rejects `"Boolean"` with
 > `unrecognized data type "Boolean"`. There is no `Number`, `Timestamp`, or
@@ -345,7 +346,8 @@ rejected):
 | `relationships` | `{ name: { type, collection, ... } }` | [queries.md](queries.md) |
 | `type` | `"llm" \| "api" \| "storage"` | [files-and-search.md](files-and-search.md) |
 | `service` / `model` / `prompt` | strings (for `type:"api"`/`"llm"`) | [files-and-search.md](files-and-search.md) |
-| `isPassthrough` / `isRevealPath` | booleans (onchain). **`isPassthrough` stores no document account on chain**: rules and hooks still run and the row is mirrored offchain, but later onchain code cannot `get()` it ([onchain.md](../../bounded-onchain/docs/onchain.md#poofnet-onchain-simulation-on-realtime_offchain)). **`isRevealPath` pins the collection's whole shape** — onchain, EMPTY fields, and a create rule that is exactly `@OraclePlugin.getRandomNumber($id, 0, 1) == 0`; `create: "false"` and a declared `randomness` field are both rejected at deploy | [../../bounded-onchain/docs/randomness.md](../../bounded-onchain/docs/randomness.md) |
+| `isPassthrough` | boolean (onchain). Pays **0 document rent** (no Document PDA stored on chain), still runs all onchain `rules` and `hooks`, and is mirrored offchain. **Every write is a `create`** (no onchain update/delete) and later onchain rules/hooks **cannot `get()`** it (only same-tx `getAfter()` sees it). Use for action/event rows; for stored docs whose rent returns to `funder` on `delete` while keeping history, see `keepRecordOnDelete` | [onchain.md](../../bounded-onchain/docs/onchain.md#passthrough-collections-ispassthrough-true-vs-stored-docs-and-rent) |
+| `isRevealPath` | boolean (onchain). **Pins the collection's whole shape** - onchain, EMPTY fields, and a create rule that is exactly `@OraclePlugin.getRandomNumber($id, 0, 1) == 0`; `create: "false"` and a declared `randomness` field are both rejected at deploy | [../../bounded-onchain/docs/randomness.md](../../bounded-onchain/docs/randomness.md) |
 | `keepRecordOnDelete` | boolean. A deleted document stays readable: a single-document read returns its newest deleted version stamped `_deletedAt`, while rules, lists and subscriptions see it as absent. Not allowed with `tier: "ephemeral"`; removing it discards the kept versions on deploy | [data-plane.md](data-plane.md#keep-deleted-records-with-keeprecordondelete) |
 | `description` / `operationDetails` / `functionDescription` | docstrings | — |
 
@@ -357,11 +359,13 @@ never treated as path templates:
 | Block | Shape | Doc |
 |---|---|---|
 | `links` | array of link definitions | [queries.md](queries.md) |
-| `auth` | `{ anonymous: bool, wallets: bool \| { provisioning?: "lazy" \| "eager", authMode?: "bounded" \| "turnkey" } }` - app-wide auth options. `anonymous: true` opts the app into zero-friction guest sign-in (`signInAnonymously()`); **OFF by default**, so guest sign-in is otherwise refused with a `403 anonymous_auth_disabled`. `wallets` covers two distinct things and the default differs for each. **Embedded-wallet provisioning** for an already-authenticated email/social user: Turnkey is the sole implementation, eager provisioning is the default, so omit `wallets` for the normal path and set `wallets: false` only to opt out. **Wallet LOGIN** (SIWS/SIWE sign-in, and any keypair client - `BOUNDED_PRIVATE_KEY`, CI, an agent's QA session): **OFF by default**, so it is refused with a `403 wallet_login_disabled` until the app sets `wallets: true` (or an enabling object) EXPLICITLY. Minting a session from a bare signature is the security-sensitive lane, so an app must declare it. If anything signs into this app with a wallet or a keypair, set it. See [embedded-wallets.md](../../bounded-onchain/docs/embedded-wallets.md). | [auth.md](../../bounded-frontend/docs/auth.md), [anonymous-accounts.md](../../bounded-frontend/docs/anonymous-accounts.md) |
-| `functions` | `{ name: { auth, entry, timeout, secrets, public, queueCallable, publicQueueCallable, environments, ... } }` — `environments` is **CLI-only**: an allowlist naming the only environments this function deploys to; a `public: true` function's principal is injected as `@const.BOUNDED_PUBLIC_PRINCIPAL_<NAME>` | [functions.md](functions.md), [environments.md](../../bounded-deploy/docs/environments.md) |
+| `auth` | `{ anonymous?: bool, onchainWithoutLogin?: bool, wallets?: bool \| { provisioning?: "lazy" \| "eager", authMode?: "bounded" \| "turnkey" } }` - app-wide auth options. `anonymous: true` opts the app into zero-friction guest sign-in (`signInAnonymously()`); **OFF by default**, so guest sign-in is otherwise refused with `403 anonymous_auth_disabled`. `onchainWithoutLogin: false` opts out of sign-in-free wallet-direct onchain writes ([wallet-direct writes](../../bounded-frontend/docs/auth.md#sign-in-free-wallet-direct-onchain-writes)). `wallets` covers two distinct things and the default differs for each. **Embedded-wallet provisioning** for an already-authenticated email/social user: Turnkey is the sole implementation, eager provisioning is the default, so omit `wallets` for the normal path and set `wallets: false` only to opt out. **Wallet LOGIN** (SIWS/SIWE sign-in, and any keypair client - `BOUNDED_PRIVATE_KEY`, CI, an agent's QA session): **OFF by default**, so it is refused with `403 wallet_login_disabled` until the app sets `wallets: true` (or an enabling object) EXPLICITLY. Minting a session from a bare signature is the security-sensitive lane, so an app must declare it. If anything signs into this app with a wallet or a keypair, set it. See [embedded-wallets.md](../../bounded-onchain/docs/embedded-wallets.md). | [auth.md](../../bounded-frontend/docs/auth.md), [anonymous-accounts.md](../../bounded-frontend/docs/anonymous-accounts.md) |
+| `functions` | `{ name: { auth, entry, timeout, secrets, actAs, public, queueCallable, publicQueueCallable, environments, ... } }` - `actAs` declares a function signing/acting identity; `environments` is **CLI-only** (allowlist naming the only environments this function deploys to); a `public: true` function's principal is injected as `@const.BOUNDED_PUBLIC_PRINCIPAL_<NAME>` | [functions.md](functions.md), [environments.md](../../bounded-deploy/docs/environments.md) |
 | `oapp` | Optional literal `true` only. Enables the v1 oApp static restrictions from the first deploy; omit the key for a regular app. | [openapps](../../openapps/SKILL.md) |
-| `boundaries` | App boundary metadata, including locked egress allow-list entries. | [§ oApp mode and closed egress](#oapp-mode-and-closed-egress) |
-| `roles` | `{ name: { members, read?, write? } }` — strictly scoped cross-collection grants | [roles.md](roles.md) |
+| `boundaries` | `{ egress?, browser? }` - `boundaries.egress` declares locked server/function egress allow-lists; `boundaries.browser` declares browser CSP restricting what the app's own pages may reach. | [§ oApp mode and closed egress](#oapp-mode-and-closed-egress), [browser-boundary.md](browser-boundary.md) |
+| `governance` | `{ upgrade }` - onchain policy upgrade governance (immutable or controller-governed policy, manifest root; runtime v3). | [onchain.md](../../bounded-onchain/docs/onchain.md#policy-upgrade-governance-runtime-v3) |
+| `access` | Control-plane roles and permissions (collaborators, custom/external roles, reserved sets `__owners__`, `__admins__`, `__developers__`, `__viewers__`). | [access-control.md](access-control.md) |
+| `roles` | `{ name: { members, read?, write? } }` - strictly scoped cross-collection data-plane grants | [roles.md](roles.md) |
 | `constants` | `{ NAME: string\|number\|bool }` — values for `@const.NAME` | [constants-and-defs.md](constants-and-defs.md) |
 | `defs` | `{ name: "rule fragment" }` — reusable `@def.name` fragments | [constants-and-defs.md](constants-and-defs.md) |
 | `errorDisclosure` | `"full" \| "minimal"` — policy-global default for rejection-reason detail (per-collection wins) | [§ Error disclosure](#error-disclosure) |

@@ -16,10 +16,10 @@ Read only the line range you need.
 
 | Section | Subsections | Lines |
 |---|---|---|
-| [The method (eight steps)](#the-method-eight-steps) | Step 1 - Collections & path keys, Step 2 - Field types, Step 3 - Auth rules, Step 4 - Identify the boundaries, Step 5 - Express boundaries as invariants, Step 6 - Choose tiers, Step 7 - Add the extras the description needs, Step 8 - Test, fix, deploy | L25-L322 |
-| [Worked examples](#worked-examples) | - | L324-L328 |
-| [Common mistakes](#common-mistakes) | - | L330-L344 |
-| [Related](#related) | - | L346-L353 |
+| [The method (eight steps)](#the-method-eight-steps) | Step 1 - Collections & path keys, Step 2 - Field types, Step 3 - Auth rules, Step 4 - Identify the boundaries, Step 5 - Express boundaries as invariants, Step 6 - Choose tiers, Step 7 - Add the extras the description needs, Step 8 - Test, fix, deploy | L25-L326 |
+| [Worked examples](#worked-examples) | - | L328-L332 |
+| [Common mistakes](#common-mistakes) | - | L334-L348 |
+| [Related](#related) | - | L350-L357 |
 <!-- toc:end -->
 
 ## The method (eight steps)
@@ -31,8 +31,8 @@ Work in this order. Each step narrows the next.
 3. **Auth rules** — who may read/create/update/delete each collection.
 4. **Identify the boundaries** — the properties that must hold *forever, across
    every write*, or money/tenancy/quotas break. This is the step everyone skips.
-5. **Express boundaries as invariants** — `conserve` / `rollingSum` /
-   `tenantTag` / `tenantEdge`.
+5. **Express boundaries as invariants** - `conserve` / `rollingSum` / `windowSum` /
+   `flowBound` / `tenantTag` / `tenantEdge` / `bound`.
 6. **Choose tiers** — `durable` for anything an invariant protects; `ephemeral` /
    `checkpointed` only when justified.
 7. **Add the extras the description needs** — hooks, scheduled jobs, webhooks,
@@ -67,7 +67,7 @@ field: members are `orgs/$orgId/members/$memberId`, never a `members` array.
 ### Step 2 — Field types
 
 `fields` maps names to types. Base types: `String`, `Int`, `UInt`, `Bool`,
-`Address`, `Float`. Suffixes compose: `?` optional, `!` readonly-after-create,
+`Address`, `Float`, `Bytes` (raw binary/proofs; runtime v13 onchain). Suffixes compose: `?` optional, `!` readonly-after-create,
 `!?` both.
 
 | Decision | Rule |
@@ -76,8 +76,9 @@ field: members are `orgs/$orgId/members/$memberId`, never a `members` array.
 | Will an invariant conserve this total? | Use `Int` or `UInt`. |
 | Is it a tenant tag the policy will bind? | Use `String` (tenantTag/tenantEdge require String). |
 | A timestamp? | `UInt` Unix seconds. There is no Timestamp type. |
-| Set once and never changed (owner, author)? | Mark `!`; the runtime rejects any later write that changes it. |
-| Genuinely optional? | Mark `?` — but then **null-guard it in rules** (see step 8). |
+| Raw binary bytes or cryptographic proofs? | `Bytes` (runtime v13 onchain; [policy primitives](../../bounded-onchain/docs/policy-primitives.md#instruction-introspection-bytes-fields-and-relayer-funder)). |
+| Set once and never changed (owner, author)? | Mark `!`; the runtime rejects any later write that changes it (onchain updates must omit `!` fields or Anchor rejects `FieldReadOnly`). |
+| Genuinely optional? | Mark `?` - but then **null-guard it in rules** (see step 8). |
 | An onchain collection? | No `Float` (use Int/UInt). |
 
 Prefer `!` aggressively: the runtime enforces it on every update (a create sets
@@ -152,9 +153,7 @@ The expression language (full reference in
   **`//` is integer division; plain `/` is reserved for paths and is rejected.**
 - **No ternary.** Branch with `(cond && A) || (!cond && B)`.
 
-There is **no built-in role system and no `@constants`**. Express "admin" by
-comparing against a member's role read with `get()`, or against a known address
-literal. (`@constants.ADMIN` is *not* a valid variable — the validator rejects it.)
+Top-level `constants` are read as **`@const.X`** (never plural `@constants.X`, which the validator rejects), reusable rule predicates live in top-level `defs` (`@def.x`; [constants-and-defs.md](constants-and-defs.md)), and built-in role membership is declared with top-level `roles` (scoped data-plane grants; [roles.md](roles.md)) and `access` (control-plane roles; [access-control.md](access-control.md)). You can also gate per-collection rules on a `get()`-read member/admin document when roles are data-driven.
 
 The single most important rule pattern — **always lead a write rule with an auth
 guard**:
@@ -241,10 +240,13 @@ Each boundary maps to one invariant type. Full detail and every key in
 |---|---|
 | "The total of X never changes" | `conserve` on a UInt/Int field |
 | "At most N of X per window (per actor)" | `rollingSum` (+ `scopeVariable` for per-actor) |
+| "Ranked/windowed sum over time (feeds, leaderboards)" | `windowSum` |
+| "Cumulative outflow never exceeds cumulative inflow" | `flowBound` |
+| "This numeric field stays within min/max bounds" | `bound` |
 | "This document always belongs to its $tenant" | `tenantTag` |
 | "This reference stays inside the same tenant" | `tenantEdge` |
 
-Give every invariant a `name` — it is the `409` error code at runtime.
+Onchain invariants require explicit `"onchain": "onchainSupported"` ([invariants.md](invariants.md#onchain-coverage)). Give every invariant a `name` - it is the `409` error code at runtime.
 
 ```json
 "invariants": [
@@ -279,7 +281,9 @@ prefer declarative, enforced policy surfaces over imperative code:
 
 Decide with [functions-when-to-use.md](functions-when-to-use.md). Then add:
 
-- **Side effects on write** → `hooks.offchain.{create,update,delete}` (call
+- **Onchain vs offchain & rent (`onchain`, `isPassthrough`, `keepRecordOnDelete`)** -> keep UI/drafts/notes/offchain-plugin queries `onchain: false` and put value/custody/proof-gated writes `onchain: true` ([onchain.md](../../bounded-onchain/docs/onchain.md)). On `onchain: true` collections, set `"isPassthrough": true` on action/event rows nothing on chain reads again (0 rent, mirrored offchain, create-only, no later `get()`); for stored onchain docs, remember rent returns to `funder` ONLY on `delete` (`delete: "false"` locks rent forever; set `"keepRecordOnDelete": true` to reclaim rent while keeping deleted rows readable offchain with `_deletedAt`; [passthrough & rent](../../bounded-onchain/docs/onchain.md#passthrough-collections-ispassthrough-true-vs-stored-docs-and-rent)).
+- **Atomic companion writes (`requiresInBatch`)** -> when a write must land with companion documents in one `setMany` (e.g. a listing sale + wallet debit/credit), declare `requiresInBatch` so hostile partial-subset writes fail with `403 incomplete_batch` ([data-plane.md](data-plane.md#require-companion-writes-with-requiresinbatch)).
+- **Side effects on write** -> `hooks.offchain.{create,update,delete}` (call
   `@DocumentPlugin.putDocument` / `updateField`). See
   [hooks-scheduled-webhooks.md](hooks-scheduled-webhooks.md).
 - **Onchain side effects on write** → `hooks.onchain.{create,update,delete}` on an `onchain: true` collection.
@@ -331,7 +335,7 @@ stays focused on method. Read them once you have the eight steps.
 
 | Mistake | What happens | Fix |
 |---|---|---|
-| `@constants.ADMIN` in a rule | rejected: not a valid variable | compare a `get()`-read role, or an address literal |
+| `@constants.ADMIN` in a rule | rejected: not a valid variable | declare top-level `constants` and reference `@const.ADMIN` |
 | `@TokenPlugin.transfer` in `hooks.offchain` | rejected: onchain plugin in offchain context | use `@DocumentPlugin.putDocument` / `updateField` |
 | `a / b` for division | rejected: `/` is for paths | use `//` (integer division) |
 | `@data` in a `create` rule | rejected: nothing exists yet | use `@newData` |

@@ -19,7 +19,7 @@ One screen of the things every policy uses. Full semantics: [policy reference](p
 }
 ```
 
-Paths alternate collection/`$variable` (always an even number of segments). An omitted rule denies. Two templates may not collide modulo variable names.
+Paths alternate collection/`$variable` (always an even number of segments). An omitted rule denies. Two templates may not collide modulo variable names. Top-level reserved blocks (alongside collection templates): `constants`, `defs`, `roles`, `access`, `functions`, `boundaries` (`egress`, `browser`), `governance` (`upgrade`), `auth`, `links`, `errorDisclosure`, `oapp`, `environments` (CLI-only) - full shapes in [policy reference](policy-reference.md#top-level-blocks-alongside-the-collection-keys).
 
 **No `auth` block by default.** Turnkey embedded wallets are provisioned eagerly, so an email/social login already carries `@user.address` - adding `auth.wallets` "to enable wallets" is redundant. Add it only when an EXTERNAL-keypair session signs in: bring-your-own wallet login, a `@bounded-sh/server` keypair client, or the CLI keypair data lane (a Bounded Local app is reachable only that way). `auth.anonymous: true` is the separate opt-in for browser guests; `auth.wallets: false` opts out of embedded wallets.
 
@@ -31,7 +31,7 @@ Details: [embedded wallets](../../bounded-onchain/docs/embedded-wallets.md).
 
 ## Field types
 
-Exactly `String`, `Int`, `UInt`, `Bool` (never `Boolean`), `Float` (offchain only), `Address`; suffixes `?` optional, `!` readonly-after-create, `!?` both. No arrays or objects - use sub-collections. No `Timestamp` - use `UInt` seconds. The runtime rejects any later write that changes a `!` field, so no update-rule clause is needed. Reserved field names, refused at deploy: `id`, `pathId`, `absolutePath`, `relativePath` and every leading-`_` name (`_id`, `_createdAt`, ...). The document's own id is its path key (`$articleId`), never a field; name your own identifiers something else (`articleId`, `slug`, `number`). `fields` may be omitted, but then each field's type is inferred from the rules, so declare a field's type whenever rules compare it as more than one type - a fieldless collection whose rules compare one field to both a string and a number is refused at deploy and named.
+Exactly `String`, `Int`, `UInt`, `Bool` (never `Boolean`), `Float` (offchain only), `Address`, `Bytes` (raw binary/proofs; runtime v13 onchain); suffixes `?` optional, `!` readonly-after-create, `!?` both. No arrays or objects - use sub-collections. No `Timestamp` - use `UInt` seconds. The runtime rejects any later write that changes a `!` field, so no update-rule clause is needed. Reserved field names, refused at deploy: `id`, `pathId`, `absolutePath`, `relativePath` and every leading-`_` name (`_id`, `_createdAt`, ...). The document's own id is its path key (`$articleId`), never a field; name your own identifiers something else (`articleId`, `slug`, `number`). `fields` may be omitted, but then each field's type is inferred from the rules, so declare a field's type whenever rules compare it as more than one type - a fieldless collection whose rules compare one field to both a string and a number is refused at deploy and named.
 
 ## Rule variables
 
@@ -69,6 +69,20 @@ Exactly `String`, `Int`, `UInt`, `Bool` (never `Boolean`), `Float` (offchain onl
 ## Onchain collection extras
 
 `"onchain": true` requires `"read": "true"`; rules use `@user.address` only; no `Float`; cannot `get()` offchain collections; updates are patches - omit `!` fields from update payloads or the program rejects with `FieldReadOnly`. Real-network budgets and failure lookup: [onchain troubleshooting](../../bounded-onchain/docs/onchain-troubleshooting.md).
+
+## Policy Design Checklist
+
+Before writing `policy.json`, check every lever below so you don't default away from built-in capabilities:
+
+- **Hybrid onchain vs offchain:** keep UI state, drafts, notes, and offchain-plugin queries `onchain: false`; mark value, custody, and proof-gated collections `onchain: true` ([onchain](../../bounded-onchain/docs/onchain.md)). Never mix onchain and offchain paths in one `setMany`.
+- **`isPassthrough: true` vs stored + `delete` rent:** use `isPassthrough: true` on action/event rows nothing on chain reads again (0 rent, mirrored offchain, create-only, no later `get()`); stored rows refund rent to `funder` ONLY on `delete` (`delete: "false"` locks rent forever; `keepRecordOnDelete: true` reclaims onchain rent while keeping rows readable offchain with `_deletedAt`; [passthrough & rent](../../bounded-onchain/docs/onchain.md#passthrough-collections-ispassthrough-true-vs-stored-docs-and-rent)).
+- **Field modifiers & updates:** mark set-once fields `!` (onchain updates MUST omit `!` fields or Anchor rejects `FieldReadOnly`, even if unchanged), optional fields `?` (null-guard in rules), and raw binary/proofs `Bytes` ([fields](policy-reference.md#fields)).
+- **`tier`:** `"durable"` (committed; required for `rollingSum` and materialized/sharded `conserve`), `"checkpointed"` (batched), `"ephemeral"` (in-memory for presence/typing/high-churn; [tiers](policy-reference.md#tiers)).
+- **Atomic batches:** declare `requiresInBatch` to block hostile subset writes ([data plane](data-plane.md#require-companion-writes-with-requiresinbatch)); use `getAfter()` to read staged same-batch state (falls back to committed; literal path segments allow only `[A-Za-z0-9_]`).
+- **Reuse & roles:** factor shared values/predicates into `constants` (`@const.X`) and `defs` (`@def.x`; [constants & defs](constants-and-defs.md)); use top-level `roles` for scoped data grants ([roles](roles.md)) and `access` for control-plane roles ([access control](access-control.md)).
+- **Invariants:** pick `conserve`, `rollingSum`, `windowSum`, `flowBound`, `tenantTag`, `tenantEdge`, or `bound` - onchain invariants require explicit `"onchain": "onchainSupported"` ([invariants](invariants.md#onchain-coverage)).
+- **Queries, hooks & schedules:** pick `queries` (`onchain: true` vs `false`, `queryAggregate`, `count`; [queries](queries.md)), `hooks.onchain`/`offchain` (never gate rules on `_hook_completed`), and `schedule` / `dueRows` / `webhooks` ([hooks & schedules](hooks-scheduled-webhooks.md)).
+- **Auth, sponsorship & boundaries:** configure `auth` (`wallets`, `anonymous`, `onchainWithoutLogin`; [auth](../../bounded-frontend/docs/auth.md)); gas sponsorship is a platform API (`PUT /app/:id/gas-sponsorship`), NOT a `policy.json` key ([sponsorship](../../bounded-onchain/docs/onchain.md#gas-sponsorship-and-unauthenticated-function-mode)); lock hosts with `boundaries.egress` + `boundaries.browser` CSP ([browser boundary](browser-boundary.md)) and immutability with `governance.upgrade` ([governance](../../bounded-onchain/docs/onchain.md#policy-upgrade-governance-runtime-v3)).
 
 ## Most common rejections
 

@@ -20,18 +20,18 @@ Read only the line range you need.
 | [Default is off-chain / opt in deliberately](#default-is-off-chain--opt-in-deliberately) | `--protocol` | L37-L60 |
 | [Mainnet apps are owned by your wallet, immutably](#mainnet-apps-are-owned-by-your-wallet-immutably) | - | L62-L139 |
 | [Check capability status before building](#check-capability-status-before-building) | - | L141-L178 |
-| [What changes when a collection is onchain](#what-changes-when-a-collection-is-onchain) | Onchain updates are patches, Gas sponsorship and unauthenticated function mode | L180-L234 |
-| [Onchain rules: `@user.address` only](#onchain-rules-useraddress-only) | - | L236-L252 |
-| [Guests cannot write to an onchain collection](#guests-cannot-write-to-an-onchain-collection) | - | L254-L298 |
-| [Mirror synchronization and confirmed receipts](#mirror-synchronization-and-confirmed-receipts) | - | L300-L343 |
-| [Onchain and offchain collections coexist (and the `0xbc4` gotcha)](#onchain-and-offchain-collections-coexist-and-the-0xbc4-gotcha) | Diagnose custom errors by the live Anchor log name | L345-L381 |
-| [Poofnet: onchain simulation on `realtime_offchain`](#poofnet-onchain-simulation-on-realtime_offchain) | Mirror completeness, `--skip-preflight` | L383-L499 |
-| [Shared prices and counters under load](#shared-prices-and-counters-under-load) | - | L501-L551 |
-| [Transaction-size limit: one hook = one Solana transaction](#transaction-size-limit-one-hook--one-solana-transaction) | When deploy rejects a hook for size - how to fix it, in order | L553-L644 |
-| [Policy upgrade governance (runtime v3)](#policy-upgrade-governance-runtime-v3) | - | L646-L672 |
-| [Invariant coverage onchain](#invariant-coverage-onchain) | - | L674-L683 |
-| [Game settlement: the two directions](#game-settlement-the-two-directions) | 1. Server-signed - composable today, 2. Client-signed handoff - not currently supported | L685-L771 |
-| [Related](#related) | - | L773-L783 |
+| [What changes when a collection is onchain](#what-changes-when-a-collection-is-onchain) | Passthrough collections (`isPassthrough: true`) vs stored docs and rent, Onchain updates are patches, Gas sponsorship and unauthenticated function mode | L180-L235 |
+| [Onchain rules: `@user.address` only](#onchain-rules-useraddress-only) | - | L237-L253 |
+| [Guests cannot write to an onchain collection](#guests-cannot-write-to-an-onchain-collection) | - | L255-L299 |
+| [Mirror synchronization and confirmed receipts](#mirror-synchronization-and-confirmed-receipts) | - | L301-L344 |
+| [Onchain and offchain collections coexist (and the `0xbc4` gotcha)](#onchain-and-offchain-collections-coexist-and-the-0xbc4-gotcha) | Diagnose custom errors by the live Anchor log name | L346-L382 |
+| [Poofnet: onchain simulation on `realtime_offchain`](#poofnet-onchain-simulation-on-realtime_offchain) | Mirror completeness, `--skip-preflight` | L384-L498 |
+| [Shared prices and counters under load](#shared-prices-and-counters-under-load) | - | L500-L550 |
+| [Transaction-size limit: one hook = one Solana transaction](#transaction-size-limit-one-hook--one-solana-transaction) | When deploy rejects a hook for size - how to fix it, in order | L552-L643 |
+| [Policy upgrade governance (runtime v3)](#policy-upgrade-governance-runtime-v3) | - | L645-L671 |
+| [Invariant coverage onchain](#invariant-coverage-onchain) | - | L673-L682 |
+| [Game settlement: the two directions](#game-settlement-the-two-directions) | 1. Server-signed - composable today, 2. Client-signed handoff - not currently supported | L684-L770 |
+| [Related](#related) | - | L772-L782 |
 <!-- toc:end -->
 
 ## Default is off-chain / opt in deliberately
@@ -181,27 +181,28 @@ write it from a trusted server function instead of the client.
 
 - **A write/delete is a real Solana transaction the user's wallet signs.** It is
   signed **client-side** by the user's own wallet (Phantom) - Bounded never holds
-  the user's key. The document is a program account/PDA; the write returns its
-  transaction signature. This is the crypto-native path: the user authorizes
-  every mutation on-chain, themselves. (A delete is the same tx with a `null`
-  body. It **closes the document's account** and refunds its rent to whoever
-  funded it, and the offchain mirror row disappears once the close is confirmed -
-  not when you call `set(path, null)`.)
-- **Rent goes back to whoever funded the document, not to whoever deletes it.**
-  The refund goes to the document's recorded funder (the wallet that paid when
-  it was created), whichever wallet signs the delete; the platform adds the
-  funder's account to the transaction. When Bounded's gas sponsor funded the
-  create, the rent returns to the sponsor, never to the app's credits, and a
-  sponsored delete whose refund covers the network fee charges the app nothing.
-  An `isPassthrough` collection has no account, so there is nothing to reclaim.
-  To keep a closed record readable afterwards, mark the collection
-  `"keepRecordOnDelete": true` ([data plane](../../bounded-backend/docs/data-plane.md#keep-deleted-records-with-keeprecordondelete)).
-- **Field types map to on-chain types** - `UInt`→u64, `Int`→i64, `String`,
-  `Bool`, `Address`→a 32-byte pubkey.
+  the user's key. The document is a program account/PDA (unless `isPassthrough: true`);
+  the write returns its transaction signature. This is the crypto-native path:
+  the user authorizes every mutation on-chain, themselves. (A delete is the same
+  tx with a `null` body. It **closes the document's account** and refunds its
+  rent to whoever funded it, and the offchain mirror row disappears once the
+  close is confirmed - not when you call `set(path, null)`.)
+- **Field types map to on-chain types** - `UInt`->u64, `Int`->i64, `String`,
+  `Bool`, `Address`->a 32-byte pubkey, `Bytes`->raw binary bytes (runtime v13;
+  [policy-primitives.md](policy-primitives.md#instruction-introspection-bytes-fields-and-relayer-funder)).
 - **Reads, lists, `subscribe`, and `aggregate` work identically.** Bounded
   mirrors the on-chain state into the read path, so you query an onchain
   collection like any other.
 - **On-chain data is public** - anyone can read the chain. Use `"read": "true"`.
+
+### Passthrough collections (`isPassthrough: true`) vs stored docs and rent
+
+- **Stored by default:** every write to an `onchain: true` collection stores a rent-paid Document account on chain unless the collection sets `"isPassthrough": true`.
+- **Zero-rent passthrough:** `"isPassthrough": true` pays **0 document rent**, still runs all onchain `rules` and `hooks`, and is still mirrored offchain from the transaction (where offchain rules, hooks, queries, and subscriptions read it; each write replaces the mirrored row whole).
+- **Passthrough trade-offs:** later onchain rules and hooks **cannot `get()`** it (no PDA exists on chain; `get(/coll/$id)` is always `null` while same-tx `getAfter(/coll/$id)` sees the write), **every write is a `create`** (`@data` is `null` and the `create` rule runs - no onchain update or delete), and there is no onchain document rent to reclaim on delete.
+- **Decision rule:** use `"isPassthrough": true` for action/event rows nothing on chain reads again (buy, burn, payout, crank, privacy-proof gate); keep stored (`isPassthrough` omitted or `false`) when a later onchain rule or hook must `get()` it (launch, escrow, claim, position).
+- **Rent reclaim on stored docs:** rent returns to the document's recorded `funder` (the wallet that funded creation, regardless of who signs the delete; the platform adds the funder account) **only on `delete`**. A collection with `"delete": "false"` **locks that rent forever**. When Bounded's gas sponsor funded creation, the rent returns to the sponsor, never to the app's credits, and a sponsored delete whose refund covers the network fee charges the app nothing.
+- **Keep history while reclaiming rent:** `"keepRecordOnDelete": true` lets a stored onchain doc be deleted (reclaiming onchain rent to `funder`) while keeping the row readable offchain stamped with `_deletedAt` ([data plane](../../bounded-backend/docs/data-plane.md#keep-deleted-records-with-keeprecordondelete)).
 
 ### Onchain updates are patches
 
@@ -443,13 +444,11 @@ It does not prove external devnet program availability, replacement configuratio
   `hooks.offchain` runs both on poofnet - onchain first (as the chain program
   would, inside the tx), then offchain (post-commit) - matching real-network
   semantics.
-- **Passthrough data is invisible to onchain code after its transaction.**
-  An `isPassthrough: true` collection never gets a document account, on poofnet or on a real chain.
-  Onchain rules and hooks see its fields only inside the transaction that writes them: `getAfter(/coll/$id)` sees that write, and `get(/coll/$id)` is always `null`.
-  A later transaction's onchain rule or hook cannot read it at all.
-  Every passthrough write is a create (`@data` is `null` and the create rule runs, even for an id written before).
-  Offchain rules, hooks, queries, and subscriptions read the row Bounded mirrors from the transaction, which each write replaces whole.
-  Keep state that a later onchain rule must check in a non-passthrough onchain collection.
+- **Passthrough parity.** `isPassthrough: true` matches real-chain behavior on
+  Poofnet: no Document PDA exists (`get()` is always `null`, same-tx `getAfter()`
+  sees the write), every write runs as a `create`, and Bounded mirrors the row
+  offchain. See
+  [Passthrough collections (`isPassthrough: true`) vs stored docs and rent](#passthrough-collections-ispassthrough-true-vs-stored-docs-and-rent).
 - **Offchain-only plugin reads go on `onchain: false` collections.**
   Deploy validation rejects offchain-only functions (for example `@PhoenixPerpsPlugin.getPositionSize` and `@DeFiPlugin.getMeteoraSwapQuote`) inside `onchain: true` collections.
   On an `onchain: false` path the runtime evaluates the query and resolves each chain read in the program, so an offchain quote collection works on Solana apps.

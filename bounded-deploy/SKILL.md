@@ -77,7 +77,7 @@ Do not load the local-key reference during normal onboarding; use it only when e
 
 ## Release rules
 
-- Read `bounded.json` first; its named `policy.json` is what deploys. Diff any policy generator against the committed file before running it (update or delete stale generators).
+- Read `bounded.json` first; its named `policy.json` is what deploys. Diff a policy generator's output against the committed file before running it; update or delete stale generators, never deploy stale output.
 - `bounded deploy` validates/compiles and refuses invalid policies before changes (no separate proof step).
 - After release-critical deploys, verify with `bounded apps inspect --app-id <id> --json`.
 - Resolve hosted URLs from the site receipt or `bounded domains list --app-id <id> --env <environment> --json`; never invent a hostname.
