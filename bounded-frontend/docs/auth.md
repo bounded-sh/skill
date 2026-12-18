@@ -333,6 +333,38 @@ And a page can register the mobile wallet for one cluster only - switching the a
 > by default.
 > See [embedded-wallets.md](../../bounded-onchain/docs/embedded-wallets.md).
 
+### Sign-in-free wallet-direct onchain writes
+
+For chain-authoritative `onchain: true` writes from an already-connected Solana wallet (Wallet Adapter, Phantom/Solflare/Backpack, or server keypair), pass `{ signer }` directly to `set()` or `setMany()` to skip SIWS session minting:
+
+```ts
+import { init, set } from "@bounded-sh/client";
+
+await init({ appId: "<appId>", chain: "solana_mainnet" });
+
+const receipt = await set(
+  `orders/${orderId}`,
+  { owner: wallet.publicKey.toBase58(), amount: 100 },
+  { signer: wallet, sync: "background", skipPreflight: false },
+);
+```
+
+| Detail | Contract |
+|---|---|
+| `signer` | `{ publicKey, signTransaction, signTransactionV1? }`; sent on `PUT /items` with no `Authorization` header, verified against the built tx authority, and signed locally. |
+| `sync` | `"await"` (default), `"background"`, or `"none"` for post-confirmation mirror sync. |
+| `skipPreflight` | Forwarded to `sendRawTransaction` (`false` by default). |
+| Scope | Chain-authoritative onchain bundles on `solana_devnet` / `solana_mainnet` only; always user-paid (`sponsorLevel: "none"`). Opt out in policy with `"auth": { "onchainWithoutLogin": false }`. |
+| Full session still needed for | Offchain collections, private reads, gas sponsorship, and Turnkey email/social wallets. |
+
+#### Two-way Solana ecosystem wallet interop
+
+| Direction | API | Behavior |
+|---|---|---|
+| Bounded -> Solana libs (Jupiter, Meteora, Helius, Anchor) | `getSolanaWallet()` | Standard Wallet Adapter view (`publicKey`, `signTransaction`, `signAllTransactions`, `signMessage`) over the active Bounded session. |
+| Bounded -> `@solana/kit` (v0 / Tx v1) | `getSolanaKitSigner()` | `@solana/kit` signer backed by the active Bounded wallet. |
+| External wallet -> full Bounded session | `loginWithExternalWallet(provider)` | Mints a full Bounded session (offchain + sponsorship) while strictly enforcing Wallet Standard `solana:signIn`. |
+
 ### Hosted login — email, social, and text in one flow
 
 The hosted OAuth2 + PKCE redirect flow covers **email OTP, Google/Apple/GitHub,
