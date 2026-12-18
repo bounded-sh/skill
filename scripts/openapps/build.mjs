@@ -64,6 +64,7 @@ const OPENAPPS_PASSAGES = {
         '',
         '`create` makes an app from an idea together with its own agent, which builds the first version and keeps working on it.',
         '`bring` gives an app you already have its own agent; deploy it with its source first.',
+        'An app made by `deploy --create` or by a first `site deploy` needs no `bring`: that command gives it its agent, resting until its creator starts it on the page, and prints the page.',
         'Both print the app\'s agent page, where its creator follows the agent and talks to it, and neither links this folder: later commands about the app take `--app-id <appId>`.',
         '',
         '| Command | Does | Key flags |',
