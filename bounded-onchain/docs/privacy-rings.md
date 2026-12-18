@@ -56,7 +56,7 @@ const shieldedEscrowPda = namedEscrow.toShieldedPda({ viewingKey });
 ## Default Ring escrow
 
 Store only public commitments, ciphertexts, and status in Bounded while `@Solana.signerAccount("escrow")` owns and releases shielded UTXOs via CPI to `@Solana.privacyPoolProgram`.
-Pass `fieldTypes` (`"u64"`, `"i64"`, `"address"`, `"bytes"`) on `boundedWrite` when encoding >53-bit integer strings or typed fields locally.
+Pass `fieldTypes` (`"u64"`, `"i64"`, `"bool"`, `"string"`, `"address"`) on `boundedWrite` when encoding >53-bit integer strings or explicit typed fields locally (`Uint8Array` and `{ __bytes }` values encode as `BytesVal` automatically).
 
 ```json
 {
@@ -134,7 +134,7 @@ const privacy = await createPrivacyClient({
   proverMode: "tee",
   proverUrl: "https://prover.helius-rpc.com",
   solanaRpcUrl,
-  proverTee: new SignedTeePolicy({ network: "mainnet" }),
+  proverTee: SignedTeePolicy.forNetwork("mainnet"),
   viewingKey: localViewingKey,
   modules: { spr, sprKeypair, sprInterface, sprProgram },
   ringAdapter: {
