@@ -30,7 +30,8 @@ Read only the row matching the current task or term.
 | Build for React Native / mobile | [React Native guide](docs/building-for-react-native.md) |
 | App-user email OTP, OAuth, `openBoundedWidget`, unified login widget, default Turnkey auth | [app auth](docs/app-auth.md) |
 | Bring-your-own wallet login; `walletLogin`, `authMethod:'phantom'`, `supportsWalletSignIn`, unsupported wallet / Wallet Standard | [wallet login](docs/auth.md#solana-wallet-login-bring-your-own) |
-| Wallet-direct onchain writes without SIWS (`set({ signer, sync, skipPreflight })`), `getSolanaWallet()`, `getSolanaKitSigner()`, `loginWithExternalWallet()` | [wallet-direct writes and interop](docs/auth.md#sign-in-free-wallet-direct-onchain-writes) |
+| Wallet-direct onchain writes without SIWS (`set({ signer, sync, skipPreflight })`) | [wallet-direct writes](docs/auth.md#sign-in-free-wallet-direct-onchain-writes) |
+| Two-way Solana ecosystem interop: `getSolanaWallet()`, `getSolanaKitSigner()`, `withExternalWallet()`, `loginWithExternalWallet()` | [ecosystem interop](../bounded-onchain/docs/ecosystem-interop.md) |
 | Wallet login lost on refresh, `getCurrentUser()` null after reload, `bounded_last_auth_method`, session restore method | [wallet login](docs/auth.md#solana-wallet-login-bring-your-own) - "Wallet sessions survive reloads" |
 | Guests, anonymous users, invite links, account upgrade | [anonymous accounts](docs/anonymous-accounts.md) |
 | Link a user's X account, `connect('x')`, `completeConnection`, `getConnections`, verified X handle, `__connections__` | [connected accounts](docs/connected-accounts.md) |

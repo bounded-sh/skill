@@ -361,9 +361,12 @@ const receipt = await set(
 
 | Direction | API | Behavior |
 |---|---|---|
-| Bounded -> Solana libs (Jupiter, Meteora, Helius, Anchor) | `getSolanaWallet()` | Standard Wallet Adapter view (`publicKey`, `signTransaction`, `signAllTransactions`, `signMessage`) over the active Bounded session. |
-| Bounded -> `@solana/kit` (v0 / Tx v1) | `getSolanaKitSigner()` | `@solana/kit` signer backed by the active Bounded wallet. |
-| External wallet -> full Bounded session | `loginWithExternalWallet(provider)` | Mints a full Bounded session (offchain + sponsorship) while strictly enforcing Wallet Standard `solana:signIn`. |
+| Bounded -> Solana libs (Jupiter, Anchor, `@solana/web3.js`) | `await getSolanaWallet()` | Standard Wallet Adapter (`publicKey`, `signTransaction`, `signAllTransactions`, `signMessage`, `sendTransaction`) over the active Bounded session. |
+| Bounded -> `@solana/kit` (legacy, v0, Tx v1) | `getSolanaKitSigner()` | `@solana/kit` signer backed by the active Bounded wallet. |
+| External wallet -> sign-in-free Bounded client | `withExternalWallet(wallet)` | Sign-in-free onchain writes (`set`/`setMany`), plus `await resolveWalletAdapter()` for a genuine `PublicKey`. |
+| External wallet -> full Bounded session | `await loginWithExternalWallet(wallet, { leavesPage, prepare, confirmSignIn })` | Mints a full Bounded session (offchain + sponsorship) while strictly enforcing Wallet Standard `solana:signIn`. |
+
+See [ecosystem-interop.md](../../bounded-onchain/docs/ecosystem-interop.md) for full examples and mobile `leavesPage` options.
 
 ### Hosted login — email, social, and text in one flow
 
