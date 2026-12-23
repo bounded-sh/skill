@@ -26,9 +26,9 @@ Read only the line range you need.
 | [What the caller gets, and what the platform records](#what-the-caller-gets-and-what-the-platform-records) | Replays, Refusals - nothing ran, nothing was charged | L152-L202 |
 | [Who is calling](#who-is-calling) | - | L204-L241 |
 | [Background work from a public route](#background-work-from-a-public-route) | - | L243-L273 |
-| [Limits and fences](#limits-and-fences) | - | L275-L291 |
-| [The two narrower public modes](#the-two-narrower-public-modes) | - | L293-L308 |
-| [Related](#related) | - | L310-L315 |
+| [Limits and fences](#limits-and-fences) | - | L275-L295 |
+| [The two narrower public modes](#the-two-narrower-public-modes) | - | L297-L312 |
+| [Related](#related) | - | L314-L319 |
 <!-- toc:end -->
 
 ## Declare one
@@ -174,7 +174,7 @@ A function whose pinned code predates the public HTTP contract answers `503 { "c
 
 Send an `Idempotency-Key` and the platform remembers the terminal outcome of that request for **seven days from its completion**:
 
-- The same request again (same method, path, query, body and credential headers) receives the recorded response with `x-bounded-replay: response`, without running your function or charging your payer. A verified Bounded bearer counts as the same caller even after a token refresh.
+- The same request again (same method, path, query, body and credential headers) receives the recorded response with `x-bounded-replay: response` for the first **24 hours**, and afterwards the recorded status alone (`x-bounded-replay: receipt`, empty body), without running your function or charging your payer either way. A verified Bounded bearer counts as the same caller even after a token refresh.
 - A request that presents only the platform's receipt capability (`x-bounded-replay-receipt`, returned on the original response) receives the recorded **status alone** (`x-bounded-replay: receipt`, empty body): enough for a redelivering caller to know the work is done, never the original payload.
 - Any other caller under the same key gets `409 { "code": "idempotency_replay_unauthorized" }`: the platform never hands one caller another caller's response, and never confirms the operation exists.
 - A **different** request under the same key is `409 { "code": "idempotency_conflict", "retry": { "condition": "request_changed" } }` and does not run.
@@ -277,6 +277,10 @@ declaration cannot ask for them.
 - Two limits per Cloudflare location, both checked before any config or body read: 600 requests per minute from one caller network address per app (IPv6 addresses count by their /64), then 3,000 per minute per app+function shared by every caller.
   Either one exhausted returns `429` with `Retry-After: 60`.
   A crowd on one shared network (venue Wi-Fi, a school, an office) counts as one caller, so keep a busy route's work per request small.
+- Shared copies: a `200` reply to a `GET` may say `Cache-Control: s-maxage=<seconds>` (for example `public, max-age=0, s-maxage=60`), and the platform then answers the same address (function, sub-path and query string) with that one reply for that long, without running your function or charging your payer; a shared answer carries `Age`.
+  Say it only on a reply that is the same for every caller.
+  A request that carries `Authorization`, another credential header (a name with `api-key`, `token`, `secret` or `signature` in it) or an `Idempotency-Key` always runs, and so does an address whose reply is `private`, `no-store` or `no-cache`, sets `Vary`, carries x402 payment headers or is paced; `max-age` alone only speaks to browsers.
+  Copies are kept per Cloudflare location, a new deploy starts fresh, and removing `public: true` still closes the route on the next request.
 - Pacing: a `200` reply to a `GET` may carry `x-openapps-pace: <seconds>` (a whole number, at most 10), and the platform then does not run that same function, sub-path and query string again for that long.
   A `GET` for it that arrives sooner waits at the edge, uncharged, then runs and gets its own fresh reply, so a caller that polls in a loop ends up calling at that pace; nothing is served from a stored copy.
   Calls that wait at once run one at a time, the interval apart, and only a call whose turn is more than 10 seconds away is refused, with `429` and `Retry-After`.
