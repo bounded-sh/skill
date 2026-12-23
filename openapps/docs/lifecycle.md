@@ -176,7 +176,8 @@ A refusal is `{ ok: false, error: "<code>", message? }`; show `message` when it 
 
 An app that publishes while the request reads it is refused with `oapp_opening_app_changing`; ask again once it has settled.
 
-The founder submits `storefront`, `constitution`, `acceptedTerms`, and optionally `economicModel`.
+The founder submits `storefront`, `constitution` and `acceptedTerms`.
+The sale launches on Meteora: a request that names pump.fun (`economicModel: "pump-v1"`, `quoteMint` or `creatorFeeBps`) is refused with `oapp_opening_pump_off`.
 The constitution has seven text sections (`preamble`, `purpose`, `objectives`, `tools`, `skills`, `workflow`, `safetyRules`), each up to 4000 bytes, including empty sections.
 The platform reads the current managed source, privacy evidence, models and spending limits.
 The request runs no agent and requires no redeployment of the original external site.
