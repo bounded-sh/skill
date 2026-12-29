@@ -15,12 +15,12 @@ Read only the line range you need.
 |---|---|---|
 | [Initialize](#initialize) | - | L26-L39 |
 | [Deploy](#deploy) | - | L41-L59 |
-| [Publish a web frontend](#publish-a-web-frontend) | - | L61-L83 |
-| [Publish an Owned OpenApps frontend from local source](#publish-an-owned-openapps-frontend-from-local-source) | - | L85-L115 |
-| [Develop locally](#develop-locally) | - | L117-L128 |
-| [Confirm the release](#confirm-the-release) | - | L130-L137 |
-| [Existing project](#existing-project) | - | L139-L144 |
-| [Multiple app IDs from one project](#multiple-app-ids-from-one-project) | - | L146-L180 |
+| [Publish a web frontend](#publish-a-web-frontend) | - | L61-L84 |
+| [Publish an Owned OpenApps frontend from local source](#publish-an-owned-openapps-frontend-from-local-source) | - | L86-L116 |
+| [Develop locally](#develop-locally) | - | L118-L129 |
+| [Confirm the release](#confirm-the-release) | - | L131-L138 |
+| [Existing project](#existing-project) | - | L140-L145 |
+| [Multiple app IDs from one project](#multiple-app-ids-from-one-project) | - | L147-L181 |
 <!-- toc:end -->
 
 ## Initialize
@@ -71,6 +71,7 @@ Never publish the project folder itself: every file in it would go public, its p
 
 The CLI packages the directory as one deterministic gzip-tar artifact and uploads it directly or through resumable multipart transport when needed.
 It does not sync project source unless `sourcePush` or `--with-source` explicitly requests that separate workflow.
+A changed site published without its source leaves an OpenApps app's source page with nothing to show, so confirm `"sourcePush": true` is in `bounded.json` (see [source-sync.md](source-sync.md#a-site-published-without-its-source)).
 
 If the upload receipt reports `liveUrlStatus: "not_mapped"` and the app has no mapped slug or active custom domain, claim a unique slug or follow the [custom-domain guide](domains.md).
 Keep an existing mapping unchanged.
