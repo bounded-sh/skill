@@ -71,7 +71,7 @@ Never publish the project folder itself: every file in it would go public, its p
 
 The CLI packages the directory as one deterministic gzip-tar artifact and uploads it directly or through resumable multipart transport when needed.
 It does not sync project source unless `sourcePush` or `--with-source` explicitly requests that separate workflow.
-A changed site published without its source leaves the app's source page with nothing to show, so confirm `"sourcePush": true` is in `bounded.json` (see [source-sync.md](source-sync.md#a-site-published-without-its-source)).
+A changed site published without its source leaves an OpenApps app's source page with nothing to show, so confirm `"sourcePush": true` is in `bounded.json` (see [source-sync.md](source-sync.md#a-site-published-without-its-source)).
 
 If the upload receipt reports `liveUrlStatus: "not_mapped"` and the app has no mapped slug or active custom domain, claim a unique slug or follow the [custom-domain guide](domains.md).
 Keep an existing mapping unchanged.
