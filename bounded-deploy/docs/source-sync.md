@@ -32,6 +32,21 @@ The flag beats the config. With no config and no flag, deploys do not push
 source. A failed source push after a successful deploy does not fail the deploy: the site and rules are live, but the cloud copy of the source is not this deploy's. The warning says so: an OpenApps agent would work from the last synced snapshot, and an app that has never synced cannot be handed to an agent at all.
 Fix the cause it names and deploy again (`--with-source` forces one sync).
 
+## A site published without its source
+
+The source page (`/__bounded/source`), and `bounded clone` for anyone who is not on the app, show the code the live site was built from, never the bare head of the cloud repository.
+A site publish that carries its source ties the two together.
+A changed site published without its source has no code tied to it, so the page answers `503 source_visibility_unavailable` and shows nothing, to everyone, until a publish carries the source again.
+Nothing fails at publish time, so the publisher does not see it happen.
+
+This is the usual result for a project that keeps its code in its own Git repository and publishes built files from that machine: its `bounded.json` was not written by `bounded init` and has no `sourcePush` line.
+Pushing to that repository does not reach Bounded; only a deploy that carries its source does.
+
+- Check the project's `bounded.json` for `"sourcePush": true` before the first site publish, and add it if it is missing.
+- After a publish, look for the `source synced:` line. Its absence means the source did not go.
+- To repair an app whose source page is empty, publish the current site once with `bounded site deploy <dir> --with-source`.
+- A sync that rides a policy deploy moves the cloud copy but not what the page shows: the page follows the site publish.
+
 ## Canonical sites also establish the widget editing base
 
 For a canonical frontend deploy, enabling source with `--with-source` or
