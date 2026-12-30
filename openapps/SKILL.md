@@ -20,7 +20,7 @@ If `npx openapps bring --help` fails, run `npm install -D openapps@latest` first
 
 ## Choose the workflow
 
-- **Creator of an Owned app (external coding agent):** use [creator publishing](../bounded-deploy/docs/quickstart.md#publish-an-owned-openapps-frontend-from-local-source) for local frontend changes (no AI run needed). `bounded propose --submit` from a clone publishes directly for authorized publishers (co-creators included) or posts for agent review with `--review`.
+- **Creator of an Owned app (external coding agent)** - [publish local changes](../bounded-deploy/docs/quickstart.md#publish-an-owned-openapps-frontend-from-local-source) with your authorized login.
 - **Bringing an existing app:** deploy with source under the creator's account ([porting](../bounded-deploy/docs/porting-an-existing-app.md)), then run `bring` (stays Owned). For a GitHub repo, `npx openapps bring --github <owner>/<name>` prints the creator launch URL without creating anything. Bringing needs no `"oapp": true`, egress boundary, or `bounded oapp preflight` (those belong to an APO).
 - **Creator requesting an APO:** use the lifecycle, launch-gate, and preflight references below. A build/edit request is not an APO request.
 - **Agent on an OpenApps app computer:** the app already exists and you are its agent. Apply the constraints below and follow the installed runtime instructions (`openapps-internal` when provided) without re-initializing or requesting an APO; fix stale `AGENTS.md`/`README.md` facts contradicting run context. If runtime instructions are unavailable, limit work to local inspection and note what is missing before any governed release.
@@ -32,7 +32,8 @@ The app's agent ignores `AGENTS.md`/`CLAUDE.md`; full runs read `OPENAPPS.md` at
 ## Once the app has its own agent
 
 - `bounded clone <appId>` fetches code; run `bounded pull` before editing and before publishing (on divergence: commit, `git rebase origin/<branch>`, then publish) so you never overwrite the agent's commits. Non-cloned folders cannot pull; move work into a clone.
-- `bounded propose --submit` publishes from the clone (`--review` sends it to the app's agent).
+- `bounded propose --submit` may publish directly for authorized users, including human co-creators, subject to publication holds.
+  Use `--review` to post publicly for the app agent instead.
 - `claude mcp add openapps -- npx openapps mcp` (or `codex mcp add`) lets your coding agent message the app's agent.
 - `npx openapps page --app-id <appId>` prints the agent page; `page public` / `page private` changes its visibility (separate from site privacy).
 

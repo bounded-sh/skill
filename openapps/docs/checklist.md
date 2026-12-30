@@ -26,7 +26,9 @@
   A `<script src="https://…">` or a URL import fails the Gauntlet's dependency audit during the sale (`dependency_remote_script`, `dependency_remote_module_import`), and the app's `script-src 'self'` floor refuses to load it anyway.
 - Every worker is a file: `new Worker(new URL("./worker.ts", import.meta.url))`, never `?worker&inline` or a Blob or `data:` worker, which fail the same audit (`dependency_inline_worker`) and cannot start under `worker-src 'self'`.
 - The request names the slug the app already serves (`oapp_opening_slug_mismatch`): the app keeps its address when it goes public.
-- The constitution's seven sections say what the agent works toward and how, because once the app is publicly owned only its holders can change them.
+- Set the constitution's objectives if the app has a specific purpose.
+  Otherwise the agent aims to acquire and retain users and earn sustainable revenue.
+  Changes after launch require formal review.
 - The creator knows what the sale changes: from the moment an operator starts it, the platform holds the app, nobody but its agent can change it, and only a repair the Gauntlet asked for can ship until the sale ends.
   A graduated sale makes the app publicly owned for good; a failed one hands it back.
 - Read the venue's actual sale minimum, order minimum, opening countdown and bidding duration.

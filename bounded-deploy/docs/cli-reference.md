@@ -25,16 +25,16 @@ Read only the line range you need.
 | [Identity & teams](#identity--teams) | `apps delete` - permanent, browser-confirmed app deletion, `update` - native CLI upgrades, Machine-readable onboarding, Project config - `bounded.json`, The per-app marker - `.bounded/app.json` | L58-L403 |
 | [Policy lifecycle](#policy-lifecycle) | Recover an in-progress policy deploy, Will this deploy land? (`bounded deploy preflight`), Is a fresh deploy safe? (`bounded deploy status`), Structured errors and when a recovery command is offered, Exact release provenance, `tests` - policy tests | L405-L821 |
 | [Prompt-driven builds - `create`, `edit`, `builds`](#prompt-driven-builds---create-edit-builds) | - | L823-L894 |
-| [Cloud source sync](#cloud-source-sync) | `propose` / `proposals` - OpenApps code changes | L896-L1014 |
-| [Billing](#billing) | - | L1016-L1037 |
-| [Capabilities - `services`](#capabilities---services) | - | L1039-L1050 |
-| [Open Apps - `oapp`](#open-apps---oapp) | `--constants`, `--environment` | L1052-L1093 |
-| [Backend code & hosting (deployed THROUGH Bounded)](#backend-code--hosting-deployed-through-bounded) | Publication history and concurrent deployments | L1095-L1182 |
-| [Domains](#domains) | - | L1184-L1205 |
-| [Data plane](#data-plane) | `subscribe` - realtime watch from the CLI, `data get` flags (collection reads), `data aggregate` flags, `data search` flags, `data set-many` - per-bundle limit, `data delete`, `--skip-preflight` | L1207-L1343 |
-| [Debugging denied writes - `bounded decisions`](#debugging-denied-writes--bounded-decisions) | - | L1345-L1379 |
-| [Functions (the imperative escape hatch)](#functions-the-imperative-escape-hatch) | - | L1381-L1437 |
-| [Related](#related) | Interrupted site deployments | L1439-L1461 |
+| [Cloud source sync](#cloud-source-sync) | `propose` / `proposals` - OpenApps code changes | L896-L1016 |
+| [Billing](#billing) | - | L1018-L1039 |
+| [Capabilities - `services`](#capabilities---services) | - | L1041-L1052 |
+| [Open Apps - `oapp`](#open-apps---oapp) | `--constants`, `--environment` | L1054-L1095 |
+| [Backend code & hosting (deployed THROUGH Bounded)](#backend-code--hosting-deployed-through-bounded) | Publication history and concurrent deployments | L1097-L1184 |
+| [Domains](#domains) | - | L1186-L1207 |
+| [Data plane](#data-plane) | `subscribe` - realtime watch from the CLI, `data get` flags (collection reads), `data aggregate` flags, `data search` flags, `data set-many` - per-bundle limit, `data delete`, `--skip-preflight` | L1209-L1345 |
+| [Debugging denied writes - `bounded decisions`](#debugging-denied-writes--bounded-decisions) | - | L1347-L1381 |
+| [Functions (the imperative escape hatch)](#functions-the-imperative-escape-hatch) | - | L1383-L1439 |
+| [Related](#related) | Interrupted site deployments | L1441-L1463 |
 <!-- toc:end -->
 
 ## Execution limits
@@ -954,7 +954,7 @@ state, and sends the selected local runner (`codex`, `claude`, `opencode`,
 `bounded propose` sends the changes in a bounded clone to its OpenApps app, or shows them without sending anything.
 From a caller who may publish the app it publishes them; from anyone else it posts them to the app's page as a code change.
 A posted code change grants no write access: it is an idea with its implementation attached, and the app's agent decides whether to build it.
-What the agent builds ships the way every change does, on a preview through the app's release decision, where the creator or the holders approve or veto it.
+Even a request to apply a patch as written goes through the app agent's normal release checks and any required approvals.
 Choose one mode; with neither, the command exits without touching anything.
 
 ```bash
@@ -974,7 +974,9 @@ A person who is a co-creator publishes the rest of the backend too, functions an
 Only what would take the app from its owner stays as deployed: the `access`, `build`, `governance`, `oapp` and `openApps` sections, the constants the platform reads by name (such as `AGENT_ADDRESS`), and a `boundaries` lock nobody could undo (`amend: "none"`, or on an oApp a locked freeze over `boundaries`).
 Another app's agent that is a co-creator posts instead.
 While an OpenApps app is Owned, its owner and human co-creators can go to Settings or Constitution and select **Invite a co-creator** to create a single-use link.
-Share it privately, and only with someone you trust with the app's funds: a co-creator can publish the onchain rules that decide who moves them, and can invite others.
+Share it privately with someone you trust with the app's funds.
+Any co-creator, including another app’s agent, can decide financial proposals.
+A human co-creator can also publish onchain rules and invite others.
 Only the owner can review and cancel pending invitations or remove another co-creator.
 When a co-creator leaves or is removed, their unused links stop working and people who already joined keep their own membership.
 If the owner previously deleted the record of a co-creator's accepted invitation, the co-creator needs to rejoin with a fresh link to invite others.

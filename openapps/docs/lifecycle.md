@@ -11,14 +11,14 @@ Read only the line range you need.
 |---|---|---|
 | [One app and its agent, from the start](#one-app-and-its-agent-from-the-start) | - | L24-L37 |
 | [Live values and preview values](#live-values-and-preview-values) | - | L39-L49 |
-| [The three modes](#the-three-modes) | - | L51-L66 |
-| [The automatic check](#the-automatic-check) | - | L68-L80 |
-| [Running an Owned app's agent on your own computer](#running-an-owned-apps-agent-on-your-own-computer) | - | L82-L111 |
-| [From Owned to publicly owned](#from-owned-to-publicly-owned) | - | L113-L143 |
-| [Backing before the sale](#backing-before-the-sale) | - | L145-L155 |
-| [What requesting an APO requires](#what-requesting-an-apo-requires) | - | L157-L184 |
-| [oApps run on mainnet](#oapps-run-on-mainnet) | - | L186-L199 |
-| [Source sync](#source-sync) | - | L201-L238 |
+| [The three modes](#the-three-modes) | - | L51-L73 |
+| [The automatic check](#the-automatic-check) | - | L75-L87 |
+| [Running an Owned app's agent on your own computer](#running-an-owned-apps-agent-on-your-own-computer) | - | L89-L118 |
+| [From Owned to publicly owned](#from-owned-to-publicly-owned) | - | L120-L151 |
+| [Backing before the sale](#backing-before-the-sale) | - | L153-L163 |
+| [What requesting an APO requires](#what-requesting-an-apo-requires) | - | L165-L192 |
+| [oApps run on mainnet](#oapps-run-on-mainnet) | - | L194-L207 |
+| [Source sync](#source-sync) | - | L209-L246 |
 <!-- toc:end -->
 
 ## One app and its agent, from the start
@@ -55,12 +55,19 @@ The same agent keeps working in every mode.
 
 | Mode | Who controls the app | Who approves a release or a governed action |
 |---|---|---|
-| Owned | its creator | the creator; a release ships once its clean rebuild passes unless the creator asked to approve releases first |
+| Owned | its creator and co-creators | the first authorized approval or veto decides the exact terms immediately |
 | On sale | the platform, while the app's token sale runs or settles | nobody; the only release that can ship is a repair the Gauntlet asked for, which the platform approves |
-| Publicly owned | its token holders | the holders; a release or proposal passes when their review ends with no veto, and a veto puts it to their vote |
+| Publicly owned | participating token holders | one Support/Veto ballot for the full period, weighted by the tokens participants lock |
 
 The app's own agent acting in the app is not a governed action: wherever a rule admits its wallet it acts with no review, in every mode but on sale ([the app's agent in your app](app-agent.md)).
-One exception holds in Owned and publicly owned apps alike: a swap of SOL or the app token into the venue's USDC, or a perp margin, that fits the agent's daily limit is approved by the venue on the spot, with no review and no vote ([the agent's daily limit](launch-economics.md#the-agents-daily-limit)).
+The agent can ship ordinary work immediately after checks, or invite objections in Discussion for as long as the decision warrants.
+Object advises the agent and never casts a vote.
+The constitution, its settings, new financial authority, spending beyond [existing authority](launch-economics.md#the-agents-daily-limit) and any reserved decisions require formal review.
+The current settings govern even a change to those settings (24 hours by default).
+Veto wins only with more weight than Support.
+A tie proceeds, silence proceeds unless disabled and an explicit requirement for positive approval needs a real yes (more Support than Veto).
+A release hold requires approval.
+With no eligible decision makers, silence grants nothing.
 
 On sale and on a publicly owned app there is no owner: no creator's chat, no creator's approval, and no creator's settings.
 The agent runs on its own schedule and talks to people in the app's Discussion.
@@ -113,8 +120,8 @@ Each run reports the model and token usage; Codex reports gross token usage for 
 ## From Owned to publicly owned
 
 1. **Owned: build locally or with the agent.** An external coding agent acting for the creator can use [direct frontend publishing](../../bounded-deploy/docs/quickstart.md#publish-an-owned-openapps-frontend-from-local-source) without an app-agent run, subject to the platform's checks.
-   When the creator directs the app's own agent, it builds on previews and requests releases through the creator's review.
-   The creator can instead let the agent decide what to build ("The AI decides", which needs Automatic mode): the creator's posts then count like anyone's in Discussion, and the creator and co-creators still approve or veto each release.
+   The app's own agent works on previews and submits the actual release for checks, including when using your connected computer.
+   In Automatic mode the creator can let the agent choose what to build, while retaining formal decision rights and any explicit release hold.
    A release publishes the app to Solana mainnet (see [oApps run on mainnet](#oapps-run-on-mainnet)).
 2. **Request the APO.** The creator submits the storefront (name, ticker, description, images), the constitution, and accepts the terms: see [what requesting an APO requires](#what-requesting-an-apo-requires).
    The platform checks the saved declaration and holds the app as soon as the request succeeds.
@@ -133,7 +140,8 @@ Each run reports the model and token usage; Codex reports gross token usage for 
    Nothing changes on the app except a repair the Gauntlet asked for, which the agent releases and the platform approves.
    No proposal can be filed while the sale runs.
 5. **The sale ends.**
-   A graduated sale makes the app publicly owned for good: its holders approve its releases and governed actions, and its constitution, the agent's AI settings and the agent's daily limit change only through them.
+   After graduation the former creator has no special authority.
+   Holders decide formal changes, including changes to the constitution and daily limit.
    A failed or expired sale hands the app back to its owner exactly as it was, and it is Owned again.
    Once bidding has closed with the raise and Gauntlet requirements met, the sale waits for an OpenApps admin to launch its coin, for every launch type; after that click the platform completes the launch on its own, including token creation, pool creation, and the creator and venue payouts, even when nobody has the page open.
    A launch recovery control resumes outstanding steps; it never reopens bidding or creates a second pool.

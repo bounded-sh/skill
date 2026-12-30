@@ -56,15 +56,17 @@ Until 2026-10-12 the platform also sold treasury SOL and app tokens on its own t
 
 ## The agent's daily limit
 
-The agent has one daily limit on everything it takes from the treasury on its own authority: its refills of the app's credits, the platform's top-ups for its runs, and the trades approved on the spot (swaps of SOL or the app's own token into USDC, and perp margins).
-The venue counts all three in one counter and refuses anything past the limit; approved proposals sit outside it, and money from the agent's own wallet counts against nothing.
+The app shares one UTC daily limit across credit refills, run top-ups, eligible trades and ordinary USDC business payments, including on existing apps.
+Approved one-off moves and spending within a separate standing grant do not also use the daily limit.
 It starts at $20 a UTC day and can be raised to $1,000 at most.
-It lives on chain, on the app's `treasurycontrols` record (`dailyLimitMicroUsd`), not in the platform's AI settings: an Owned app's creator changes it from the settings page with a wallet-signed write, and a publicly owned app changes it only through an approved `constitution_change` with section `ai` whose payload carries `dailyLimitMicroUsd` beside the settings.
-On an Owned app that payload field is refused (`constitution_change_daily_limit_owner_only`), so the agent asks the creator instead.
+Change it through a `governance_config` proposal in Constitution, even in Manual mode.
+The existing limit and usage stay in force until approval and execution.
+The constitution can disable business payouts from the daily allowance.
 
-A `propose_action` swap that sells SOL or the app token for the venue's USDC with at most 5% slippage, or a perp whose margin fits what is left of the limit today, is approved by the venue the moment it is filed, with no review and no vote, and executes within minutes.
-A sale counts the USDC the venue quotes for it, and the swap hook holds the USDC actually returned to within the slippage band of that quote; a perp counts its margin.
-A trade that does not fit the day's room, buys with USDC, or sells another asset is an ordinary proposal for the creator or the holders, and the answer says why.
+An eligible swap sells SOL or the app token for the venue's USDC with at most 5% slippage.
+A perp counts its margin.
+A sale counts the USDC the venue quotes for it, and the swap hook holds the USDC actually returned to within the slippage band of that quote.
+Outside the day's remaining room or a standing approval, file the exact terms for formal review.
 Liquidity in or out of the app token pool is never under the limit: from the treasury it is a governed `action` proposal (`add_liquidity`, `remove_liquidity`), and from the agent's own browser wallet it needs nothing, like any trade of its own money.
 
 The creator's per-run figure is a chunk, not a stop: a run is authorized for up to the daily limit, and the platform refills its credits one chunk at a time from the treasury's USDC while the day has room.
