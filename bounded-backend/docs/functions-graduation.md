@@ -22,7 +22,7 @@ Bounded's guarantees no matter where the compute runs**.
 
 ### Tier 1 — Bounded function (the default; use when ALL hold)
 - Work is **short** (≤300s; default 30s) and **stateless** (state goes through `ctx.bounded`).
-- It's **request→response** or a **cron/scheduled** job (`schedule.run` / `dueRows`).
+- It's **request→response** or a **cron/scheduled** job (`schedule.run`).
 - You only need outbound **`fetch`** (Stripe, an LLM, any REST API).
 - You want the caller's identity + auth rule enforced for you (`ctx.user`,
   `ctx.auth`), with every write checked against authorization rules and your

@@ -13,16 +13,16 @@ Read only the line range you need.
 | Section | Subsections | Lines |
 |---|---|---|
 | [RULES vs INVARIANTS - the decision](#rules-vs-invariants--the-decision) | - | L63-L93 |
-| [`conserve` - sums don't change](#conserve--sums-dont-change) | - | L95-L212 |
-| [`rollingSum` - caps over time windows](#rollingsum--caps-over-time-windows) | Partitioned caps (`scopeVariable`), Multi-window caps, Onchain rolling caps, Recipe - rate-limit an action with a separate event log | L214-L393 |
-| [`windowSum` - an exact sliding-window aggregate you can READ and SORT BY](#windowsum--an-exact-sliding-window-aggregate-you-can-read-and-sort-by) | - | L395-L464 |
-| [`flowBound` - per-partition "outflow never exceeds inflow" across two collections](#flowbound--per-partition-outflow-never-exceeds-inflow-across-two-collections) | v1 state and scaling limits, Read and decline privacy | L466-L591 |
-| [`bound` - hard ceilings / floors on a field (anti-cheat)](#bound--hard-ceilings--floors-on-a-field-anti-cheat) | - | L593-L637 |
-| [`tenantTag` - documents carry their tenant](#tenanttag--documents-carry-their-tenant) | - | L639-L680 |
-| [`tenantEdge` - references stay inside the tenant](#tenantedge--references-stay-inside-the-tenant) | - | L682-L763 |
-| [Onchain coverage](#onchain-coverage) | - | L765-L797 |
-| [When NOT to use an invariant](#when-not-to-use-an-invariant) | - | L799-L806 |
-| [Related](#related) | - | L808-L811 |
+| [`conserve` - sums don't change](#conserve--sums-dont-change) | - | L95-L213 |
+| [`rollingSum` - caps over time windows](#rollingsum--caps-over-time-windows) | Partitioned caps (`scopeVariable`), Multi-window caps, Onchain rolling caps, Recipe - rate-limit an action with a separate event log | L215-L395 |
+| [`windowSum` - an exact sliding-window aggregate you can READ and SORT BY](#windowsum--an-exact-sliding-window-aggregate-you-can-read-and-sort-by) | - | L397-L466 |
+| [`flowBound` - per-partition "outflow never exceeds inflow" across two collections](#flowbound--per-partition-outflow-never-exceeds-inflow-across-two-collections) | v1 state and scaling limits, Read and decline privacy | L468-L593 |
+| [`bound` - hard ceilings / floors on a field (anti-cheat)](#bound--hard-ceilings--floors-on-a-field-anti-cheat) | - | L595-L639 |
+| [`tenantTag` - documents carry their tenant](#tenanttag--documents-carry-their-tenant) | - | L641-L682 |
+| [`tenantEdge` - references stay inside the tenant](#tenantedge--references-stay-inside-the-tenant) | - | L684-L765 |
+| [Onchain coverage](#onchain-coverage) | - | L767-L799 |
+| [When NOT to use an invariant](#when-not-to-use-an-invariant) | - | L801-L808 |
+| [Related](#related) | - | L810-L813 |
 <!-- toc:end -->
 
 Write-gating invariants are **transaction postconditions**. On documented
@@ -128,9 +128,10 @@ that debits one document must credit another **in the same batch**.
 > **Demo vs production reads:** the `read: "@user.id != null"` rule above lets any
 > signed-in user read every account's balance. This example keeps reads permissive
 > so a client-side cross-owner transfer can read the recipient's balance before
-> crediting it. A production ledger should move transfers into a server-side function
-> with elevated read and owner-scope the read rule (`$userId == @user.id`) so
-> users cannot enumerate every balance.
+> crediting it. A production ledger should owner-scope the read rule
+> (`$userId == @user.id`) so users cannot enumerate every balance, and do only the
+> transfer step in a server-side function with elevated read; the cap and the
+> conservation stay here in the policy.
 
 | Key | Required | Meaning |
 |---|---|---|
@@ -255,7 +256,8 @@ creation time is the clock.
 > write a large record under a *victim* agent to exhaust its hourly cap (a
 > cross-tenant denial of service) or poison the usage numbers. For anything that
 > meters real cost, derive `amount` server-side in a function (idempotent), never
-> from the client, and gate writes to that trusted service identity.
+> from the client, and gate writes to that trusted service identity. That is one
+> collection, not a reason to route the rest of the app through a function.
 
 | Key | Required | Meaning |
 |---|---|---|

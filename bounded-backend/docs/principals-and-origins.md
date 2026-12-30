@@ -22,9 +22,9 @@ Read only the line range you need.
 | Section | Subsections | Lines |
 |---|---|---|
 | [The three live-call principals](#the-three-live-call-principals) | 1. Anonymous system - the no-identity fallback, 2. `session.live.runAs` - the session-wide acting identity, 3. function `actAs` - the per-function override | L30-L107 |
-| [`@origin` - where the call came from (WIRED)](#origin--where-the-call-came-from-wired) | The function `auth` rule IS evaluated for live calls, What forgery foreclosure guarantees (a strength) | L109-L201 |
-| [The act-vs-see-vs-state triad](#the-act-vs-see-vs-state-triad) | - | L203-L226 |
-| [See also](#see-also) | - | L228-L235 |
+| [`@origin` - where the call came from (WIRED)](#origin--where-the-call-came-from-wired) | The function `auth` rule IS evaluated for live calls, What forgery foreclosure guarantees (a strength) | L109-L202 |
+| [The act-vs-see-vs-state triad](#the-act-vs-see-vs-state-triad) | - | L204-L227 |
+| [See also](#see-also) | - | L229-L236 |
 <!-- toc:end -->
 
 ## The three live-call principals
@@ -142,6 +142,7 @@ or spoof it.
 - **Do NOT gate a privileged action on the deny-list `@origin.kind != 'user'`.**
   It permits every current non-user origin and silently widens when another origin is introduced.
   Match the exact supported origin and module instead; for example, function-only writes can require `@origin.kind == 'function' && @origin.module == 'game'`.
+  Keep a function-only gate to the few collections that need it (balances, payouts); as the default for every collection it turns each like, follow and profile edit into a paid function call (see [what each tool costs](functions-when-to-use.md#what-each-tool-costs)).
 - `path` / `module` / `room` / `tick` are **null when not applicable** (e.g. all
   null for `kind: 'user'`). So a rule gating on `@origin.module` should also
   require the matching `@origin.kind`, such as `'live'` or `'function'`.

@@ -16,13 +16,13 @@ Read only the line range you need.
 | [Read - `get` / `getMany`](#read---get--getmany) | - | L138-L186 |
 | [Search & aggregate - `search` / `count` / `aggregate` / `queryAggregate`](#search--aggregate---search--count--aggregate--queryaggregate) | - | L188-L213 |
 | [Write - `set` / `setMany`](#write---set--setmany) | Delete / `set(path, null)`, Server-resolved field values - `increment` / `serverTimestamp` | L215-L359 |
-| [Subscribe (live) - `subscribe`](#subscribe-live---subscribe) | Never poll a collection | L361-L450 |
-| [Files - `setFile` / `getFiles`](#files---setfile--getfiles) | What `setFile` returns | L452-L508 |
-| [Policy queries & expressions - `runQuery` / `runExpression`](#policy-queries--expressions---runquery--runexpression) | Batch your queries | L510-L557 |
-| [Collaborators - managed via the CLI (not the SDK)](#collaborators---managed-via-the-cli-not-the-sdk) | - | L559-L573 |
-| [Auth (client) - `login` / `logout` / `getCurrentUser` / `useAuth`](#auth-client---login--logout--getcurrentuser--useauth) | The unified login widget - `openBoundedWidget` | L575-L747 |
-| [`@bounded-sh/server` - `createWalletClient`](#bounded-shserver---createwalletclient) | Verifying webhooks - `verifyWebhook`, Invoking a function - `functions.invoke` | L749-L889 |
-| [Related](#related) | - | L891-L898 |
+| [Subscribe (live) - `subscribe`](#subscribe-live---subscribe) | Never poll a collection | L361-L464 |
+| [Files - `setFile` / `getFiles`](#files---setfile--getfiles) | What `setFile` returns | L466-L522 |
+| [Policy queries & expressions - `runQuery` / `runExpression`](#policy-queries--expressions---runquery--runexpression) | Batch your queries | L524-L571 |
+| [Collaborators - managed via the CLI (not the SDK)](#collaborators---managed-via-the-cli-not-the-sdk) | - | L573-L587 |
+| [Auth (client) - `login` / `logout` / `getCurrentUser` / `useAuth`](#auth-client---login--logout--getcurrentuser--useauth) | The unified login widget - `openBoundedWidget` | L589-L761 |
+| [`@bounded-sh/server` - `createWalletClient`](#bounded-shserver---createwalletclient) | Verifying webhooks - `verifyWebhook`, Invoking a function - `functions.invoke` | L763-L903 |
+| [Related](#related) | - | L905-L912 |
 <!-- toc:end -->
 
 **Two packages, one operation surface.** The SDK ships as two npm packages:
@@ -387,10 +387,24 @@ const stop = await subscribe("rooms/r1/view/" + myId, {
 await stop();
 ```
 
-`SubscribeOptions`: `filter`, `prompt`, `shape`, `limit`, `cursor`, `onData`,
-`onError`, `appId`. `filter`/`shape`/paging match `get` and apply to the initial
-snapshot AND deltas (no `sort` - a live feed is event-ordered). Read rules are
+`SubscribeOptions`: `filter`, `sort`, `prompt`, `shape`, `limit`, `cursor`, `onData`,
+`onError`, `appId`. `filter`/`sort`/`shape`/paging match `get` and apply to the initial
+snapshot AND every update: the server sorts each delivered array, so
+`subscribe("launches", { sort: { vol10m: -1 }, limit: 24 })` is a live top 24.
+Sort and filter fields must be declared on the collection. Read rules are
 enforced per delivered document.
+
+**What the SDK already does, so the app must not rebuild it:**
+
+- It waits for the saved session before the first subscribe goes out, and after a sign-in or sign-out it reconnects and delivers a fresh snapshot to every subscription.
+- It reconnects a dropped socket by itself, with backoff, and replays every subscription.
+- A row the reader may not see is left out; a document the reader may not see arrives as `null`. Neither is an error, so an empty first delivery can simply mean "signed out" or "not allowed".
+
+**Limits to design for:**
+
+- One app holds at most 360 live subscriptions in a browser. Past that, `onError` gets `subscription_limit`. Subscribe to a list (`likes/<me>/posts`), not once per row on screen, and unsubscribe what scrolls away.
+- Every change re-delivers the whole matching array, so keep `limit` small and never hold a large lookup list open on every page.
+- Do not add a timer that re-reads with `get` behind a subscription. Each read is billed, and a hook mounted hundreds of times turns one timer into thousands of reads an hour. If a screen must survive a socket that will not connect, do one `get` when nothing has arrived, and repeat it slowly only while `hasActiveConnection()` is false.
 
 `onData` payload follows the path, **not** `get`'s paged envelope: a single-doc
 path delivers the document (or `null`); a collection path delivers a **plain

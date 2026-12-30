@@ -24,18 +24,18 @@ Read only the line range you need.
 | [Why functions are still safe (the policy boundary)](#why-functions-are-still-safe-the-policy-boundary) | - | L41-L74 |
 | [When to reach for a function - read this first](#when-to-reach-for-a-function--read-this-first) | - | L76-L92 |
 | [Declare a function (policy)](#declare-a-function-policy) | - | L94-L188 |
-| [Write a function (the `ctx` API)](#write-a-function-the-ctx-api) | ctx.email - the app's mailbox | L190-L273 |
-| [Capabilities of `ctx` (one page each)](#capabilities-of-ctx-one-page-each) | - | L275-L295 |
-| [Invoke a function](#invoke-a-function) | From TypeScript | L297-L363 |
-| [Deploy a function](#deploy-a-function) | - | L365-L456 |
-| [Worked example - sync a Stripe subscription, then write](#worked-example--sync-a-stripe-subscription-then-write) | - | L458-L519 |
-| [Scheduled functions (run a function on a cadence)](#scheduled-functions-run-a-function-on-a-cadence) | - | L521-L600 |
-| [Invoked by a live game tick (the `call` path)](#invoked-by-a-live-game-tick-the-call-path) | - | L602-L651 |
-| [Gas sponsorship functions](#gas-sponsorship-functions) | - | L653-L732 |
-| [Secrets](#secrets) | - | L734-L753 |
-| [Limits](#limits) | - | L755-L767 |
-| [What's enforced vs not](#whats-enforced-vs-not) | - | L769-L781 |
-| [Related](#related) | - | L783-L797 |
+| [Write a function (the `ctx` API)](#write-a-function-the-ctx-api) | ctx.email - the app's mailbox | L190-L274 |
+| [Capabilities of `ctx` (one page each)](#capabilities-of-ctx-one-page-each) | - | L276-L296 |
+| [Invoke a function](#invoke-a-function) | From TypeScript | L298-L371 |
+| [Deploy a function](#deploy-a-function) | - | L373-L464 |
+| [Worked example - sync a Stripe subscription, then write](#worked-example--sync-a-stripe-subscription-then-write) | - | L466-L527 |
+| [Scheduled functions (run a function on a cadence)](#scheduled-functions-run-a-function-on-a-cadence) | - | L529-L606 |
+| [Invoked by a live game tick (the `call` path)](#invoked-by-a-live-game-tick-the-call-path) | - | L608-L657 |
+| [Gas sponsorship functions](#gas-sponsorship-functions) | - | L659-L738 |
+| [Secrets](#secrets) | - | L740-L759 |
+| [Limits](#limits) | - | L761-L773 |
+| [What's enforced vs not](#whats-enforced-vs-not) | - | L775-L787 |
+| [Related](#related) | - | L789-L803 |
 <!-- toc:end -->
 
 ## Why functions are still safe (the policy boundary)
@@ -172,7 +172,7 @@ need a private key; cryptographic/onchain signing does.
 | `auth` | **Required.** The invocation rule — a policy expression (same language as `rules`). `@user` is the verified caller — `{ id, address, email }` where `@user.id` is the universal stable identity (always present), `@user.address` is a real onchain wallet (present by default for supported email/social logins too, and null for phone-only sessions, `auth.wallets: false` apps, and the legacy lazy `authMode: "bounded"` path), and `@user.email` is the verified email (null for wallet logins). `"true"` = any logged-in caller; `get(/admins/@user.id).active == true` = only active admins (a real off-switch). Gate identity/membership on `@user.id`. Evaluated before the function runs; deny → `403`. |
 | `entry` | **Required.** Relative path to the function's source file (e.g. `functions/syncStripe.ts`). No absolute paths, no `..`. |
 | `timeout` | Optional. Per-invocation wall-clock seconds, `1`–`900`, or `1`–`840` for a scheduled function (default `30`). |
-| `secrets` | Optional. UPPER_SNAKE_CASE names exposed to the function as `ctx.env.*`. Only declared names are surfaced. Rejected under top-level `oapp: true`; an oApp function must omit this key. `actAs` is not a secret and remains allowed. |
+| `secrets` | Optional. UPPER_SNAKE_CASE names exposed to the function as `ctx.env.*`. Only declared names are surfaced. Allowed under top-level `oapp: true`: the owner of an Owned app sets the values with `bounded secret put`, and an APO is refused while any person-set key remains (only keys the app's own agent donated pass). `actAs` is not a secret. |
 | `sandbox` | Optional. `true` or `{ "enabled": true }` opts this function into app-scoped `ctx.sandbox` container operations. Omitted/`false` keeps `ctx.sandbox` unavailable. Use only for trusted backend jobs that need isolated command/file execution. **Concurrency-bounded:** a sandbox container is a real shared resource, so an app (and an account, across its apps) may only hold a limited number of live containers at once - each distinct `scope` you pass is a distinct container that counts toward the limit, and a container stays counted for a short idle window after your call returns (it is kept warm, not destroyed). Exceeding the limit is a fail-closed `429` `sandbox_concurrency_limit` (with `retryAfterMs`); reuse the **same** `scope` for sequential steps that share a workspace so they share one container instead of each consuming a slot. Sandbox is a paid capability - a plan (or account) with no sandbox allowance is refused with `403` `sandbox_capability_plan_gated`. |
 | `build` | Optional. Grants app-build origination via `ctx.build` (the unified Build system). `{ profile, create?, edit?, fork?, view?, cancel? }` - the capability *is* the authority (invariant 4). **Cannot** be combined with `webhook`, `browser`, or `public`: a build capability on an unauthenticated Internet surface would let anonymous callers spend the owner's build funds, so the validator rejects both combinations. Promotion and gate-decision authority are never grantable. See [§ctx.build](functions-ctx-build.md). |
 | `public` | Optional. `true` serves the function on the app's public HTTP surface (`https://<slug>-api.bounded.page/<name>/...` and `https://functions.bounded.sh/apps/<appId>/<name>/...`) with **no Bounded session required**: the function receives a standard `Request` and may return a `Response`. Requires the literal `auth: "true"` - which on its own never makes a function public - and cannot be combined with `actAs`, `build`, `apps`, `email`, `queueCallable`, `webhook`, or `browser`. A valid Bounded bearer runs it as that user; every other caller runs it as the function-scoped public principal, so it must authorize its own actions. See [public functions](public-functions.md). |
@@ -210,7 +210,7 @@ export default async function (args, ctx) {
 |---|---|
 | `ctx.user` | `{ id, address, email, claims, system? }` — the verified caller for a normal function. `ctx.user.id` is the **universal stable identity** (always present; equals `@user.id` in policy) — use it for ownership/membership. `ctx.user.address` is a **real onchain wallet** (equals `@user.address`; present by default for supported email/social logins, null for phone-only sessions, `auth.wallets: false` apps, and the legacy lazy `authMode: "bounded"` path) — use it only for onchain/wallet semantics. For an `actAs` function, Bounded first evaluates `auth` against the original caller and then sets `ctx.user.id == ctx.user.address == actAs`; `ctx.bounded` uses that same service identity. The function body does not receive the original caller as `ctx.user`. |
 | `ctx.auth` | `{ enforced, rule, system }` — **authorization the platform ALREADY did for you.** `rule` is the exact policy `auth` expression that passed before your code ran (null for system/scheduled runs). Read this instead of re-implementing authz: if you declared an `auth` gate, it has already passed. |
-| `ctx.bounded` | A pre-authed data client: `ctx.bounded.get(path)`, `.set(path, doc)`, `.setMany([{ path, document }, ...])`, `.delete(path)`, and `ctx.bounded.runQuery(path, queryName, args?)`. **Writes are re-checked by enforced rules and invariants** - a `409` throws. `setMany` is one atomic batch, so use it for transfers/settlement. `runQuery` runs one of your policy-declared, deploy-validated queries under the acting identity's read authority, so you **reuse policy logic for authz/data instead of re-implementing it** (e.g. an `isTeamMember` query). See [staging file saves](files-and-search.md#saving-a-file-from-a-function) for storing bytes the function holds and [staging file reads](files-and-search.md#reading-a-file-from-a-function) for fetching a stored file. |
+| `ctx.bounded` | A pre-authed data client: `ctx.bounded.get(path)`, `.getMany(paths)`, `.set(path, doc)`, `.setMany([{ path, document }, ...])`, `.delete(path)`, and `ctx.bounded.runQuery(path, queryName, args?)`. **Writes are re-checked by enforced rules and invariants** - a `409` throws. `setMany` is one atomic batch of at most 100 writes, so use it for transfers/settlement. Each call is its own network request, so read several documents with one `getMany` (up to 200 paths, answered in order) or with `Promise.all`, never one `await` after another. A read the acting identity's read rule denies does not throw: `get` returns `null` and a list leaves the row out, exactly as if it did not exist, so never treat `null` as "no limit reached" or "not blocked". A field value of `{ operation: "increment", value: n }` adds `n` atomically on the server (rules see the result in `@newData`); use it for counters and balances in place of read, add, write back. `runQuery` runs one of your policy-declared, deploy-validated queries under the acting identity's read authority, so you **reuse policy logic for authz/data instead of re-implementing it** (e.g. an `isTeamMember` query). See [staging file saves](files-and-search.md#saving-a-file-from-a-function) for storing bytes the function holds and [staging file reads](files-and-search.md#reading-a-file-from-a-function) for fetching a stored file. |
 | `ctx.env` | The resolved secrets, narrowed to the names in `functions.<name>.secrets`. Values come from the app secret store (`bounded secret put`); bare `--secret NAME` declares exposure on a standalone deploy, while legacy `--secret NAME=VALUE` overrides the store for that function version. Nothing undeclared leaks in. |
 | `ctx.secrets` | The documented secret accessor: `await ctx.secrets.get("NAME")` returns the value (or null). Reads the **same** resolved map as `ctx.env`, so `bounded secret put OPENAI_KEY …` → `ctx.secrets.get("OPENAI_KEY")` works. See [secrets.md](secrets.md). |
 | `ctx.ai` | **The built-in AI router - chat (`run`), images (`generateImage`), speech (`generateSpeech`), music (`generateMusic`), video (`generateVideo`/`getJob`). No API key.** Routes any model through the Bounded AI Gateway, billed to the app owner's credit pool, capped fail-closed. This is how you add an LLM - or native image, speech or video generation - to your app; see [§ctx.ai](functions-ctx-ai.md) and [§media](functions-ctx-ai.md#ctxai-media-generation---images-speech-and-music-sync-video-async-jobs) below. See [staging transcription](functions-ctx-ai.md#speech-to-text-with-ctxaitranscribe) for short recordings. |
@@ -258,13 +258,14 @@ export default async function (args, ctx) {
 export default async function settleTrade(args, ctx) {
   const buyer = ctx.user.id;
   const good = await ctx.bounded.get(`goods/${args.goodId}`);
-  const sellerWallet = await ctx.bounded.get(`wallets/${good.holder}`);
-  const buyerWallet = await ctx.bounded.get(`wallets/${buyer}`);
+  if (!good) return { ok: false, error: "not_found" }; // missing or hidden both read as null
 
+  // increment is applied on the server, so two trades at once cannot lose an update;
+  // the wallet rules and the conserve invariant decide whether the buyer can pay
   await ctx.bounded.setMany([
     { path: `goods/${args.goodId}`, document: { ...good, holder: buyer } },
-    { path: `wallets/${good.holder}`, document: { ...sellerWallet, ink: sellerWallet.ink + good.price } },
-    { path: `wallets/${buyer}`, document: { ...buyerWallet, ink: buyerWallet.ink - good.price } },
+    { path: `wallets/${good.holder}`, document: { ink: { operation: "increment", value: good.price } } },
+    { path: `wallets/${buyer}`, document: { ink: { operation: "increment", value: -good.price } } },
   ]);
   return { ok: true };
 }
@@ -361,6 +362,13 @@ replay the original response instead; see
 The rules that decide what your function's return value means to the platform
 (which statuses are terminal, which retry, why a redirect is a `502` you must
 fix) are in the same section; they apply to every lane.
+
+What this means for retries on the signed-in lane:
+
+- **A 2xx answer is final for its key, and the answer is not kept.** A repeat gets `409 invocation_replayed` with no result. So a function must not answer `200 { retry: true }` and expect the caller to resend the same key: that resend can never run.
+- **To try a declined action again, send a new `Idempotency-Key` and keep the same request id in the arguments.** The request id is what your own record dedupes on; a new request id on a retry turns a lost answer into a second payment.
+- **A run that threw or timed out is not final, so the same key runs again.** Make the body safe to re-run: write your own create-once record (`requests/<userId>/<requestId>`) in the same `setMany` as the effect, and on a repeat read that record and return its outcome.
+- **Decide "conflict, try again" from `e.status` / `e.code`, never from the error text.** A rule denial reads "Access denied by policy." and carries no "conflict" or "version" word.
 
 ## Deploy a function
 
@@ -531,7 +539,7 @@ invariants as the declared sync service identity) → returns JSON.
 > the function afterwards so Bounded can attach the schedule to the target.
 
 A function is *meant* to be invokable **on a schedule**, not just on demand: a
-collection's `schedule { every, run }` (or `dueRows { run }`) whose `run` names a
+collection's `schedule { every, run }` whose `run` names a
 **function** (instead of a `hooks.scheduled.<run>` bytecode hook) runs that
 function on the cadence as the **system principal**.
 
@@ -572,12 +580,10 @@ or a top-level function. The `admins` registry gates every privileged path on
 the all-null system principal, which cannot bill `ctx.ai` or satisfy
 `owner == @user.id`.)*
 
-> **`dueRows.run` → function caveat.** A `dueRows { run }` pointing at a function
-> also fires, but the due row's id is **not** yet passed to the function (it sees
-> `args = {"__system":"schedule", ...}`, no row id / no `ctx.origin`), and
-> `onComplete:"markDone"` does not apply to a function target. For per-row cadence
-> use a scheduled **hook** (which gets the row); use `schedule.run` → function for a
-> recurring sweep and do row fan-out inside it.
+> **`dueRows.run` takes a hook, not a function.** A `dueRows { run }` that names a
+> function is rejected at deploy, because a function is not told which row is due.
+> For per-row cadence use a scheduled **hook** (which gets the row); use
+> `schedule.run` → function for a recurring sweep and do row fan-out inside it.
 
 **Three principal contexts, one function.** The same function can run under three
 different callers — see [principals-and-origins.md](principals-and-origins.md) for

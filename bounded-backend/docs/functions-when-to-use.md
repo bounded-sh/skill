@@ -25,6 +25,26 @@ Climb this ladder top-down. Stop at the first rung that works. You only get to
 rung 3 when rungs 1 and 2 genuinely cannot do it — because rung 3 is the only one
 whose body the policy never sees.
 
+## What each tool costs
+
+The ladder is also the price list: each rung down costs more per user action.
+The numbers are relative to one direct document read and are a guide, not a quote; the app's usage view has the real figures.
+
+| What the app does | Relative cost | Why |
+|---|---|---|
+| A live `subscribe` delivering updates | no charge per delivered update | The server pushes changes over one socket. |
+| A direct `get` from the client | 1 | One request and the rows read. |
+| A direct `set` from the client, checked by a rule | about 3 | One request and one row written. |
+| One function call, before it does anything | 1, plus about 3.5 for each second it runs | A function is billed for its whole wall-clock time, waiting included. |
+| Each `ctx.bounded` read or write inside a function | the same as the direct call, plus the time the function waits for it | Each one is a separate network request (about a tenth of a second), and the function is billed while it waits. |
+| A `ctx.services` or `ctx.ai` call | the provider's price on top | Billed per call. |
+| Loading a function | about 1,500 | Charged once a day per function, and again for each new code version, policy revision or secret change. A policy publish reloads every function, so publish in batches, not after every small edit. |
+
+So a function that reads six documents one after another and writes one costs roughly 15 direct reads, and a screen that calls it on every tap, scroll or heartbeat pays that each time.
+Display data, a user's own rows, and likes, follows, presence and chat that pay nobody belong on `subscribe`, `get` and rule-checked `set`.
+An action that pays money or feeds a paid reward stays behind a function or an invariant.
+Inside a function, read in one `getMany` or `Promise.all`, and write in one `setMany`.
+
 ## The deciding question
 
 > **Does the logic have to LEAVE the boundary?** (call an external API, read a
@@ -71,6 +91,10 @@ the anti-pattern. That logic is now **outside the policy** and bypassable by any
 write path. Push authorization into the function's `auth` rule and the constraint
 into an invariant; keep the function body to the part that genuinely needs to
 leave the boundary.
+
+**One function for every action is the same trap at full size.**
+A single dispatcher (`invoke("api", { action, ... })`) with every collection writable only by that function moves all access control out of the policy, makes every tap a paid function call, and leaves the rules, invariants and hooks unused.
+Give a function to the few actions that must leave the boundary or move money, and let rules carry the rest.
 
 ## Current boundary
 
