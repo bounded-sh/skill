@@ -96,7 +96,7 @@ console needs, with zero god-mode code path. The ownership gates key on
 `@user.id` (the universal stable identity), so they hold for wallet **and**
 email/social logins alike. `@const.ADMIN` is the admin's `@user.id`, not a wallet
 address — a wallet login's id equals its address, so existing wallet-based admin
-values keep working. Pairs with the local dashboard template (`bounded dev`).
+values keep working.
 
 ## Common mistakes
 

@@ -220,7 +220,7 @@ sign-in tokens may be delivered.
 Ownership is refused on both rails.
 A launched oApp belongs to its venue, so a single-app transfer returns
 `oapp_launched`, and the bulk wallet-to-web-login migration
-(`bounded transfer-apps`) skips launched apps and reports them back to you
+(`bounded account transfer-to-web`) skips launched apps and reports them back to you
 under `skippedLaunched` rather than moving them.
 An interactive deploy is refused even when the uploaded bytes are identical to
 what the app already serves.

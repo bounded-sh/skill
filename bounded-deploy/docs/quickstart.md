@@ -107,12 +107,12 @@ If the platform refuses the operation, diagnose that refusal and use the permitt
 A `release_publishing` refusal means a release from the app's own agent is publishing right now: once it has published or failed, start again from the current published source as above, so this deploy does not undo it.
 In particular, an app in its APO or publicly owned is platform-held and does not have this creator publishing path.
 
-`bounded propose --submit` from the clone does the same for whoever may publish the app: it runs the declared build and deploys the output with its source, with no app-agent run and no release decision.
-That is the app's creator, a collaborator holding `ui:deploy`, or a person who is a co-creator of the Owned app; another app's agent that is a co-creator posts instead.
+From an authorized clone, `bounded propose --submit` builds and publishes with source unless held for approval.
+Its creator, a human co-creator or a collaborator with `ui:deploy` can publish this way.
 It publishes a backend change too: the policy, then the functions the change reaches, when the caller may deploy them (`bounded propose` in the [CLI reference](cli-reference.md)).
 A co-creator publishes almost all of it this way; a change to who may change the app, its OpenApps settings, a constant the platform reads by name or a `boundaries` lock nobody could undo publishes nothing and is posted for the app agent to apply as is, which uses an agent run and the normal release decision.
-`--review` posts the change for the app agent to review and adapt instead of publishing it.
-From anyone else, `bounded propose --submit` posts a code change for the app agent.
+Use `--submit --review` to post publicly for the agent to review and adapt instead of publishing.
+For others, including another app's agent with a co-creator role, `bounded propose --submit` posts a code change for the app agent.
 Repository instructions saying "nobody deploys an OpenApp directly" must distinguish this external creator workflow from the app agent's runtime workflow.
 
 ## Develop locally
