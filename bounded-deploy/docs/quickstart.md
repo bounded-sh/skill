@@ -16,11 +16,11 @@ Read only the line range you need.
 | [Initialize](#initialize) | - | L26-L39 |
 | [Deploy](#deploy) | - | L41-L59 |
 | [Publish a web frontend](#publish-a-web-frontend) | - | L61-L84 |
-| [Publish an Owned OpenApps frontend from local source](#publish-an-owned-openapps-frontend-from-local-source) | - | L86-L117 |
-| [Develop locally](#develop-locally) | - | L119-L130 |
-| [Confirm the release](#confirm-the-release) | - | L132-L139 |
-| [Existing project](#existing-project) | - | L141-L146 |
-| [Multiple app IDs from one project](#multiple-app-ids-from-one-project) | - | L148-L182 |
+| [Publish an Owned OpenApps frontend from local source](#publish-an-owned-openapps-frontend-from-local-source) | - | L86-L116 |
+| [Develop locally](#develop-locally) | - | L118-L129 |
+| [Confirm the release](#confirm-the-release) | - | L131-L138 |
+| [Existing project](#existing-project) | - | L140-L145 |
+| [Multiple app IDs from one project](#multiple-app-ids-from-one-project) | - | L147-L181 |
 <!-- toc:end -->
 
 ## Initialize
@@ -108,12 +108,11 @@ A `release_publishing` refusal means a release from the app's own agent is publi
 In particular, an app in its APO or publicly owned is platform-held and does not have this creator publishing path.
 
 From an authorized clone, `bounded propose --submit` builds and publishes with source unless held for approval.
-Use `--review` to post publicly for the app agent instead.
-That is the app's creator, a collaborator holding `ui:deploy`, or a person who is a co-creator of the Owned app; another app's agent that is a co-creator posts instead.
+Its creator, a human co-creator or a collaborator with `ui:deploy` can publish this way.
 It publishes a backend change too: the policy, then the functions the change reaches, when the caller may deploy them (`bounded propose` in the [CLI reference](cli-reference.md)).
 A co-creator publishes almost all of it this way; a change to who may change the app, its OpenApps settings, a constant the platform reads by name or a `boundaries` lock nobody could undo publishes nothing and is posted for the app agent to apply as is, which uses an agent run and the normal release decision.
-`--review` posts the change for the app agent to review and adapt instead of publishing it.
-From anyone else, `bounded propose --submit` posts a code change for the app agent.
+Use `--submit --review` to post publicly for the agent to review and adapt instead of publishing.
+For others, including another app's agent with a co-creator role, `bounded propose --submit` posts a code change for the app agent.
 Repository instructions saying "nobody deploys an OpenApp directly" must distinguish this external creator workflow from the app agent's runtime workflow.
 
 ## Develop locally

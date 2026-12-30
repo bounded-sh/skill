@@ -25,16 +25,16 @@ Read only the line range you need.
 | [Identity & teams](#identity--teams) | `apps delete` - permanent, browser-confirmed app deletion, `update` - native CLI upgrades, Machine-readable onboarding, Project config - `bounded.json`, The per-app marker - `.bounded/app.json` | L58-L403 |
 | [Policy lifecycle](#policy-lifecycle) | Recover an in-progress policy deploy, Will this deploy land? (`bounded deploy preflight`), Is a fresh deploy safe? (`bounded deploy status`), Structured errors and when a recovery command is offered, Exact release provenance, `tests` - policy tests | L405-L821 |
 | [Prompt-driven builds - `create`, `edit`, `builds`](#prompt-driven-builds---create-edit-builds) | - | L823-L894 |
-| [Cloud source sync](#cloud-source-sync) | `propose` / `proposals` - OpenApps code changes | L896-L1016 |
-| [Billing](#billing) | - | L1018-L1039 |
-| [Capabilities - `services`](#capabilities---services) | - | L1041-L1052 |
-| [Open Apps - `oapp`](#open-apps---oapp) | `--constants`, `--environment` | L1054-L1095 |
-| [Backend code & hosting (deployed THROUGH Bounded)](#backend-code--hosting-deployed-through-bounded) | Publication history and concurrent deployments | L1097-L1184 |
-| [Domains](#domains) | - | L1186-L1207 |
-| [Data plane](#data-plane) | `subscribe` - realtime watch from the CLI, `data get` flags (collection reads), `data aggregate` flags, `data search` flags, `data set-many` - per-bundle limit, `data delete`, `--skip-preflight` | L1209-L1345 |
-| [Debugging denied writes - `bounded decisions`](#debugging-denied-writes--bounded-decisions) | - | L1347-L1381 |
-| [Functions (the imperative escape hatch)](#functions-the-imperative-escape-hatch) | - | L1383-L1439 |
-| [Related](#related) | Interrupted site deployments | L1441-L1463 |
+| [Cloud source sync](#cloud-source-sync) | `propose` / `proposals` - OpenApps code changes | L896-L1018 |
+| [Billing](#billing) | - | L1020-L1041 |
+| [Capabilities - `services`](#capabilities---services) | - | L1043-L1054 |
+| [Open Apps - `oapp`](#open-apps---oapp) | `--constants`, `--environment` | L1056-L1097 |
+| [Backend code & hosting (deployed THROUGH Bounded)](#backend-code--hosting-deployed-through-bounded) | Publication history and concurrent deployments | L1099-L1186 |
+| [Domains](#domains) | - | L1188-L1209 |
+| [Data plane](#data-plane) | `subscribe` - realtime watch from the CLI, `data get` flags (collection reads), `data aggregate` flags, `data search` flags, `data set-many` - per-bundle limit, `data delete`, `--skip-preflight` | L1211-L1347 |
+| [Debugging denied writes - `bounded decisions`](#debugging-denied-writes--bounded-decisions) | - | L1349-L1383 |
+| [Functions (the imperative escape hatch)](#functions-the-imperative-escape-hatch) | - | L1385-L1441 |
+| [Related](#related) | Interrupted site deployments | L1443-L1465 |
 <!-- toc:end -->
 
 ## Execution limits
@@ -952,7 +952,9 @@ state, and sends the selected local runner (`codex`, `claude`, `opencode`,
 ### `propose` / `proposals` - OpenApps code changes
 
 `bounded propose` sends the changes in a bounded clone to its OpenApps app, or shows them without sending anything.
-From a caller who may publish the app it publishes them; from anyone else it posts them to the app's page as a code change.
+With `--submit`, an authorized caller can publish immediately.
+A publication hold captures the change for approval without putting it live.
+Use `--submit --review` to post publicly for the agent instead.
 A posted code change grants no write access: it is an idea with its implementation attached, and the app's agent decides whether to build it.
 Even a request to apply a patch as written goes through the app agent's normal release checks and any required approvals.
 Choose one mode; with neither, the command exits without touching anything.
@@ -967,7 +969,7 @@ JSON output returns the exact `diff`, `draftHash`, target labels, title, descrip
 The fingerprint is local comparison evidence, not a content commitment or a proposal id.
 
 `--submit` publishes when the caller may deploy the clone's app frontend: its owner or a holder of `ui:deploy` (`bounded access` reports both), or a person who is a co-creator of an Owned OpenApps app.
-It publishes the whole change, with no app-agent run and no release decision: the policy when the policy file changed (as `bounded deploy` does, without its source sync), then only the functions the change reaches (as `bounded functions deploy` does), then the site, built with the declared build and deployed with its source as `bounded site build` and `bounded site deploy --with-source` do ([creator publishing](quickstart.md#publish-an-owned-openapps-frontend-from-local-source)).
+Without starting an app-agent run, the CLI publishes a changed policy (as `bounded deploy` does, without its source sync), then only the functions the change reaches (as `bounded functions deploy` does), then the site with its source ([creator publishing](quickstart.md#publish-an-owned-openapps-frontend-from-local-source)).
 A function counts as changed when a file its entry imports changes, when its entry in the policy changes, or when the `package-lock.json` it installs from pins other versions of the packages it imports.
 The backend steps need the rights the change uses: `policy:deploy`, `functions:deploy`, and `access:manage` for the policy's `access` block; the owner holds all of them.
 A person who is a co-creator publishes the rest of the backend too, functions and servers that read the app's secrets or act as another identity included.
@@ -988,7 +990,7 @@ On an app whose publication is held for you, the change is captured once for app
 When a later step fails, it returns `publish_incomplete` (in JSON: `code`, `failed`, `published`, `error`, and `refused` when the platform refused that step), says what is already live, and says what to do next: run it again after a plain failure, pass `--review` to hand the rest to the app agent when the platform refused that step, set the editing base again when only that failed, or pull and propose again when someone else published meanwhile or the site went live without its source.
 A policy that drops its `functions` block while the app has functions is refused before anything runs, because the platform would keep them; leave `"functions": {}` to remove them all.
 JSON output is the site deploy's receipt, with `policy` and `functions` fields holding those steps' receipts when they ran.
-`--review` posts the change for the agent to review instead of publishing it, and a `--preview` change is always posted.
+A `--preview` change is always posted.
 The platform still refuses a publish on an app in its APO or publicly owned.
 
 Otherwise `--submit` signs in, uploads the diff as the caller's own public Discussion text file named `code-change.diff`, and calls the venue function `submitCodeChange`, which posts it in the app's Discussion under Ideas as the caller.

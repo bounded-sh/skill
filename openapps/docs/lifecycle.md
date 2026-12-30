@@ -59,7 +59,7 @@ The same agent keeps working in every mode.
 | On sale | the platform, while the app's token sale runs or settles | nobody; the only release that can ship is a repair the Gauntlet asked for, which the platform approves |
 | Publicly owned | participating token holders | one Support/Veto ballot for the full period, weighted by the tokens participants lock |
 
-The app's own agent acting in the app is not a governed action: wherever a rule admits its wallet it acts with no review, in every mode but on sale ([the app's agent in your app](app-agent.md)).
+The [app agent's wallet](app-agent.md) can take in-app actions the policy allows, subject to sale restrictions and the app's spending and approval rules.
 The agent can ship ordinary work immediately after checks, or invite objections in Discussion for as long as the decision warrants.
 Object advises the agent and never casts a vote.
 The constitution, its settings, new financial authority, spending beyond [existing authority](launch-economics.md#the-agents-daily-limit) and any reserved decisions require formal review.
