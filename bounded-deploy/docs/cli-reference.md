@@ -25,16 +25,16 @@ Read only the line range you need.
 | [Identity & teams](#identity--teams) | `apps delete` - permanent, browser-confirmed app deletion, `update` - native CLI upgrades, Machine-readable onboarding, Project config - `bounded.json`, The per-app marker - `.bounded/app.json` | L58-L403 |
 | [Policy lifecycle](#policy-lifecycle) | Recover an in-progress policy deploy, Will this deploy land? (`bounded deploy preflight`), Is a fresh deploy safe? (`bounded deploy status`), Structured errors and when a recovery command is offered, Exact release provenance, `tests` - policy tests | L405-L821 |
 | [Prompt-driven builds - `create`, `edit`, `builds`](#prompt-driven-builds---create-edit-builds) | - | L823-L894 |
-| [Cloud source sync](#cloud-source-sync) | `propose` / `proposals` - OpenApps code changes | L896-L1018 |
-| [Billing](#billing) | - | L1020-L1041 |
-| [Capabilities - `services`](#capabilities---services) | - | L1043-L1054 |
-| [Open Apps - `oapp`](#open-apps---oapp) | `--constants`, `--environment` | L1056-L1097 |
-| [Backend code & hosting (deployed THROUGH Bounded)](#backend-code--hosting-deployed-through-bounded) | Publication history and concurrent deployments | L1099-L1186 |
-| [Domains](#domains) | - | L1188-L1209 |
-| [Data plane](#data-plane) | `subscribe` - realtime watch from the CLI, `data get` flags (collection reads), `data aggregate` flags, `data search` flags, `data set-many` - per-bundle limit, `data delete`, `--skip-preflight` | L1211-L1347 |
-| [Debugging denied writes - `bounded decisions`](#debugging-denied-writes--bounded-decisions) | - | L1349-L1383 |
-| [Functions (the imperative escape hatch)](#functions-the-imperative-escape-hatch) | - | L1385-L1441 |
-| [Related](#related) | Interrupted site deployments | L1443-L1465 |
+| [Cloud source sync](#cloud-source-sync) | `propose` / `proposals` - OpenApps code changes | L896-L1022 |
+| [Billing](#billing) | - | L1024-L1045 |
+| [Capabilities - `services`](#capabilities---services) | - | L1047-L1058 |
+| [Open Apps - `oapp`](#open-apps---oapp) | `--constants`, `--environment` | L1060-L1101 |
+| [Backend code & hosting (deployed THROUGH Bounded)](#backend-code--hosting-deployed-through-bounded) | Publication history and concurrent deployments | L1103-L1190 |
+| [Domains](#domains) | - | L1192-L1213 |
+| [Data plane](#data-plane) | `subscribe` - realtime watch from the CLI, `data get` flags (collection reads), `data aggregate` flags, `data search` flags, `data set-many` - per-bundle limit, `data delete`, `--skip-preflight` | L1215-L1351 |
+| [Debugging denied writes - `bounded decisions`](#debugging-denied-writes--bounded-decisions) | - | L1353-L1387 |
+| [Functions (the imperative escape hatch)](#functions-the-imperative-escape-hatch) | - | L1389-L1445 |
+| [Related](#related) | Interrupted site deployments | L1447-L1469 |
 <!-- toc:end -->
 
 ## Execution limits
@@ -953,7 +953,7 @@ state, and sends the selected local runner (`codex`, `claude`, `opencode`,
 
 `bounded propose` sends the changes in a bounded clone to its OpenApps app, or shows them without sending anything.
 With `--submit`, an authorized caller can publish immediately.
-A publication hold captures the change for approval without putting it live.
+An agent release hold alone does not stop the creator publishing directly.
 Use `--submit --review` to post publicly for the agent instead.
 A posted code change grants no write access: it is an idea with its implementation attached, and the app's agent decides whether to build it.
 Even a request to apply a patch as written goes through the app agent's normal release checks and any required approvals.
@@ -986,7 +986,11 @@ An app agent cannot issue invitations as a co-creator.
 A change the caller may not deploy publishes nothing and is posted with `--apply`, and so is one the platform refuses at its first step; the post's JSON receipt then says why, with `published: false` and a `reason`.
 It publishes only from a clone that holds the app's published source, on the app's own branch and against that source (no `--base`): when the app moved on since the last `bounded pull`, it publishes nothing and asks you to pull first.
 It refuses to deploy over a backend that changed after it read it: its policy and functions deploys name the policy revision it read, and the platform refuses them once that revision moved, so nothing is published when the first step is refused.
-On an app whose publication is held for you, the change is captured once for approval and nothing goes live, as a site-only change already is.
+On a live Owned app, disabling direct CLI publishing on the Constitution page stops human creators and co-creators from publishing their own changes directly.
+The creator can submit a held change for approval.
+Other callers need an existing deploy grant and a hold on that grant for automatic capture, so co-creator status alone is insufficient.
+Check the receipt for a candidate and its status.
+If capture is refused and the diff is safe to share publicly, use `--submit --review` to request review in Discussion.
 When a later step fails, it returns `publish_incomplete` (in JSON: `code`, `failed`, `published`, `error`, and `refused` when the platform refused that step), says what is already live, and says what to do next: run it again after a plain failure, pass `--review` to hand the rest to the app agent when the platform refused that step, set the editing base again when only that failed, or pull and propose again when someone else published meanwhile or the site went live without its source.
 A policy that drops its `functions` block while the app has functions is refused before anything runs, because the platform would keep them; leave `"functions": {}` to remove them all.
 JSON output is the site deploy's receipt, with `policy` and `functions` fields holding those steps' receipts when they ran.
@@ -998,7 +1002,7 @@ The app's Discussion rules decide who may post (some apps ask posters to hold th
 The change is public.
 Before anything is posted, the command refuses binary files and env or key files (`.env`, `.env.*`, `*.pem`, `*.key`).
 Keep `--title` to one line of at most 200 characters and `--description` to at most 1500, and the whole post must fit 2000 bytes, so non-English text can hit that limit sooner; the command checks these before uploading anything, and the venue refuses longer.
-`--slug` is required with `--submit`: the name in the app page's address.
+`--submit` defaults to the clone's app, and `--slug` specifies the name in the app page's address.
 `--venue-app-id` overrides the environment's venue (production `beta.openapps.xyz`, staging `staging.openapps.xyz`).
 JSON output for a posted change returns `venueAppId`, `rootAppId`, `messageId`, `fileId`, `base`, and `files`.
 
