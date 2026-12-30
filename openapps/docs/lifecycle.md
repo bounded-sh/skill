@@ -14,11 +14,11 @@ Read only the line range you need.
 | [The three modes](#the-three-modes) | - | L51-L73 |
 | [The automatic check](#the-automatic-check) | - | L75-L87 |
 | [Running an Owned app's agent on your own computer](#running-an-owned-apps-agent-on-your-own-computer) | - | L89-L118 |
-| [From Owned to publicly owned](#from-owned-to-publicly-owned) | - | L120-L151 |
-| [Backing before the sale](#backing-before-the-sale) | - | L153-L163 |
-| [What requesting an APO requires](#what-requesting-an-apo-requires) | - | L165-L192 |
-| [oApps run on mainnet](#oapps-run-on-mainnet) | - | L194-L207 |
-| [Source sync](#source-sync) | - | L209-L246 |
+| [From Owned to publicly owned](#from-owned-to-publicly-owned) | - | L120-L154 |
+| [Backing before the sale](#backing-before-the-sale) | - | L156-L166 |
+| [What requesting an APO requires](#what-requesting-an-apo-requires) | - | L168-L195 |
+| [oApps run on mainnet](#oapps-run-on-mainnet) | - | L197-L210 |
+| [Source sync](#source-sync) | - | L212-L249 |
 <!-- toc:end -->
 
 ## One app and its agent, from the start
@@ -121,7 +121,10 @@ Each run reports the model and token usage; Codex reports gross token usage for 
 
 1. **Owned: build locally or with the agent.** An external coding agent acting for the creator can use [direct frontend publishing](../../bounded-deploy/docs/quickstart.md#publish-an-owned-openapps-frontend-from-local-source) without an app-agent run, subject to the platform's checks.
    The app's own agent works on previews and submits the actual release for checks, including when using your connected computer.
-   In Automatic mode the creator can let the agent choose what to build, while retaining formal decision rights and any explicit release hold.
+   Automatic lets the agent choose worthwhile work.
+   While Owned, the creator and co-creators have equal final say over product direction within the constitution.
+   After APO, that authority ends unless the active constitution grants it explicitly.
+   Product direction cannot waive a release hold or grant spending or approval rights.
    A release publishes the app to Solana mainnet (see [oApps run on mainnet](#oapps-run-on-mainnet)).
 2. **Request the APO.** The creator submits the storefront (name, ticker, description, images), the constitution, and accepts the terms: see [what requesting an APO requires](#what-requesting-an-apo-requires).
    The platform checks the saved declaration and holds the app as soon as the request succeeds.
