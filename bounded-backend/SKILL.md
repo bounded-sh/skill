@@ -27,7 +27,7 @@ Building one of the five most common app shapes? Take the [quick path](docs/quic
 
 | Task or term | Read |
 |---|---|
-| One-screen syntax & policy design checklist: field types, variables, operators, top-level blocks, `isPassthrough`, where logic goes | [policy cheat sheet](docs/policy-cheat-sheet.md) |
+| Writing or changing a policy: shape, field types, variables, operators, `isPassthrough`, onchain or offchain, live-policy changes, local tests, refusals | [policy cheat sheet](docs/policy-cheat-sheet.md) |
 | Generate or repair a policy from an app description | [policy generation](docs/policy-generation-guide.md) |
 | Complete policy examples by intent (marketplace, escrow, vaults, staking, tokens) | [examples index](docs/examples.md) |
 | Worked multi-collection policies (team SaaS, marketplace) | [examples](docs/policy-examples.md) |

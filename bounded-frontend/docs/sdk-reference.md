@@ -15,14 +15,14 @@ Read only the line range you need.
 | [Setup](#setup) | `npm audit` reports a moderate `uuid` advisory - here is the fix | L45-L136 |
 | [Read - `get` / `getMany`](#read---get--getmany) | - | L138-L186 |
 | [Search & aggregate - `search` / `count` / `aggregate` / `queryAggregate`](#search--aggregate---search--count--aggregate--queryaggregate) | - | L188-L212 |
-| [Write - `set` / `setMany`](#write---set--setmany) | Delete / `set(path, null)`, Server-resolved field values - `increment` / `serverTimestamp` | L214-L357 |
-| [Subscribe (live) - `subscribe`](#subscribe-live---subscribe) | Never poll a collection | L359-L462 |
-| [Files - `setFile` / `getFiles`](#files---setfile--getfiles) | What `setFile` returns | L464-L520 |
-| [Policy queries & expressions - `runQuery` / `runExpression`](#policy-queries--expressions---runquery--runexpression) | Batch your queries | L522-L568 |
-| [Collaborators - managed via the CLI (not the SDK)](#collaborators---managed-via-the-cli-not-the-sdk) | - | L570-L582 |
-| [Auth (client) - `login` / `logout` / `getCurrentUser` / `useAuth`](#auth-client---login--logout--getcurrentuser--useauth) | The unified login widget - `openBoundedWidget` | L584-L737 |
-| [`@bounded-sh/server` - `createWalletClient`](#bounded-shserver---createwalletclient) | Verifying webhooks - `verifyWebhook`, Invoking a function - `functions.invoke` | L739-L879 |
-| [Related](#related) | - | L881-L888 |
+| [Write - `set` / `setMany`](#write---set--setmany) | Delete / `set(path, null)`, Server-resolved field values - `increment` / `serverTimestamp` | L214-L359 |
+| [Subscribe (live) - `subscribe`](#subscribe-live---subscribe) | Never poll a collection | L361-L464 |
+| [Files - `setFile` / `getFiles`](#files---setfile--getfiles) | What `setFile` returns | L466-L522 |
+| [Policy queries & expressions - `runQuery` / `runExpression`](#policy-queries--expressions---runquery--runexpression) | Batch your queries | L524-L570 |
+| [Collaborators - managed via the CLI (not the SDK)](#collaborators---managed-via-the-cli-not-the-sdk) | - | L572-L584 |
+| [Auth (client) - `login` / `logout` / `getCurrentUser` / `useAuth`](#auth-client---login--logout--getcurrentuser--useauth) | The unified login widget - `openBoundedWidget` | L586-L739 |
+| [`@bounded-sh/server` - `createWalletClient`](#bounded-shserver---createwalletclient) | Verifying webhooks - `verifyWebhook`, Invoking a function - `functions.invoke` | L741-L883 |
+| [Related](#related) | - | L885-L892 |
 <!-- toc:end -->
 
 **Two packages, one operation surface.** The SDK ships as two npm packages:
@@ -213,7 +213,7 @@ Details and CLI equivalents: [queries.md](../../bounded-backend/docs/queries.md)
 
 ## Write - `set` / `setMany`
 
-`set(path, document)` is sugar for a one-element `setMany`. `setMany([...])` is
+`set(path, document)` is sugar for a one-element `setMany`. An update merges into the stored record, so send only the fields that change. `setMany([...])` is
 **one atomic transaction**: every rule, hook, and invariant passes for the whole
 batch or nothing commits. This is what makes transfers under `conserve` and
 guard-then-write composition safe.
@@ -273,7 +273,9 @@ For a headless keypair, prefer the CLI's `data set --skip-preflight` path so app
 
 Inside Bounded Functions, the same batch shape is available as
 `ctx.bounded.setMany([{ path, document }, ...])`; it targets the same data-plane
-transaction path and is the right API for function-assembled settlements.
+transaction path and is the right API for function-assembled settlements. Everything
+`ctx.bounded` has, and where it differs from this page:
+[the `ctx` API](../../bounded-backend/docs/functions.md#write-a-function-the-ctx-api).
 
 ### Delete / `set(path, null)`
 
@@ -873,6 +875,8 @@ export default async function syncStripe(_args, ctx) {
   // ... use customerId; ignore any customerId/userId the caller passed.
 }
 ```
+
+A function that calls `ctx.ai`, `ctx.services.invoke` or `ctx.browser` needs an `Idempotency-Key` in `headers`; [send the same key to retry](../../bounded-backend/docs/functions.md#from-typescript).
 
 Full guide (declare in policy, write the `ctx` API, deploy, secrets, limits, what
 policy still enforces): [functions.md](../../bounded-backend/docs/functions.md). See its

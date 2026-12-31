@@ -1,6 +1,6 @@
 # Quick path
 
-The five most common builds, one target each. Open exactly the page named; pull the [cheat sheet](policy-cheat-sheet.md) for syntax and stop there unless the task outgrows it.
+The five most common builds, one target each. Open exactly the page named; pull the [cheat sheet](policy-cheat-sheet.md) for syntax, tests and refusals, and stop there unless the task outgrows it.
 
 | Building | Open exactly | You will also need |
 |---|---|---|
