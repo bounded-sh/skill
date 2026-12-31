@@ -158,7 +158,7 @@ Deleting apps never frees the window; a creation counts from its birth time
 until it leaves the 24-hour window.
 
 When project creation returns `429 project_daily_limit_exceeded` (every
-creation lane, including `bounded create`, `bounded deploy --create`, and
+creation lane, including `bounded deploy --create`, and
 `ctx.apps.create`, refuses with this same code):
 
 1. Do not retry the create operation before the window reopens.

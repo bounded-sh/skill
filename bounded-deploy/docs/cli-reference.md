@@ -26,15 +26,15 @@ Read only the line range you need.
 | [Policy lifecycle](#policy-lifecycle) | Recover an in-progress policy deploy, Will this deploy land? (`bounded deploy preflight`), Is a fresh deploy safe? (`bounded deploy status`), Structured errors and when a recovery command is offered, Exact release provenance, `tests` - policy tests | L394-L778 |
 | [An app with its own agent - `create`, `bring`, `page`](#an-app-with-its-own-agent---create-bring-page) | - | L780-L809 |
 | [Cloud source sync](#cloud-source-sync) | `propose` / `proposals` - OpenApps code changes | L811-L925 |
-| [Billing](#billing) | - | L927-L943 |
-| [Capabilities - `services`](#capabilities---services) | - | L945-L954 |
-| [Open Apps - `oapp`](#open-apps---oapp) | `--constants`, `--environment` | L956-L997 |
-| [Backend code & hosting (deployed THROUGH Bounded)](#backend-code--hosting-deployed-through-bounded) | Publication history and concurrent deployments | L999-L1084 |
-| [Domains](#domains) | - | L1086-L1106 |
-| [Data plane](#data-plane) | `subscribe` - realtime watch from the CLI, `data get` flags (collection reads), `data aggregate` flags, `data search` flags, `data set-many` - per-bundle limit, `data delete`, `--skip-preflight` | L1108-L1244 |
-| [Debugging denied writes - `bounded decisions`](#debugging-denied-writes---bounded-decisions) | - | L1246-L1280 |
-| [Functions (the imperative escape hatch)](#functions-the-imperative-escape-hatch) | - | L1282-L1330 |
-| [Related](#related) | Interrupted site deployments | L1332-L1354 |
+| [Billing](#billing) | - | L927-L942 |
+| [Capabilities - `services`](#capabilities---services) | - | L944-L953 |
+| [Open Apps - `oapp`](#open-apps---oapp) | `--constants`, `--environment` | L955-L996 |
+| [Backend code & hosting (deployed THROUGH Bounded)](#backend-code--hosting-deployed-through-bounded) | Publication history and concurrent deployments | L998-L1083 |
+| [Domains](#domains) | - | L1085-L1105 |
+| [Data plane](#data-plane) | `subscribe` - realtime watch from the CLI, `data get` flags (collection reads), `data aggregate` flags, `data search` flags, `data set-many` - per-bundle limit, `data delete`, `--skip-preflight` | L1107-L1243 |
+| [Debugging denied writes - `bounded decisions`](#debugging-denied-writes---bounded-decisions) | - | L1245-L1279 |
+| [Functions (the imperative escape hatch)](#functions-the-imperative-escape-hatch) | - | L1281-L1329 |
+| [Related](#related) | Interrupted site deployments | L1331-L1353 |
 <!-- toc:end -->
 
 ## Execution limits
@@ -927,8 +927,7 @@ It accepts `--app-id`, `--venue-app-id`, `--slug`, and `--limit`.
 ## Billing
 
 `bounded billing ...` manages the caller's own Bounded account: its credits and
-the Stripe Customer Portal. There are no plans: the server refuses
-`billing checkout` and `upgrade` with `invalid_billing_kind`.
+the Stripe Customer Portal. There are no plans.
 
 | Command | Does | Example |
 |---|---|---|
