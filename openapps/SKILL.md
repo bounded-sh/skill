@@ -27,7 +27,7 @@ If `npx openapps bring --help` fails, run `npm install -D openapps@latest` first
 
 Project config is `openapps.json`. An older project's `bounded.json` still works; `openapps.json` wins when a directory holds both.
 
-The app's agent ignores `AGENTS.md`/`CLAUDE.md`; full runs read `OPENAPPS.md` at repo root (8,192-byte cap) plus relative Markdown links at the latest published release. Replies and checks read the constitution alone (put who it listens to and hard rules in the Constitution page, not `OPENAPPS.md`).
+The app's agent takes no standing instructions from a file in the repo, `AGENTS.md` and `CLAUDE.md` included. They live in the app's constitution, which every run, reply and check reads: who it listens to, how it works and its hard rules.
 
 ## Once the app has its own agent
 

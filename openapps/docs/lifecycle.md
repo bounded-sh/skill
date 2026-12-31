@@ -238,7 +238,7 @@ The deployment must still be the live one and the revision the app's current sou
 On `direct_source_head_changed`, `direct_source_site_changed`, or `direct_source_base_unavailable`, redeploy with `--with-source` and attach the new revision.
 
 A draft whose site you published this way can be handed to one person as their own copy (a claim-only personal version) only if its attached source is exactly the source the app was installed with plus one new top-level folder, say `site/`, that holds exactly the served files at the same paths:
-- No other file is added, removed or changed: not `policy.json`, `package.json`, `OPENAPPS.md`, `README.md`, `src/` or `.gitignore`, and no file mode (no symlinks or executables).
+- No other file is added, removed or changed: not `policy.json`, `package.json`, `README.md`, `src/` or `.gitignore`, and no file mode (no symlinks or executables).
 - The one other allowed change is `build` in `openapps.json`, set exactly to `{"command":"rm -rf dist && cp -R site dist","output":"dist"}`; or leave it as installed.
 - The folder name is plain (letters, digits, `.`, `_`, `-`, starting with a letter or digit, not ending in `.`; not `dist`, `node_modules`, a Windows device name like `CON` or `LPT1`, or any installed top-level name in any letter case), and nothing in it has a `.git*` name.
 - Every file in it is a regular file served byte for byte at the same path, and no text file in it names the app's id or its root app id.
