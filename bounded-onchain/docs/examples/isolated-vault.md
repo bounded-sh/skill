@@ -76,6 +76,3 @@ Vault ids must not parse as a Solana pubkey (never a wallet address or an `Addre
 - `@TokenPlugin.getBalance($vaultId, ...) >= @newData.amount` gates against the pot's real chain balance, not app bookkeeping.
 - All three collections are append-only (`update`/`delete` `"false"`), so history is immutable and `owner` needs no preservation clause.
 - Only this template creates accounts from `$vaultId`, so the app-global id namespace cannot alias another collection's pots; prefix the id if you add a second account-creating collection.
-
-## Related
-

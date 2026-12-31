@@ -2,9 +2,7 @@
 
 Use this path for a new project and for ordinary releases: you author the policy
 and the client, and the CLI ships them.
-
-To have Bounded's build agent write the app from a prompt instead, and to
-iterate on it with more prompts, see [Prompt-driven builds](cli-reference.md#prompt-driven-builds---create-edit-builds).
+For a new app from an idea, `npx openapps create "<idea>"` makes the app and its own agent, which writes it ([An app with its own agent](cli-reference.md#an-app-with-its-own-agent---create-bring-page)).
 
 <!-- toc:start -->
 ## Contents
@@ -13,14 +11,14 @@ Read only the line range you need.
 
 | Section | Subsections | Lines |
 |---|---|---|
-| [Initialize](#initialize) | - | L26-L39 |
-| [Deploy](#deploy) | - | L41-L59 |
-| [Publish a web frontend](#publish-a-web-frontend) | - | L61-L84 |
-| [Publish an Owned OpenApps frontend from local source](#publish-an-owned-openapps-frontend-from-local-source) | - | L86-L116 |
-| [Develop locally](#develop-locally) | - | L118-L129 |
-| [Confirm the release](#confirm-the-release) | - | L131-L138 |
-| [Existing project](#existing-project) | - | L140-L145 |
-| [Multiple app IDs from one project](#multiple-app-ids-from-one-project) | - | L147-L181 |
+| [Initialize](#initialize) | - | L24-L37 |
+| [Deploy](#deploy) | - | L39-L57 |
+| [Publish a web frontend](#publish-a-web-frontend) | - | L59-L81 |
+| [Publish an Owned OpenApps frontend from local source](#publish-an-owned-openapps-frontend-from-local-source) | - | L83-L113 |
+| [Develop locally](#develop-locally) | - | L115-L126 |
+| [Confirm the release](#confirm-the-release) | - | L128-L135 |
+| [Existing project](#existing-project) | - | L137-L142 |
+| [Multiple app IDs from one project](#multiple-app-ids-from-one-project) | - | L144-L178 |
 <!-- toc:end -->
 
 ## Initialize
@@ -70,8 +68,7 @@ A plain static site with no build step keeps its files in a folder of their own,
 Never publish the project folder itself: every file in it would go public, its policy and config included.
 
 The CLI packages the directory as one deterministic gzip-tar artifact and uploads it directly or through resumable multipart transport when needed.
-It does not sync project source unless `sourcePush` or `--with-source` explicitly requests that separate workflow.
-A changed site published without its source leaves an OpenApps app's source page with nothing to show, so confirm `"sourcePush": true` is in `bounded.json` (see [source-sync.md](source-sync.md#a-site-published-without-its-source)).
+From the folder linked to the app it also syncs the project source, which an OpenApps app's source page needs (see [source-sync.md](source-sync.md)).
 
 If the upload receipt reports `liveUrlStatus: "not_mapped"` and the app has no mapped slug or active custom domain, claim a unique slug or follow the [custom-domain guide](domains.md).
 Keep an existing mapping unchanged.
@@ -113,12 +110,12 @@ It publishes a backend change too: the policy, then the functions the change rea
 A co-creator publishes almost all of it this way; a change to who may change the app, its OpenApps settings, a constant the platform reads by name or a `boundaries` lock nobody could undo publishes nothing and is posted for the app agent to apply as is, which uses an agent run and the normal release decision.
 Use `--submit --review` to post publicly for the agent to review and adapt instead of publishing.
 For others, including another app's agent with a co-creator role, `bounded propose --submit` posts a code change for the app agent.
-Repository instructions saying "nobody deploys an OpenApp directly" must distinguish this external creator workflow from the app agent's runtime workflow.
+Repository instructions saying "nobody deploys an OpenApp directly" are about the app agent's own releases, not this creator workflow.
 
 ## Develop locally
 
 You do not need to publish to iterate. Run the frontend on a local dev server
-against the deployed backend — data calls work from `http://localhost`
+against the deployed backend - data calls work from `http://localhost`
 immediately. Only hosted login checks origins; register your dev origin once
 (owner-run, port-exact, ~30s to take effect):
 

@@ -1,6 +1,6 @@
 # Billing & Usage
 
-Public plan limits, shared account credits, usage warnings, and payment recovery.
+Shared account credits, limits, usage warnings, and payment recovery.
 
 <!-- toc:start -->
 ## Contents
@@ -9,56 +9,34 @@ Read only the line range you need.
 
 | Section | Subsections | Lines |
 |---|---|---|
-| [Public Model](#public-model) | - | L26-L61 |
-| [Transparent Fees](#transparent-fees) | - | L63-L75 |
-| [Checking Status](#checking-status) | - | L77-L106 |
-| [Function runs are funded before they start](#function-runs-are-funded-before-they-start) | - | L108-L117 |
-| [Sponsored on-chain writes](#sponsored-on-chain-writes) | - | L119-L126 |
-| [Credit alerts](#credit-alerts) | - | L128-L149 |
-| [Usage Alerts](#usage-alerts) | - | L151-L173 |
-| [Preview Budgets](#preview-budgets) | - | L175-L181 |
-| [Project Creation Limits](#project-creation-limits) | - | L183-L229 |
-| [Handling Limit Errors](#handling-limit-errors) | - | L231-L264 |
-| [App Payments](#app-payments) | - | L266-L278 |
-| [Related](#related) | - | L280-L286 |
+| [Public Model](#public-model) | - | L26-L39 |
+| [Transparent Fees](#transparent-fees) | - | L41-L53 |
+| [Checking Status](#checking-status) | - | L55-L80 |
+| [Function runs are funded before they start](#function-runs-are-funded-before-they-start) | - | L82-L89 |
+| [Sponsored on-chain writes](#sponsored-on-chain-writes) | - | L91-L98 |
+| [Credit alerts](#credit-alerts) | - | L100-L117 |
+| [Usage Alerts](#usage-alerts) | - | L119-L140 |
+| [Preview Budgets](#preview-budgets) | - | L142-L148 |
+| [Project Creation Limits](#project-creation-limits) | - | L150-L191 |
+| [Handling Limit Errors](#handling-limit-errors) | - | L193-L225 |
+| [App Payments](#app-payments) | - | L227-L239 |
+| [Related](#related) | - | L241-L247 |
 <!-- toc:end -->
 
 ## Public Model
 
-Bounded uses one shared credit balance for each payer.
+Bounded has no plans: use is paid from one shared credit balance for each payer, at $0.05 a credit.
 Ordinary apps billed to an account share that account's credits for AI builds, runtime AI, infrastructure, and managed services.
 An independently funded project uses its own payer balance.
-Plan limits and optional app spending caps are separate restrictions; buying credits does not raise them.
+Optional app spending caps are a separate restriction; buying credits does not raise them.
 
-| Plan | Included account credits | Simultaneous builds |
-|---|---|---|
-| Free | Up to 5 courtesy credits per calendar month, subject to availability | 1 |
-| Pro ($25/month) | 500 credits per monthly billing period | 2 |
-| Team ($99/month) | 1,980 credits per monthly billing period | 5 |
-
-Free courtesy credits cover infrastructure and managed services, excluding AI, and expire at calendar month-end.
-They depend on a shared monthly promotional budget; a refused courtesy grant does not remove purchased credits.
-All plans, including Free, can purchase account credits; purchased credits can fund AI on Free.
-Subscription credits expire at the end of the paid billing period and cannot be transferred.
+An account gets 5 free credits once in its life, the first time its empty balance is about to stop something, within a monthly budget shared by all accounts.
+They pay for hosting and managed services, never AI or an x402 payment, and do not expire.
 Purchased credits do not expire; card processing fees reduce the amount added.
-There is no daily AI Build entitlement.
-Enterprise and comped credit arrangements must be checked in the account's actual billing view.
+The checkout sells only credits (`kind: "credits_topup"`), 20 to 10,000 at a time.
 
-The public checkout flow sells the two monthly subscriptions (`kind: "pro" | "team"`) and account credit purchases (`kind: "credits_topup"`).
-`pro_annual` and `team_annual` remain settlement vocabulary for subscriptions sold before annual acquisition retired.
-Legacy annual invoices grant the paid year's credit amount once, expiring at that annual period's end.
-The old AI/services and infrastructure top-up products are retired.
-
-Custom domains are also a paid feature.
-Creating a custom domain link requires the app owner's effective paid entitlement; existing links may be removed or disabled after a downgrade.
-
-Billing snapshots report money and plan limits separately.
-Do not interpret an included-credit policy as an available balance or a promise that an unpaid invoice has granted credit.
 A positive balance does not override a quantity, concurrency, or spending limit.
 Usage collection and enforcement differ by capability; do not promise that every credit debit is synchronous or that every runtime operation immediately stops when a balance is exhausted.
-
-Do not explain pricing with unpublished provider costs, margin targets, private payment details, or non-public service details.
-Use the public plan, usage snapshot, and checkout flow.
 
 ## Transparent Fees
 
@@ -80,18 +58,14 @@ Use the public surfaces:
 
 ```bash
 bounded billing status
-bounded billing checkout --plan pro          # or --plan team
 bounded billing topup --credits 100          # buy account credits; review checkout terms
 bounded billing portal
 ```
 
-Checkout and top-up wait for the payment to be APPLIED and say whether it
-landed; a completed Stripe checkout is not yet an applied plan.
+The top-up waits for the payment to be applied and says whether it landed; a completed Stripe checkout is not yet added credit.
 
 `bounded billing status` shows the authoritative account credit pool when available.
 In JSON, use `.credits.pool.available` for available account credits and `.credits.pool.reserved` for held credits.
-`billingModel: "pool"` responses omit the retired split-bucket fields.
-`creditPolicy.grant` describes the included offer and its restrictions, not additional available funds.
 A healthy new account can have zero credits even before a ledger row exists.
 “Billing temporarily unavailable.” means the balance could not be read; it does not mean zero credit or that the user is signed out.
 Retry the status read later, and do not initiate another payment to recover one that has already been paid.
@@ -107,34 +81,28 @@ The hosted dashboard's Billing tab shows, per app, the metered usage at posted p
 
 ## Function runs are funded before they start
 
-Every Bounded Function run (public HTTP, `/invoke`, scheduled, queued, webhook, browser, live) takes a reservation on the payer's credit pool before any code loads, and settles it at the run's measured cost when the run ends.
-A payer with no available credits gets no run: the caller receives `402 insufficient_funds` (or an `allocation_*` code when an app spending allocation is the limit) with a `retry` block, nothing executes, nothing is charged, and the very next call after credits arrive runs with no reset or redeploy.
-A Free account's monthly courtesy credit is minted on the first run of the month before that check, so an idle Free app wakes up on its own.
-When billing itself cannot answer, the caller receives `503` with `services_billing_unavailable`, `courtesy_renewal_unavailable`, `ledger_capacity_exhausted` or `admission_protocol_unavailable` and a `Retry-After`; that is an outage, not a balance, and the run is safe to retry.
-Per-app usage caps still refuse with `429 usage_cap_exceeded` before any money moves.
+Every Bounded Function run (public HTTP, `/invoke`, scheduled, queued, webhook, browser, live) checks that its payer has credits before any code loads; nothing is held, and what the run used is charged afterwards like all other app usage.
+A payer with no available credits gets no run: the caller receives `402 insufficient_funds` with a `retry` block, nothing executes, nothing is charged, and runs start again after credits arrive with no reset or redeploy.
+When billing itself cannot answer, the caller receives `503` with `services_billing_unavailable`, `app_billing_unavailable` or `admission_protocol_unavailable`; that is an outage, not a balance, and the run is safe to retry.
+Per-app usage caps refuse with `429 usage_cap_exceeded`.
 A refused run is not a failed run: it is reported separately in analytics (`function_refused`) and never appears in `bounded functions logs` as an execution.
-A run's own datastore reads and writes are covered by that run's reservation, so a running function is never cut off mid-flight by a balance that reached zero while it was executing.
 The exact caller-facing codes are listed in [public functions](../../bounded-backend/docs/public-functions.md#refusals---nothing-ran-nothing-was-charged).
 
 ## Sponsored on-chain writes
 
 An app on a Solana network can have Bounded's sponsor pay the network fee and rent of its users' writes.
 The app's credits are charged the sponsor's actual on-chain debit at cost plus our markup, held at the quote before the sponsor signs and settled when the transaction lands; a transaction that never lands is released.
-The setting is per app, owner-only: `PUT /app/<appId>/gas-sponsorship` with `{ "mode": "never" | "always" | "function", "function"?: "<name>", "receipt"?: "<name>" }`.
+The setting is per app, for its owner or an admin collaborator: `PUT /app/<appId>/gas-sponsorship` with `{ "mode": "never" | "always" | "function", "function"?: "<name>", "receipt"?: "<name>" }`.
 In `function` mode the app's own function decides per write, and an optional receipt function receives every settled write; both contracts are in [functions.md](../../bounded-backend/docs/functions.md#gas-sponsorship-functions).
 Writes the sponsor cannot fund are refused with `402 sponsorship_refused` (nothing is signed, nothing is charged) or `503 sponsorship_unavailable` (retry).
 The hosted dashboard's Billing tab lists each settled sponsored write with its signature, fee and rent.
 
 ## Credit alerts
 
-The account's email receives three kinds of notice, each derived from the pool's real readings:
+An app with its own agent has its own credit pool, and emails its owner and co-creators from its own mailbox:
 
-- **Credits run out in N days** - sent once when the past week's spend rate would empty the pool within three days. The message states the available credits and the derived daily burn as whole credits per day (a fractional rate is rounded UP to whole credits per day, so any positive spend shows at least one credit a day and never a raw fraction or zero); when there is no positive spend rate to forecast from, no forecast is sent.
-- **Your credit pool is empty** - sent when the pool reaches zero, listing the apps linked to this account.
-- **Reminder: your credit pool is still empty** - weekly while it stays empty, up to a fixed number of reminders.
-
-Each says exactly what stops: functions that need those credits cannot start new runs; runs already in progress and live data connections may continue; static pages stay online; new credits may also cover earlier usage.
-The dashboard shows a banner on each app whose payer is empty.
+- once when the pool holds less than three days of the app's spending, with no reminder, and not while its agent on Automatic refills it;
+- once when its agent stops for lack of credits.
 
 When usage data is available, explain it in user terms:
 
@@ -150,8 +118,7 @@ When usage data is available, explain it in user terms:
 
 ## Usage Alerts
 
-When helping build, deploy, or debug a Bounded app, mention the current plan and
-any non-empty `alerts[]` if usage data is available.
+When helping build, deploy, or debug a Bounded app, mention any non-empty `alerts[]` if usage data is available.
 
 Re-check usage after meaningful load-producing work:
 
@@ -166,9 +133,9 @@ Treat alert levels as user-facing severity:
 
 | Level | Meaning |
 |---|---|
-| `warn` | approaching a plan limit |
-| `critical` | urgent upgrade, reduce-volume, or cap-adjustment action |
-| `exceeded` | blocked until usage drops or the plan/cap changes |
+| `warn` | approaching a limit |
+| `critical` | reduce volume or adjust the cap now |
+| `exceeded` | blocked until usage drops or the cap changes |
 
 Do not invent thresholds. Use the values returned in the usage snapshot.
 
@@ -176,15 +143,14 @@ Do not invent thresholds. Use the values returned in the usage snapshot.
 
 A preview app (a disposable testbed copy) is born with a budget that is also its spend caps, and it sends no usage-alert mail.
 When it is spent, its backend refuses writes, functions and new connections with `429 preview_budget_exhausted`, and `bounded cap set` on it answers `409 preview_budget_immutable`.
-Both carry the only way forward: the parent's owner adds 1 to 20 credits with `bounded preview topup <credits> --preview <preview-app-id> --app-id <parent-app-id>`.
+Both carry the only way forward: the parent's owner, or the co-creator who made the preview, adds 1 to 20 credits with `bounded preview topup <credits> --preview <preview-app-id> --app-id <parent-app-id>`.
 Those credits come from the app's own ledger (for an OpenApps app, the one that pays its agent), so stop and ask the owner before running it on their behalf; the server also refuses a top-up that would leave that ledger below one day of the agent's limit, or push one preview past 100 credits of top-ups.
 A `409 preview_payer_changed` means the app changed hands and the preview still bills its previous owner: it cannot be topped up, so make a new preview instead.
 
 ## Project Creation Limits
 
 Project creation is account-scoped and rate-limited, not capped in total.
-A Free account can hold any number of projects but can create at most 20 per
-rolling 24 hours; Pro, Team, and Enterprise accounts have no creation limit.
+An account can hold any number of projects but can create at most 20 per rolling 24 hours.
 Only user-owned project creations count: managed OpenApps child apps and
 preview apps are exempt, and bringing an existing app into OpenApps is not a
 creation.
@@ -204,7 +170,7 @@ creation lane, including `bounded create`, `bounded deploy --create`, and
    The `Retry-After` header carries the same wait in seconds.
    A `resetsAtMs` of `null` (and no `Retry-After`) means nothing counted will
    free capacity: the account's limit is `0`, so waiting will not help and only
-   an upgrade or an operator change can.
+   an operator change can.
 3. Tell the user when the next create fits, using `resetsAtMs`.
    The server's `message` already says this in plain words.
 4. If the user does not want to wait, run `bounded apps list --json` to
@@ -220,13 +186,9 @@ creation lane, including `bounded create`, `bounded deploy --create`, and
 6. If the response says the key is unlinked, recommend `bounded link --email
    <their email>` first so the CLI key and web account share one account
    window.
-7. If the user wants the limit gone, help them upgrade to Pro through the
-   public billing checkout flow; paid plans have no creation limit.
-   Do not initiate billing changes without approval.
 
 A function that creates user-owned apps can ask `ctx.apps.canCreate({
-ownership: "invoking-user" })` before provisioning anything; see
-[ctx.build](../../bounded-backend/docs/functions-ctx-build.md).
+ownership: "invoking-user" })` before provisioning anything.
 
 ## Handling Limit Errors
 
@@ -235,8 +197,8 @@ When an operation returns `402` or a usage error with `dimension`, `usage`,
 
 1. Do not retry blindly.
 2. Name the exact exhausted axis.
-3. Explain whether the user should reduce volume, delete/export data, upgrade to
-   Pro, reduce the relevant usage, or adjust an allowed Pro app cap.
+3. Explain whether the user should reduce volume, delete/export
+   data, add credits, or adjust the app cap.
 4. If a batch write failed, suggest splitting only when the smaller batch would
    fit the remaining quota.
 
@@ -244,24 +206,23 @@ Common axes:
 
 | Axis | What to tell the user |
 |---|---|
-| request operations | reduce request volume, batch safely, or upgrade |
-| datastore writes | reduce writes, split only if the smaller batch fits, or upgrade |
-| datastore reads | reduce scans/queries, add filters/pagination, or upgrade |
-| file writes/reads | reduce file traffic, delete/export old data, or upgrade |
-| storage | delete/export data or upgrade; reads may still work while new writes are blocked |
-| resident compute | reduce live/runtime duration or upgrade |
-| account credits | add credits on any plan, upgrade for subscription credits, or reduce usage |
-| AI-eligible credits | Free courtesy credits exclude AI; purchased or paid subscription credits can fund it |
+| request operations | reduce request volume or batch safely |
+| datastore writes | reduce writes, or split only if the smaller batch fits |
+| datastore reads | reduce scans/queries, or add filters/pagination |
+| file writes/reads | reduce file traffic, or delete/export old data |
+| storage | delete/export data; reads may still work while new writes are blocked |
+| resident compute | reduce live/runtime duration |
+| account credits | add credits or reduce usage |
+| AI-eligible credits | the free credits exclude AI; purchased credits can fund it |
 | app spending cap | reduce usage or adjust the app cap; purchasing credits alone does not raise it |
 
 A `429` is separate from funded usage. It can mean a short operational
 burst/shared-capacity guard, an app-authored daily, monthly, or participant
-policy window, or the Free tier's daily project-create limit
-(`project_daily_limit_exceeded`, a plan limit an upgrade removes; see
+policy window, or the account's daily project-create limit
+(`project_daily_limit_exceeded`; see
 [Project Creation Limits](#project-creation-limits)). Preserve the idempotency
 key and saved input, name the exact server reason, honor `resetsAtMs` and
-`Retry-After`, and retry after that delay. Do not describe it as a plan Build
-allowance.
+`Retry-After`, and retry after that delay.
 
 ## App Payments
 

@@ -1,4 +1,4 @@
-# CLI Reference — every `bounded` command
+# CLI Reference - every `bounded` command
 
 **What's in here / when to read this:** every `bounded` command + flag, grouped
 by purpose. Every flag below exists in the CLI; `bounded <cmd> --help` prints the
@@ -21,38 +21,36 @@ Read only the line range you need.
 
 | Section | Subsections | Lines |
 |---|---|---|
-| [Execution limits](#execution-limits) | - | L40-L56 |
-| [Identity & teams](#identity--teams) | `apps delete` - permanent, browser-confirmed app deletion, `update` - native CLI upgrades, Machine-readable onboarding, Project config - `bounded.json`, The per-app marker - `.bounded/app.json` | L58-L403 |
-| [Policy lifecycle](#policy-lifecycle) | Recover an in-progress policy deploy, Will this deploy land? (`bounded deploy preflight`), Is a fresh deploy safe? (`bounded deploy status`), Structured errors and when a recovery command is offered, Exact release provenance, `tests` - policy tests | L405-L821 |
-| [Prompt-driven builds - `create`, `edit`, `builds`](#prompt-driven-builds---create-edit-builds) | - | L823-L894 |
-| [Cloud source sync](#cloud-source-sync) | `propose` / `proposals` - OpenApps code changes | L896-L1022 |
-| [Billing](#billing) | - | L1024-L1045 |
-| [Capabilities - `services`](#capabilities---services) | - | L1047-L1058 |
-| [Open Apps - `oapp`](#open-apps---oapp) | `--constants`, `--environment` | L1060-L1101 |
-| [Backend code & hosting (deployed THROUGH Bounded)](#backend-code--hosting-deployed-through-bounded) | Publication history and concurrent deployments | L1103-L1190 |
-| [Domains](#domains) | - | L1192-L1213 |
-| [Data plane](#data-plane) | `subscribe` - realtime watch from the CLI, `data get` flags (collection reads), `data aggregate` flags, `data search` flags, `data set-many` - per-bundle limit, `data delete`, `--skip-preflight` | L1215-L1351 |
-| [Debugging denied writes - `bounded decisions`](#debugging-denied-writes--bounded-decisions) | - | L1353-L1387 |
-| [Functions (the imperative escape hatch)](#functions-the-imperative-escape-hatch) | - | L1389-L1445 |
-| [Related](#related) | Interrupted site deployments | L1447-L1469 |
+| [Execution limits](#execution-limits) | - | L40-L54 |
+| [Identity & teams](#identity--teams) | `apps delete` - permanent, browser-confirmed app deletion, `update` - native CLI upgrades, Machine-readable onboarding, Project config - `bounded.json`, The per-app marker - `.bounded/app.json` | L56-L392 |
+| [Policy lifecycle](#policy-lifecycle) | Recover an in-progress policy deploy, Will this deploy land? (`bounded deploy preflight`), Is a fresh deploy safe? (`bounded deploy status`), Structured errors and when a recovery command is offered, Exact release provenance, `tests` - policy tests | L394-L778 |
+| [An app with its own agent - `create`, `bring`, `page`](#an-app-with-its-own-agent---create-bring-page) | - | L780-L809 |
+| [Cloud source sync](#cloud-source-sync) | `propose` / `proposals` - OpenApps code changes | L811-L925 |
+| [Billing](#billing) | - | L927-L943 |
+| [Capabilities - `services`](#capabilities---services) | - | L945-L954 |
+| [Open Apps - `oapp`](#open-apps---oapp) | `--constants`, `--environment` | L956-L997 |
+| [Backend code & hosting (deployed THROUGH Bounded)](#backend-code--hosting-deployed-through-bounded) | Publication history and concurrent deployments | L999-L1084 |
+| [Domains](#domains) | - | L1086-L1106 |
+| [Data plane](#data-plane) | `subscribe` - realtime watch from the CLI, `data get` flags (collection reads), `data aggregate` flags, `data search` flags, `data set-many` - per-bundle limit, `data delete`, `--skip-preflight` | L1108-L1244 |
+| [Debugging denied writes - `bounded decisions`](#debugging-denied-writes---bounded-decisions) | - | L1246-L1280 |
+| [Functions (the imperative escape hatch)](#functions-the-imperative-escape-hatch) | - | L1282-L1330 |
+| [Related](#related) | Interrupted site deployments | L1332-L1354 |
 <!-- toc:end -->
 
 ## Execution limits
 
-The following limits apply to CLI version 0.0.135 and later.
-The CLI bounds every invocation, including streams, to one hour by default.
+The CLI stops a command after 20 minutes, or after one hour for `functions deploy`, `propose`, `data import` and `subscribe`.
 Set `BOUNDED_COMMAND_TIMEOUT` to a positive duration such as `30s`, `10m`, or `2h` when a different limit is appropriate.
 Zero and negative durations are refused.
 A timeout exits nonzero; server-side work already accepted may continue, so inspect its status before resubmitting a mutation.
 
 Authentication requests default to 30 seconds, file-lock contention to 5 seconds, and interactive prompts to 2 minutes.
 Piped secret input has a 30-second limit and is rejected above 1 MiB.
-Git source subprocesses have a 2-minute limit, skill-install subprocesses 2 minutes, and proof runtimes 10 minutes.
+Git source subprocesses have a 2-minute limit and skill-install subprocesses 2 minutes.
 Cancellation also bounds inherited output pipes and terminates subprocess groups on Unix or attempts tree termination on Windows.
 
 `bounded subscribe` allows at most five reconnections with exponential backoff and stops on explicit server refusals or session failures.
 The first snapshot must arrive within 30 seconds, or within the supplied `--timeout`; keepalive frames do not extend that initial deadline.
-Build watches stop after five consecutive failed status or event reads, and their timeout also applies while reads fail.
 These limits do not replay failed mutations automatically.
 
 ## Identity & teams
@@ -87,7 +85,7 @@ source remains an intentional wallet-mode selection.
 > [key-and-account-safety.md](key-and-account-safety.md).
 
 > **Never commit a key.** `BOUNDED_PRIVATE_KEY` and the raw `privateKey` are
-> secrets — never commit or log them. `deploy --create` writes a managed
+> secrets - never commit or log them. `deploy --create` writes a managed
 > `.gitignore` secrets block for you (see below), but you are still responsible
 > for keys you drop in a repo by hand. `~/.bounded/web-session.json` is also a
 > local secret and should not be copied into a repo.
@@ -106,15 +104,15 @@ source remains an intentional wallet-mode selection.
 | `update` | Update this release build to the latest CLI from its configured HTTPS release host. Downloads the immutable binary for this OS/architecture, verifies the version-bound release signature against the public key compiled into the CLI, then checks the SHA-256 checksum and Go build metadata, and atomically replaces the running executable. Reads no project config, account, or credentials. Builds before `0.0.99` have no trust anchor and must reinstall with the curl installer. A CLI installed from npm (`@bounded-sh/cli`, the project dev dependency) is updated by npm instead: `update` prints `npm install -D @bounded-sh/cli@latest` and changes nothing. | `bounded update` |
 | `whoami` | Show the active CLI identity: wallet address or web user id, environment, account source, login/link hint if any, and this folder's app marker if present. In JSON, `linkedAccount` names the linked account: the email for an email-approved link, the approving **wallet** for a wallet-approved one, `""` when this key is not linked; read it rather than `email` to decide whether a device still needs `bounded link`. Wallet mode may create the selected key on first run. | `bounded whoami` |
 | `login` | Log the CLI into your Bounded **web account** (the canonical identity; no key involved). By default it opens the hosted sign-in page, completes Authorization Code + PKCE through a temporary loopback callback, stores refreshable credentials in `~/.bounded/web-session.json`, and selects `account.keySource:"web"` for the current project unless `BOUNDED_ACCOUNT_FILE` supplies the process account. With no browser, `--device` prints a link and code the person approves in their own browser ([sign in with no browser](accounts.md#sign-in-with-no-browser)); `--email <addr>` or `--no-browser` uses terminal OTP instead. Never ask for or embed a reusable credential. | `bounded login` |
-| `link` | **Wallet-mode anti-loss.** Explicitly attach THIS device's local wallet keypair to your Bounded account via an **OAuth device flow** (device code + fingerprint approval at the dashboard `/link` page — agents should print the URL the CLI reports for their user), or use `--email` for headless OTP approval. On that page the human signs in with email/social **or a Solana wallet**; a wallet approval keys the linked account by that wallet address, so the link records no email. The link is one explicit wallet-key <-> account pair; `bounded login` does not create it. The keypair keeps signing — linking only adds an account association, it never rolls or replaces the key. Linking is **refused** if it would merge two unlinked accounts that both already own projects. Not used for `account.keySource:"web"`. | `bounded link --email you@example.com` |
+| `link` | **Wallet-mode anti-loss.** Explicitly attach THIS device's local wallet keypair to your Bounded account via an **OAuth device flow** (device code + fingerprint approval at the dashboard `/link` page - agents should print the URL the CLI reports for their user), or use `--email` for headless OTP approval. On that page the human signs in with email/social **or a Solana wallet**; a wallet approval keys the linked account by that wallet address, so the link records no email. The link is one explicit wallet-key <-> account pair; `bounded login` does not create it. The keypair keeps signing - linking only adds an account association, it never rolls or replaces the key. Linking is **refused** if it would merge two unlinked accounts that both already own projects. Not used for `account.keySource:"web"`. | `bounded link --email you@example.com` |
 | `account` / `account use` | Show the effective account or set this project's account source in `bounded.json`: global, project, profile, env, or web. A process-only `BOUNDED_ACCOUNT_FILE` override is reported by `account --json`; unset it before `account use`. See [accounts.md](accounts.md#process-account-selection-for-automation). | `bounded account use --web` |
 | `account transfer-to-web` | Move ownership of this key's apps to your web account (run after `bounded login`; linking is NOT required, the CLI proves key possession automatically; `--yes` to confirm, `--app <appId>` repeatable for a subset). Makes the web account the owner-of-record so the key becomes a fully detachable signing credential. Works even when `bounded link` is refused because both sides already own projects. | `bounded account transfer-to-web --yes` |
 | `apps list` | Read-only inventory of every app the active account owns or collaborates on. The `projects` alias is equivalent. JSON output contains `appId`, `name`, `environment`, `protocol`, and optional `sitePrivate`. Confirm the target with `bounded access` before reuse. | `bounded apps list --json` |
 | `apps inspect` | Read-only exact active-publication proof for one owned or shared app. Returns policy and runtime digests, committed operation and revision numbers, availability, protocol, and site privacy without returning policy bytes, a runtime bundle, or a hosted URL. `--app-id` defaults to `bounded.json`. | `bounded apps inspect --app-id <id> --json` |
 | `wallet fund <wallet>` | Add simulated SOL, USDC, or another mint to any wallet inside one `realtime_offchain` app. Requires the app owner, an admin, or a developer. `--mint` defaults to `SOL`; pass `USDC` or a Solana mint address. An unregistered custom mint also requires `--decimals <0-18>`. This never creates real onchain assets. | `bounded wallet fund <wallet> --app-id <id> --mint USDC --amount 1000` |
 | `apps delete` | Permanently delete an owned app: its data, realtime state, hosted site, addresses, functions, secrets, and schedules. Owner only (non-delegable; no collaborator role or grant can reach it) and NEVER one-shot: the command creates a short-lived delete request, opens a hosted confirmation page in the browser where the human types the app name, and polls until the deletion completes. There is no `--yes`. See the `apps delete` section below for the exact flow, refusal codes, and JSON mode. | `bounded apps delete --app-id <id>` |
-| `share <wallet\|email> --role developer\|admin\|viewer\|billing --app-id <id>` | Grant a control role. **Wallet** → direct. **Email** → tracked **by the email** and bound when that person verifies it at signup, so it works for a registered OR brand-new address (invite email sent when outbound email is configured). `policy` is accepted as a legacy alias for `developer`. Owner only. **Plan-gated by the OWNER's plan**: Free = no collaborators; Pro = up to 3, **`developer` only** (admin/viewer/billing 402 with an upgrade hint); Team+ = 25 seats and every role — default to `--role developer` unless the owner is Team+. Share BEFORE loss — there is no key-recovery command (the only ownership move is `account transfer-to-web` to your own web account). See [access-control.md](../../bounded-backend/docs/access-control.md) for what each role can do. | `bounded share teammate@example.com --role developer --app-id <id>` |
-| `unshare <wallet\|email> --app-id <id>` | Remove a wallet or canonical email collaborator (owner only) | `bounded unshare teammate@example.com --app-id <id>` |
+| `share <wallet\|email> --role developer\|admin\|viewer\|billing --app-id <id>` | Grant a control role. **Wallet** → direct. **Email** → tracked **by the email** and bound when that person verifies it at signup, so it works for a registered OR brand-new address (invite email sent when outbound email is configured). `policy` is accepted as a legacy alias for `developer`. Needs `access:manage` (the owner or an admin). Share BEFORE loss - there is no key-recovery command (the only ownership move is `account transfer-to-web` to your own web account). See [access-control.md](../../bounded-backend/docs/access-control.md) for what each role can do. | `bounded share teammate@example.com --role developer --app-id <id>` |
+| `unshare <wallet\|email> --app-id <id>` | Remove a wallet or email collaborator (needs `access:manage`) | `bounded unshare teammate@example.com --app-id <id>` |
 | `collaborators --app-id <id>` | List collaborators (alias: `shares`) | `bounded collaborators --app-id <id>` |
 | `access --app-id <id>` | Show the access roster: your effective role, the app's external-widget setting, and every member grouped by role with per-role counts (the member list is shown only to the owner or an `access:manage` role). | `bounded access --app-id <id>` |
 
@@ -180,7 +178,7 @@ request and returns `requiresConfirmation:true` with the `confirmUrl`,
 in the browser, `bounded apps delete --app-id <id> --watch --request-id <rid>
 --json` polls to the terminal state.
 
-### `update` — native CLI upgrades
+### `update` - native CLI upgrades
 
 After the first installer-based setup, update the CLI without piping another
 installer into a shell:
@@ -221,7 +219,7 @@ approval: email an OTP, read it from stdin, approve this wallet key), `--timeout
 in any browser; the default without a terminal or with `--json`), `--no-wait` (with `--device`:
 print the link and code and return), `--email <addr>` (terminal OTP),
 `--no-browser` (prompt for terminal OTP). Collaboration grants
-**control-plane** authority (manage the app), not a data-plane bypass — give data
+**control-plane** authority (manage the app), not a data-plane bypass - give data
 powers explicitly via policy rules ([admin-and-ownership.md](../../bounded-backend/docs/admin-and-ownership.md)).
 
 ### Machine-readable onboarding
@@ -245,13 +243,13 @@ Structured device API error paths never copy a raw response object, request URL,
 The interactive human approval flow still intentionally prints its verification URL, user code, and security fingerprint before approval.
 An explicit public `message` field may supply human detail, but an absent message produces a generic status description instead of reflecting the response body.
 
-### Project config — `bounded.json`
+### Project config - `bounded.json`
 
 `bounded init` writes public `bounded.json`; `deploy --create` fills in `appId`.
 The CLI also reads `openapps.json`, the same file under its OpenApps name, which wins when a directory holds both.
 Init refuses to run from inside another Bounded project's directory tree (upward discovery would anchor the scaffold at that ancestor); run it from the project root it names, or pass `--project-root .` to deliberately make the current directory its own project root.
 Agents should read this file first. It is safe to commit and contains no private
-key material. This example explicitly opts into cloud source sync:
+key material:
 
 ```json
 {
@@ -261,15 +259,7 @@ key material. This example explicitly opts into cloud source sync:
   "environment": "production",
   "protocol": "realtime_offchain",
   "policy": "policy.json",
-  "liveEdit": {
-    "artifacts": true,
-    "sourceProvider": "auto",
-    "artifactPush": true,
-    "defaultEditMode": "canonical",
-    "frontendDir": "web",
-    "distDir": "web/dist",
-    "buildCommand": "npm run build"
-  },
+  "sourcePush": true,
   "account": {
     "keySource": "web"
   }
@@ -326,9 +316,8 @@ Use `keySource` for release checks and `keyLocation` only as a human-readable di
 The human `bounded whoami` output continues to print the descriptive location.
 Identity-sensitive automation should also require the expected environment, `authSource`, public identity, and absence of an unexpected `connection` object.
 
-Cloud source sync is opt-in and rides the deploy: set `"sourcePush": true` in
-`bounded.json` (or pass `--with-source`) and every deploy also pushes the
-project source tree to the app's cloud source repository. See
+Source sync rides the deploy: `"sourcePush": true`, `--with-source`, and by
+default a `site deploy` from the app's own linked folder. See
 [source-sync.md](source-sync.md). A legacy `liveEdit` block in `bounded.json`
 is ignored with a deprecation notice (`liveEdit.artifactPush: true` is honored
 as `sourcePush: true`).
@@ -361,11 +350,11 @@ Every instance must declare `controlPlane`, `policyTarget`, and `buildTarget`; `
 An explicit `--env` or policy `--environment` that conflicts with the selected tuple is refused.
 Legacy top-level `appId` and `environment` configuration remains supported when `instances` is absent.
 
-### The per-app marker — `.bounded/app.json`
+### The per-app marker - `.bounded/app.json`
 
 On `deploy --create`, the CLI writes a per-app marker at
 `<project>/.bounded/app.json`. It records only **PUBLIC** information (never a
-private key, web token, or refresh token) and is **safe to commit** — it tells
+private key, web token, or refresh token) and is **safe to commit** - it tells
 anyone with the repo which app, owner identity, env, and account source this
 folder maps to:
 
@@ -382,14 +371,14 @@ folder maps to:
 }
 ```
 
-- `owner` — the public owner identity recorded at create time: a wallet address
+- `owner` - the public owner identity recorded at create time: a wallet address
   in wallet/keypair mode, or a Bounded Auth user id in web mode.
-- `ownerKeySource` — the account source (never a key or token): one of
+- `ownerKeySource` - the account source (never a key or token): one of
   `global (~/.bounded/credentials)`, `project (.bounded/credentials)`,
   `profile "<name>" (~/.bounded/accounts/<name>/credentials)`,
   `env (BOUNDED_PRIVATE_KEY)`, or `web (Bounded Auth)`. Answers "which account
   source does this app use?"
-- `sitePrivate` — true when the hosted static site was created behind the
+- `sitePrivate` - true when the hosted static site was created behind the
   private site gate (the onchain default, or `--private`); omitted for a public
   site, as in this offchain example.
 - `linkedAccount` - the linked or logged-in account hint when known, blank if
@@ -416,7 +405,7 @@ treatment: [key-and-account-safety.md](key-and-account-safety.md).
 | `tests pull [--dir]` | Fetch attached test files to disk | `--app-id`, `--dir`, `--force` |
 | `deploy [policy.json]` | Validate, compile, and push the policy, or reconcile one exact retained operation without submitting another policy mutation | `--app-id` (defaults to `bounded.json`) or `--create --name`, `--protocol`, `--public` / `--private` (hosted-site visibility of the new app), `--constants`, `--environment`, `--recover-operation`, `--owner-wallet` (confirm a mainnet app's permanent on-chain owner when the interactive prompt cannot run) |
 | `deploy status` | Read-only: what holds the app's deploy slot, and whether a fresh deploy is safe. Never mutates. | `--app-id` (defaults to `bounded.json`), `--json` |
-| `deploy preflight` | Read-only: whether a deploy will land - your credit balance (deploys are metered against credits, no per-tier cap), the deploy rate-limit, and the structural size caps. Advice, never a promise; never mutates. | `--app-id` (defaults to `bounded.json`), `--json` |
+| `deploy preflight` | Read-only: whether a deploy will land - whether your credits cover it, the deploy rate-limit, and the structural size caps. Advice, never a promise; never mutates. | `--app-id` (defaults to `bounded.json`), `--json` |
 | `clone <appId> [dir]` | Clone the app's cloud source repository with the active control-plane identity (browser session by default), then preserve that identity in the checkout. `--link` is only for an explicitly selected wallet key whose source access is denied. | `--branch`, `--link` |
 | `pull` | Fast-forward a bounded clone to its current cloud source | `--dry-run`, `--reset` |
 
@@ -448,7 +437,7 @@ A `support` entry appears only when a function cannot deploy as written: it is d
 An unambiguous bare function name is accepted, but use the returned canonical identifier in policy source.
 Namespaced entries use `@Namespace.function`, while core entries such as `get` and `getAfter` remain bare.
 
-On Free, `deploy --create` stops with HTTP `429 project_daily_limit_exceeded`
+`deploy --create` stops with HTTP `429 project_daily_limit_exceeded`
 once the account has created 20 projects in the last 24 hours; `resetsAtMs`
 and `Retry-After` say when the next create fits.
 Do not retry with another identity, and do not retry before the window reopens.
@@ -460,10 +449,7 @@ The listed `protocol` must already match the intended runtime because
 Configure the approved `appId` and run `bounded deploy` without `--create`.
 Never delete or repurpose an app automatically to bypass the limit; deleting
 apps does not free the window.
-If no compatible project is approved and the user does not want to wait,
-follow the account upgrade flow in
-[billing.md](../../bounded/docs/billing.md#project-creation-limits); paid
-plans have no creation limit.
+See [billing.md](../../bounded/docs/billing.md#project-creation-limits).
 
 In JSON mode, a successful direct policy deploy emits exactly one committed receipt instead of mixing human status text into stdout:
 
@@ -610,19 +596,18 @@ For a Solana Devnet policy recovery, the server reads the finalized onchain poli
 ### Will this deploy land? (`bounded deploy preflight`)
 
 `bounded deploy preflight --json` is the read-only answer to "will a deploy succeed right now".
-Deploys are **metered against your credit balance** - each deploy leg charges its actual Cloudflare
-infra cost (sub-cent; there is **no per-tier deploy cap and no minimum charge**), so the real gate is
-whether you have credits. Run it before a deploy so an agent can tell the user exactly what will
-happen ("you have N credits, this will land" / "0 credits - top up or upgrade first").
+Deploys are **metered against credits**: each leg charges its calculated infra cost (sub-cent, with no
+minimum charge), so the real gate is whether the paying account can cover it. The report does not
+show the balance; `bounded billing status` does.
 
 ```json
 {
   "appId": "<id>",
-  "plan": "free",
   "verdict": "would_likely_admit",
-  "metering": { "basis": "infra_usage_cost", "minimumMicroUsd": 0 },
+  "metering": { "basis": "calculated_usage_cost", "minimumMicroUsd": 0, "holdBufferBps": 1000 },
+  "requestedDeploy": { "kind": "backend", "estimatedMicroUsd": 5, "requiredMicroUsd": 6 },
   "legs": {
-    "credits": { "verdict": "would_likely_admit", "availableCredits": 5 },
+    "credits": { "verdict": "would_likely_admit", "requiredMicroUsd": 6, "requiredCredits": 0.00012 },
     "ownerRateLimit": { "verdict": "would_likely_admit" },
     "site": { "verdict": "would_likely_admit", "maxFiles": 5000 }
   }
@@ -632,8 +617,7 @@ happen ("you have N credits, this will land" / "0 credits - top up or upgrade fi
 Each verdict is **advice, never a promise** (`would_likely_admit` / `would_likely_refuse` /
 `unknown`): a parallel deploy can move the balance between the preflight and the deploy, and the
 deploy-time charge stays authoritative. `unknown` means a backing store could not be read - treat it
-as "cannot confirm", never as "safe". The `site`/`backendSource` caps are structural size limits that
-apply to every tier.
+as "cannot confirm", never as "safe". The `site`/`backendSource` caps are structural size limits.
 
 ### Is a fresh deploy safe? (`bounded deploy status`)
 
@@ -665,7 +649,7 @@ answer `404`, so it can never be used to probe whether an app exists.
 
 ### Structured errors and when a recovery command is offered
 
-Every ambiguous deploy or recovery outcome now emits the documented object with
+Every ambiguous deploy or recovery outcome emits the documented object with
 `code`, `state`, `operationId`, and - only when the outcome is actually
 resumable - `recoveryCommand`:
 
@@ -760,9 +744,7 @@ For release automation, require an exact app ID, protocol, site privacy,
 submitted policy digest, `state == "committed"`, `status == "available"`,
 positive revisions, and the operation/revisions from the deploy receipt.
 Poll this read-only command for a bounded window after deploy because the
-active read can lag the mutation receipt.
-Fifteen attempts at two-second intervals is the canonical staging release
-window; fail closed if no exact match appears.
+active read can lag the mutation receipt; fail closed if no exact match appears.
 Run `bounded tests run --deployed-policy --app-id <id> --json` only after that
 exact active read when the release must prove the deployed revision rather
 than the local policy override.
@@ -775,44 +757,19 @@ submitted and resolved policy digests, runtime artifact digest, revisions,
 availability, protocol, and site privacy to remain unchanged.
 Fail the release if the active publication changes at any point.
 
-For a release whose acceptance evidence overlays a capability or support catalog, do not put mutable acceptance evidence into the generated site artifact whose exact bytes that evidence certifies.
-That creates a fixed point: acceptance certifies artifact D1, adding the receipt produces different bytes D2, and the embedded receipt no longer certifies the deployed artifact.
-Generate only the immutable inventory baseline before deployment.
-After every successful deployment, publish a public-read and authority-write Bounded release record with `state: "deployed_unverified"`, the deployed commit, app ID, exact site deployment and hashes, and exact active policy/runtime publication.
-Publish the root and all ordered scenario-contract records in one atomic `bounded data set-many` request, then independently read and compare every public document.
-Keep the full atomic request below the realtime request-size limit as well as the 100-document bundle limit.
-That new epoch invalidates every earlier acceptance receipt, even when its program or policy happens to match.
-
-After acceptance independently re-observes the exact current site bytes, active publications, and any network-specific provenance, first persist a sanitized local receipt for recovery.
-Then atomically publish every scenario result plus an `acceptance_verified` root bound to the exact release fingerprint, full receipt hash, ordered scenario contract, and child index.
-Independently poll every public document instead of trusting the mutation response or an immediate read.
-Treat `acceptance_verified` as proof that the receipt integrity and release provenance were verified, not as an all-pass claim.
-Promote a scenario only when its own status is `pass`, and promote a capability only when every scenario mapped to it passes.
-Any missing, malformed, stale, unreadable, extra, or hash-mismatched root, index, or child must fail closed to the static classification.
-
-Preserve declared function, action, and postcondition order inside a scenario-contract hash.
-Sort only the outer scenario list when a stable aggregate needs ID ordering.
-If policy expressions cannot parse a JSON child index, publish separate deployment-time contract records and require each accepted child hash to equal its contract record.
-Allow those contract records to change only while the same atomic root transition is `deployed_unverified`, so an accepted release cannot expose a mixed contract epoch.
-
-If local retention succeeds but the atomic public write or readback fails, do not rerun state-changing acceptance work under the retained run ID.
-Provide an explicit republish command that loads that exact retained receipt, rechecks the current source, app, authority, site bytes, active publications, and network provenance before and after publication, retries the same atomic bundle, and independently polls its public projection.
-When retention is version-controlled, require exactly the unstaged index change, unstaged current-deployment change, and untracked receipt for the requested run, validate their canonical projections, reject every other dirty or untracked path, and keep `HEAD` equal to the receipt commit.
-Do not retain credentials, secret RPC URLs, policy bytes, runtime bundles, signed transactions, or full command environments with any receipt.
-
-### `tests` — policy tests
+### `tests` - policy tests
 
 Concrete allow/deny examples against a fresh sandbox app: the fast pre-deploy
 check for a policy. Full format and semantics:
 [policy-tests.md](../../bounded-backend/docs/policy-tests.md).
 
 `bounded tests run` defaults to reading `policy-tests/*.json` and sends them
-inline with the **local** `policy.json` as the policy under test — no push
+inline with the **local** `policy.json` as the policy under test - no push
 needed, the pre-deploy loop. `--deployed-policy` tests against the app's
 already-deployed policy instead. `--file` (repeatable) narrows to specific
 files. Exit code is 1 on any failing file; `--json` gives the full
 machine-readable run including per-step traces and denial text.
-The command still requires an existing app ID for authenticated control-plane and plan context, even when it tests the local policy override in a fresh throwaway sandbox.
+The command still requires an existing app ID for authenticated control-plane context, even when it tests the local policy override in a fresh throwaway sandbox.
 Point `--app-id` at an app you administer, or create and record the new app before its first policy-test run.
 The local-policy test does not replace that app's deployed policy.
 
@@ -820,78 +777,36 @@ The local-policy test does not replace that app's deployed policy.
 the dashboard's Policy tests tab and CI). `push` merges by fileName unless
 `--replace`; `pull` won't overwrite local files without `--force`.
 
-## Prompt-driven builds - `create`, `edit`, `builds`
+## An app with its own agent - `create`, `bring`, `page`
 
-Bounded's own build agent writes the app from a prompt. The same control plane
-the hosted create page and the in-app widget drive: a prompt creates the app and
-its first build, and later prompts iterate on it. A run started from the CLI is
-the same object the widget shows, and vice versa.
-
-This is the alternative to authoring the app yourself. When YOU are writing the
-policy and the client, use `init` / `deploy` instead - handing the
-work to the build agent is a different product, not a shortcut for the same one.
+These are commands of the `openapps` CLI.
+`create` makes an app from an idea together with its own agent, which builds the first version and keeps working on it.
+`bring` gives an app you already have its own agent; deploy it with its source first.
+Both print the app's agent page, where its creator follows the agent and talks to it, and neither links this folder: later commands about the app take `--app-id <appId>`.
+An app made by `npx openapps deploy --create`, or by a first `npx openapps site deploy` in a folder with no app, needs no `bring`: that command gives it its agent and prints the page.
+With `deploy --create`, the agent of a person's first app does one paid first run, in which it introduces itself; every other agent made this way, and any made with `--no-start`, rests and spends nothing until it is started on its page.
 
 | Command | Does | Key flags |
 |---|---|---|
-| `create <prompt>` | Create an app from a prompt, submit its first build, watch it to completion, and link the app so the next command resolves it | `--name`, `--no-watch`, `--timeout` (default 30m; `0` waits indefinitely) |
-| `edit <prompt>` (alias `iterate`) | Submit an edit prompt against the linked app and watch the build | `--app-id` (defaults to `bounded.json`), `--no-watch`, `--timeout` |
-| `builds list` | Recent runs with state, operation, and prompt | `--app-id`, `--limit` |
-| `builds watch [runId]` | Watch a run; with no run id, the newest unfinished one | `--app-id`, `--timeout` |
-| `builds cancel [runId]` | Cancel a run | `--app-id` |
-| `builds gate <runId> <gateId>` | Decide a gate that parked a run | `--approve` / `--reject` (exactly one), `--note`, `--app-id` |
+| `create <idea>` | Create an app with its own agent, which builds it, and print its agent page | `--name`, `--tagline`, `--icon`, `--focus`, `--public-page` |
+| `bring` | Give the app in this folder (or `--app-id`) its own agent and print its agent page; with `--github <owner>/<name>` it makes nothing and prints a link where the creator brings in that repository | `--app-id`, `--about`, `--name`, `--tagline`, `--icon`, `--focus`, `--public-page`, `--no-start`, `--github` |
+| `page [public\|private]` | Print the app's agent page, a private one included, or first choose who can see it | `--app-id` |
 
 ```bash
-bounded create "a notes app with tags and search"   # create + first build + watch
-bounded edit "add a dark mode toggle"               # iterate on the linked app
-bounded builds list --limit 5
-bounded builds watch                                # reattach to the newest live run
+npx openapps create "a notes app with tags and search"   # the app and its own agent, which builds it
+npx openapps bring                                       # give the app in this folder its own agent
+npx openapps page --app-id <appId>                       # print its agent page
+npx openapps page public --app-id <appId>                # let anyone find it
 ```
 
-Either login lane works: a web session (`bounded login`) or a local signing key.
-`create` records the new app the same way `deploy --create` does, so `edit` and
-`builds` resolve it from the project with no `--app-id`.
-
-**A created app is private.** Genesis mints every app behind the Bounded site
-gate, so its url shows visitors the private-site page until you publish it:
-
-```bash
-bounded site privacy public --app-id <id>
-```
-
-Each edit builds on the app's last published deployment, exactly like a widget edit.
-Watching is a poll, not a stream; interrupting a watch **detaches only** - the run
-keeps going server-side, and the message names the reattach and cancel commands.
-Cancelling is always explicit.
-
-Run states are `queued`, `admitted`, `executing`, `preview_ready`, `parked`
-(`parkReason` is `gate` or `funding`), `resuming`, `promoting`, `quarantined`,
-and the terminal `promoted`, `failed`, `canceled`, `rejected`, `expired`,
-`rebase_required`, `reported`. Only `promoted` published the app.
-
-`--json` emits exactly one document. Watching to completion emits the final run
-(`appId`, `runId`, `state`, `appUrl`, `previewUrl`, `gates`, `stageSummaries`,
-`usage`, plus `slug`/`url` for `create`); a run that ends anything other than
-`promoted` returns that same document as the error envelope with `ok: false` and
-`code` set to the failure reason. `--no-watch` emits the acknowledgement
-(`appId`, `runId`, `state: "queued"`) and exits 0, which is the shape to use when
-an agent wants to drive `bounded builds watch --json` itself. A detach or a
-`--timeout` expiry is likewise one document, with `detached: true` and the
-last-seen state.
-
-`--quiet` prints the one value the next command takes: the app id for `create`
-and `edit`, one run id per line for `builds list`, the resulting state for
-`cancel` and `gate`.
-
-Refusals keep the server's own code and detail: `project_daily_limit_exceeded`
-(with `planId`/`usage`/`limit`/`resetsAtMs`), `insufficient_funding`,
-`free_builds_exhausted`, `usage_settlement_pending`, `prompt_too_long`,
-`app_unknown`, `auth_required`.
-Creation is journaled by idempotency key, so a create that reports the prior
-attempt as still converging is waited out on the same key rather than creating a
-second app.
-
-After a promoted run, `bounded clone <appId>` brings the generated source down
-locally; `bounded pull` fast-forwards it afterwards.
+A new app's page is private unless `--public-page`; who can open the app's own site is a separate setting.
+`bring` first checks that the app can be brought: an app that is not ready gets nothing made, and the refusal names the fix.
+Run the same `create` or `bring` again after an error and it picks up the same app instead of creating a second one.
+`--json` emits one document with `ok`, `action`, `appId`, `rootAppId`, `name`, `slug`, `pageUrl`, `isPrivate` and `status`, plus `next` (each step's `command` and `why`) for `create` and `bring`, and `alreadyHadAgent: true` when the run made nothing new.
+`bring --github` emits `ok`, `action`, `github`, `launchUrl` and `created: false` instead.
+A refusal carries `code`, `error`, and a `fix` command or `url` where there is one.
+`--quiet` prints the page URL.
+[Once the app has its own agent](../../openapps/docs/lifecycle.md#once-the-app-has-its-own-agent) says how your coding agent keeps contributing.
 
 ## Cloud source sync
 
@@ -915,7 +830,6 @@ The upload can land before a later phase fails.
 A source-sync failure keeps the canonical site live, exits zero, and returns `ok: false`, `status: "partial"`, `partial: true`, and `siteLive: true` with the successful upload receipt and failed `sourceSync` component.
 A fatal post-upload editing-base failure exits nonzero but emits that same landed partial receipt exactly once, with `editingBase.status: "failed"`; the nonzero exit does not roll the site back.
 A deploy without source reports `sourceSync`, `editingBase`, and `classification` as skipped.
-A variant upload sets `siteLive: false` because it did not replace the canonical site, even when the preview variant upload itself succeeded.
 
 An implicit first site deploy can create the app before a later starter-policy validation, editing-base preflight, control-token, or upload failure.
 In that case JSON mode still emits exactly one recovery document with `ok: false`, `status: "partial"`, `partial: true`, `siteLive: false`, the durable `appId`, `created: true`, and `stage` equal to `starterPolicyValidation`, `editingBasePreflight`, `controlToken`, or `upload`.
@@ -926,8 +840,7 @@ The response never reflects untrusted starter-policy response fields.
 Keep the returned `appId`, leave the project unlinked, and do not retry the source-backed deploy until the control-plane response is healthy.
 If a warning says the local marker or project config was not written, correct the local problem and retry against the same app with `bounded site deploy <dir> --app-id <appId>` instead of creating another app.
 
-For a canonical `bounded site deploy [dir]`, enabling source with
-`--with-source` or `"sourcePush": true` also preflights and uploads a
+A canonical `bounded site deploy [dir]` that carries source also preflights and uploads a
 deterministic widget editing base containing the filtered source and exact
 deployed frontend bytes. It accepts only a receipt bound to the authoritative
 canonical deploy id and frontend digest. If the site lands but that receipt
@@ -935,19 +848,9 @@ fails, the command exits nonzero and prints either a deployment-pinned `site
 seed-build-base` retry or an exact `site deploy --with-source` recovery when
 retrying is safe; terminal target errors provide guidance without an unsafe
 command. This is separate from the cloud source push, whose failure remains a
-warning. Frontend variants never change the canonical editing base. See
+warning. See
 [source-sync.md](source-sync.md#canonical-sites-also-establish-the-widget-editing-base)
 for limits and recovery semantics.
-
-The remote-edit era surface (`bounded dev`, `bounded live-edit`, `bounded dashboard`, and the loopback daemon on 8085/8008) is removed. `bounded edit "<prompt>"` is the live prompt-build command.
-
-The widget
-uses the animated Bounded mark as the launcher, saves its corner placement and
-one-hour hide window in localStorage, uses a four-quadrant mark picker, isolates
-widget keyboard/input events from the host app, shows localhost connection
-state, and sends the selected local runner (`codex`, `claude`, `opencode`,
-`pi`, or `other`) with each prompt. Browser widget actions use a short-lived
-`X-Bounded-Live-Edit-Token`; no-Origin local agent/curl calls do not.
 
 ### `propose` / `proposals` - OpenApps code changes
 
@@ -1023,59 +926,52 @@ It accepts `--app-id`, `--venue-app-id`, `--slug`, and `--limit`.
 
 ## Billing
 
-`bounded billing ...` manages the caller's own Bounded account: a Pro or Team
-subscription, Bounded credits, and the Stripe Customer Portal.
+`bounded billing ...` manages the caller's own Bounded account: its credits and
+the Stripe Customer Portal. There are no plans: the server refuses
+`billing checkout` and `upgrade` with `invalid_billing_kind`.
 
 | Command | Does | Example |
 |---|---|---|
-| `billing status` | Show the current Bounded plan, daily project-create limit, and bucket status | `bounded billing status` |
-| `billing checkout` | Start Bounded Pro or Team. `--plan pro\|team`, `--print`, `--no-open`, `--no-wait` | `bounded billing checkout --plan pro` |
+| `billing status` | Show the account's credits and daily project-create limit | `bounded billing status` |
 | `billing topup` | Buy Bounded credits. `--credits` (20-10,000; $0.05 each), `--print`, `--no-open`, `--no-wait` | `bounded billing topup --credits 100` |
 | `billing portal` | Open Stripe Customer Portal for the Bounded account | `bounded billing portal` |
-| `upgrade` | Alias for `billing checkout --plan pro` | `bounded upgrade` |
 
-`billing checkout` creates Bounded's own subscription. It does not create
-subscriptions for an app's end users.
+A top-up opens Stripe, then waits for the payment to be applied and says whether
+it landed. `--no-wait` skips the wait; check with `bounded billing status` instead.
 
-Checkout and top-up open Stripe, then WAIT for the payment to be applied and say
-whether it landed - a completed Stripe checkout is not yet an applied plan.
-`--no-wait` skips the wait; check with `bounded billing status` instead.
-
-Credits are one fungible pool spendable on anything metered: managed services,
-AI, and infrastructure. The old per-bucket top-ups are retired.
+Bought credits are one pool spendable on anything metered: managed services,
+AI, and infrastructure.
 
 ## Capabilities - `services`
 
-The managed capability catalog, and the request lane for what is not on it.
+The managed capability catalog.
 Reads never bill; `invoke` from a function does (see the bounded-backend
 `ctx.services` page).
 
 | Command | Does | Example |
 |---|---|---|
-| `services search <query>` | Search the catalog. Each item carries a readiness: `live` (call it now with `ctx.services.invoke(slug)`), `callable` (an x402-priced API; call it now through `ctx.services.invoke("X402_FETCH", { url })`), `requestable` (not on Bounded yet), or `disabled` (Bounded has it but it is switched off here; `unavailableReason` says why - do not file a request for it). `--limit` | `bounded services search "current weather" --json` |
-| `services describe <slug>` | One toolkit or tool with its input schema and readiness. An unknown target answers `capability_not_supported` with the Hub link and exits nonzero. `--limit` | `bounded services describe CAP_WEATHER_NOW --json` |
-| `services request "<what you need>"` | File a capability request with the Capability Hub under your account, once, platform-wide. `--title`, `--desired-action`, `--approach`, `--provider`, `--transport`, `--idempotency-key` (replays file nothing new) | `bounded services request "current weather for a lat/lng pair"` |
-| `services status [requestId]` | Every request filed under this account, or one, with its status and the slug once live | `bounded services status` |
+| `services search <query>` | Search the catalog. Each item carries a readiness: `live` (call it now with `ctx.services.invoke(slug)`), `callable` (an x402-priced API; call it now through `ctx.services.invoke("X402_FETCH", { url })`), or `disabled` (Bounded has it but it is switched off here; `unavailableReason` says why). `--limit` | `bounded services search "current weather" --json` |
+| `services describe <slug>` | One toolkit or tool with its input schema and readiness. An unknown target answers `capability_not_supported` and exits nonzero. `--limit` | `bounded services describe CAP_WEATHER_NOW --json` |
 
 ## Open Apps - `oapp`
 
 | Command | Does | Example |
 |---|---|---|
-| `oapp preflight` | Dry-run, as the owner, what the APO request for the app on openapps.xyz reads off the deployed app: the synced source, the dist (`static` or `built`; `unreproducible` and `none`, a backend-only app, are refused by the request with `oapp_opening_dist_not_reproducible` and `oapp_app_release_site_missing`), the `service:cap` / `service:x402` grants, and every finding the request would be refused on, with its capability-ladder verdict (`native`, `live`, `callable`, `request`). READY means none of these would refuse the request. Exits nonzero when the report is not READY. `--app-id` | `bounded oapp preflight --json` |
+| `oapp preflight` | Dry-run, as the owner, what the APO request for the app on openapps.xyz reads off the deployed app: the synced source, the dist (`static`, `built`, `external` for a site hosted elsewhere, or `none`; `unreproducible` is refused by the request with `oapp_opening_dist_not_reproducible`), the `service:cap` / `service:x402` grants, and every finding the request would be refused on, with its capability-ladder verdict (`native`, `live`, `callable`, `none`). READY means none of these would refuse the request. Exits nonzero when the report is not READY. `--app-id` | `bounded oapp preflight --json` |
 
 ### `--constants`
 
 CLI-side substitution for the **legacy** `@constants.NAME` token: supply values
-at deploy with `--constants NAME=value` (repeatable or comma-separated).
+at deploy with `--constants NAME=value` (repeatable, one pair each).
 Digit-only values ≤15 chars inline as numbers; everything else is wrapped as a
 string literal.
 
 ```bash
-bounded deploy ./policy.json --app-id <id> --constants CAP=5000,ADMIN=8xY...
+bounded deploy ./policy.json --app-id <id> --constants CAP=5000 --constants ADMIN=8xY...
 ```
 
 > Prefer an in-policy `constants` block + `@const.NAME` (resolved server-side) for
-> values that live with the policy — see [constants-and-defs.md](../../bounded-backend/docs/constants-and-defs.md).
+> values that live with the policy - see [constants-and-defs.md](../../bounded-backend/docs/constants-and-defs.md).
 > Use `--constants` for one-off CI overrides.
 
 ### `--environment`
@@ -1090,13 +986,13 @@ bounded deploy ./policy.json --environment preview      # preview appId + previe
 bounded deploy ./policy.json --environment production   # production appId + production constants
 ```
 
-Accepted by `deploy`, `tests run`, and `functions deploy --all`, which resolve it
-identically. There is no short form: the global `--env` flag is a different
+Accepted by `deploy` and `functions deploy --all`, which resolve it identically. There is no short form: the global `--env` flag is a different
 axis (it selects the Bounded control plane, not an entry in your policy).
 
-A policy that scopes **any** function with an `environments` allowlist refuses a
-`deploy` or `functions deploy --all` run that omits `--environment`,
-rather than guessing which functions belong on the target app.
+Without `--environment`, the entry whose `appId` is the target app applies. When
+no entry names that app, the base constants ship and functions scoped to an
+environment are dropped; with no target app at all, a policy that scopes any
+function is refused.
 
 Full treatment: [environments.md](environments.md).
 
@@ -1114,22 +1010,20 @@ Full treatment: [environments.md](environments.md).
 | `secret put <NAME> [VALUE]` | Set/update a backend secret for an app. Prefer `--value-stdin`, `--value-env`, or the hidden prompt so the value is not placed in argv; legacy `VALUE` still works with a warning. `--preview` sets the value the app's previews receive instead (typically a test key), its live previews at once and new ones when created; the app's own values never reach a preview. `--agent --host <host>` puts the key on the app's OpenApps agent instead, sent only to those hosts. `--app-id` may name an app your app manages (`ctx.apps`) when you own every app above it and none is Open or held. | `printf '%s' "$STRIPE_KEY" \| bounded secret put STRIPE_KEY --value-stdin --app-id <id>` |
 | `secret list` | List secret NAMES for an app (never values), its preview value names, and which names its OpenApps agent donated; `--agent` lists the keys on the agent instead | `bounded secret list --app-id <id>` |
 | `secret rm <NAME>` | Remove a secret; `--preview` removes the preview value and `--agent` the agent's key instead | `bounded secret rm STRIPE_KEY --app-id <id>` |
-| `site deploy [dir]` | Publish a built static frontend (build it with `site build` so it gets `build.env`; default `./dist`, needs `index.html`, or `_bounded_server/server.json` for a [server app](../../bounded-frontend/docs/server-apps.md)) to the app's mapped slug/custom host as one deterministic gzip-tar artifact. Small artifacts use one upload; larger artifacts use resumable multipart chunks of that archive, never per-file uploads. Project source is not synced unless `sourcePush` or `--with-source` explicitly requests it. If no app is linked, creates a private app unless `--public` is passed. Deploys are versioned for static-host rollback. Add `--variant <var_id>` to upload a preview frontend branch without replacing the canonical site. A `402 deploy_credit_insufficient` means the deploying account has no spendable credit for the deploy's infra cost (the CLI prints the credits needed against the balance): `bounded billing status`, then `bounded billing topup --credits <n>`, then retry; it is never an identity problem. Files under the path of a [public function served on the site address](../../bounded-backend/docs/public-functions.md#on-the-apps-own-address) deploy but never serve; `--json` lists them in `upload.receipt.hiddenBySiteFunctions`. | `bounded site deploy ./dist --app-id <id>` |
+| `site deploy [dir]` | Publish a built static frontend (build it with `site build` so it gets `build.env`; default `./dist`, needs `index.html`, or `_bounded_server/server.json` for a [server app](../../bounded-frontend/docs/server-apps.md)) to the app's mapped slug/custom host as one deterministic gzip-tar artifact. Small artifacts use one upload; larger artifacts use resumable multipart chunks of that archive, never per-file uploads. Project source is synced too when this folder is linked to that app, unless `--no-source` or `"sourcePush": false` says otherwise. If no app is linked, creates a private app unless `--public` is passed. Deploys are versioned for static-host rollback. A `402 deploy_credit_insufficient` means the deploying account has no spendable credit for the deploy's infra cost (the CLI prints the credits needed against the balance): `bounded billing status`, then `bounded billing topup --credits <n>`, then retry; it is never an identity problem. Files under the path of a [public function served on the site address](../../bounded-backend/docs/public-functions.md#on-the-apps-own-address) deploy but never serve; `--json` lists them in `upload.receipt.hiddenBySiteFunctions`. | `bounded site deploy ./dist --app-id <id>` |
 | `site build` | Run the build `bounded.json` declares (`build.command`, else `npm run build` from a package.json build script) in the project root, with `build.env` added to the environment; a value already set in the shell wins. `--preview` builds for a preview: `build.previewEnv` replaces the `build.env` values it names. | `bounded site build` |
 | `site env [set NAME VALUE \| rm NAME]` | Show or change `bounded.json` `build.env`, the public values a build reads (`NEXT_PUBLIC_*`, `VITE_*`, `NUXT_PUBLIC_*`, `PUBLIC_*`, `EXPO_PUBLIC_*`, `REACT_APP_*`). Any other name is refused, because the file is published with the source; a private key belongs in `secret put`. `--preview` sets `build.previewEnv` instead: a preview's own value for a name `build.env` sets, at least 8 characters, which an OpenApps release from the preview swaps back to the `build.env` value. | `bounded site env set NEXT_PUBLIC_SUPABASE_URL https://abc.supabase.co` |
-| `site seed-build-base [dir]` | Prepare the current canonical CLI deployment for hosted-widget editing from the filtered local source and exact local frontend bytes (default `./dist`). `--deploy-id` pins the expected current deployment; any deployment, file-digest, or receipt mismatch exits nonzero. | `bounded site seed-build-base --app-id <id> --deploy-id <deploy-id> -- ./dist` |
+| `site seed-build-base [dir]` | Record the editing base of the current canonical CLI deployment from the filtered local source and exact local frontend bytes (default `./dist`). `--deploy-id` pins the expected current deployment; any deployment, file-digest, or receipt mismatch exits nonzero. | `bounded site seed-build-base --app-id <id> --deploy-id <deploy-id> -- ./dist` |
 | `site publish-source` | Attach the exact synced source to the live direct site deployment, attesting that this revision produced it. Run it right after `site deploy --with-source --json`, with that deploy's `deployId` and `sourceSync.sha` (the full 40-hex commit). Only the account that published the live site can run it; the deployment must still be live, the revision the app's current source head, and the deploy must keep its editing base (no `--no-editing-base`). Refusals name the host code and the fix, for example redeploy with `--with-source` on `direct_source_head_changed`. | `bounded site publish-source --app-id <id> --deploy-id <deployId> --rev <full-sha>` |
-| `site variants` | List current frontend variants for owner/admin review: status, deploy id, preview/switch paths, and affected files. | `bounded site variants --app-id <id>` |
-| `site rollback [deployId]` | Roll back the canonical hosted frontend, or pass `--variant <var_id>` to roll back a frontend variant to its previous accepted deploy. Only RETAINED versions are restorable (the newest 10 plus pins); a version that aged out answers `410 site_deploy_expired` - run `site versions` to see what is restorable. | `bounded site rollback --variant var_amit_refunds --app-id <id>` |
+| `site rollback [deployId]` | Roll back the hosted frontend. Only RETAINED versions are restorable (the newest 10 plus pins); a version that aged out answers `410 site_deploy_expired` - run `site versions` to see what is restorable. | `bounded site rollback <deployId> --app-id <id>` |
 | `site pack` | Run in the project root after building: turns a Next.js vinext build (`dist/server`) or an Express app (bundled with esbuild through `npx`; run `npm install` first) into a [server app](../../bounded-frontend/docs/server-apps.md) folder: `dist/client` with `_bounded_server/server.json`, secrets from `bounded.json` `server.secrets`. `--out <dir>` changes the folder. Deploy it with `site deploy`, which checks a server bundle before uploading. | `bounded site pack && bounded site deploy dist/client` |
-| `site versions` | List retained (restorable) canonical site versions with timestamps, the live version, and pin state. The newest 10 successful canonical versions are kept automatically, whether produced by a direct site deploy or a prompt build/edit promotion; pinned versions are kept in addition; older versions age out. | `bounded site versions --app-id <id> --json` |
-| `site pin <deployId>` | Pin a retained version so it never ages out (additional to the automatic newest 10; user pins are bounded by a per-app cap). Owner/admin only. | `bounded site pin d_ext_abc --app-id <id>` |
-| `site unpin <deployId>` | Remove a pin so the version can age out with normal retention. Owner/admin only. | `bounded site unpin d_ext_abc --app-id <id>` |
-| `site promote <variantId>` | Promote a frontend variant into the canonical hosted site after owner/admin authorization. Backend rules, data, functions, and policies stay unchanged. | `bounded site promote var_amit_refunds --app-id <id>` |
+| `site versions` | List retained (restorable) canonical site versions with timestamps, the live version, and pin state. The newest 10 successful canonical versions are kept automatically; pinned versions are kept in addition; older versions age out. | `bounded site versions --app-id <id> --json` |
+| `site pin <deployId>` | Pin a retained version so it never ages out (additional to the automatic newest 10; user pins are bounded by a per-app cap). Needs `ui:deploy`. | `bounded site pin d_ext_abc --app-id <id>` |
+| `site unpin <deployId>` | Remove a pin so the version can age out with normal retention. Needs `ui:deploy`. | `bounded site unpin d_ext_abc --app-id <id>` |
 | `site privacy [status\|private\|public]` | Show or change the hosted static site's gate; applies to vanity slug and active custom-domain hosts for the app, not API hosts | `bounded site privacy public --app-id <id>` |
 | `site preview` | **Preview a PRIVATE (owner-gated) site in a browser WITHOUT making it public.** As owner/admin you already pass the gate; this mints a short-lived, shareable one-click link (`/__bounded/gate/land?token=…`) that sets the gate cookie and lands on the real site, then expires back to the sign-in page. `--ttl <minutes>` (default 60, max 1440), `--host <host>` (defaults to the app's mapped slug/custom domain), `--open` to launch a browser. Authorized web accounts and wallets are supported: the CLI obtains the required app-bound identity token by exchanging the platform session or signing with the selected wallet. The link is a bearer secret until it expires - don't post it publicly. | `bounded site preview --app-id <id> --open` |
 | `preview topup <credits>` | Add 1 to 20 credits to a live preview's budget (owner-only). The credits come from the app's own ledger, so ask the owner before running it for them; refused when it would leave that ledger below one day of the agent's limit or push one preview past 100 credits of top-ups. A `429 preview_budget_exhausted` from the preview's backend, or `409 preview_budget_immutable` from `cap set`, means this is the only way to continue. `--preview <preview-app-id>`, `--app-id <parent-app-id>` | `bounded preview topup 10 --preview <id> --app-id <parent>` |
-| `site proof [status\|on\|off]` | Opt-in public proof surface: the /__bounded/boundaries page (proof stamp, plain-English invariants, decline count) + the site's Boundaries corner badge. OFF by default | `bounded site proof on --app-id <id>` |
+| `site proof [status\|on\|off]` | Opt-in public proof surface: the /__bounded/boundaries page (policy hash and plain-English invariants). OFF by default | `bounded site proof on --app-id <id>` |
 
 ### Publication history and concurrent deployments
 
@@ -1144,7 +1038,7 @@ The CLI reports its version and, when available, the local Git commit and dirty 
 Those fields are client assertions, not server-verified source provenance or proof that uploaded bytes were built from that commit.
 Authenticated actor identity comes from the server, never those client fields.
 
-Deploy, promotion, and rollback carry the canonical deployment and publication identity the CLI observed before publication.
+Deploy and rollback carry the canonical deployment and publication identity the CLI observed before publication.
 The publication identity distinguishes restoring an old version from that version’s original publication, so a rollback cannot make a stale request current again.
 If another publication wins first, `site_deployment_changed` refuses the stale request; inspect `site versions` before deciding what to publish next.
 The CLI never refreshes the expected parent and silently retries an overwrite.
@@ -1184,7 +1078,7 @@ Private sites keep these routes behind the normal site gate.
 Never treat a deploy toast, a root-page fetch, or the mutable canonical file
 key alone as proof that every requested file landed.
 
-The backend runs with a sealed `ctx` (store / ai / schedule / fetch / identity) — see
+The backend runs with a sealed `ctx` (store / ai / schedule / fetch / identity) - see
 [backend-runtime.md](../../bounded-backend/docs/backend-runtime.md). Frontend hosting: [frontend-hosting.md](../../bounded-frontend/docs/frontend-hosting.md).
 `<slug>-api.bounded.page/agents/<name>/<session>` invokes the runtime; `<slug>.bounded.page` serves the site.
 Arbitrary HTTP paths on the API host belong to [public functions](../../bounded-backend/docs/public-functions.md), not the runtime.
@@ -1196,16 +1090,15 @@ Arbitrary HTTP paths on the API host belong to [public functions](../../bounded-
 | `domains slug [slug]` | Claim one canonical vanity `<slug>.bounded.page` for an app; `--release` frees it | `bounded domains slug myapp --app-id <id>` |
 | | A freshly claimed slug can take up to ~1 minute to serve at `/` (edge-map propagation); the CLI probes the root and says "propagating" until it actually serves | |
 | `domains list` | List custom domains and refresh pending SSL/ownership status; also includes the app's vanity slug (`slug` + environment-qualified `slugUrl` fields in `--json`) | `bounded domains list --app-id <id> --env <environment> --json` |
-| `domains add <domain>` | Add a custom frontend domain you own (Pro); prints the DNS records to create | `bounded domains add app.yourdomain.com --app-id <id>` |
-| `domains remove <domain>` | Remove a **custom domain** and its routing/origin entry. Does NOT free a vanity slug — that is `domains slug --release`; using it on a slug 404s `domain_not_found` | `bounded domains remove app.yourdomain.com --app-id <id>` |
+| `domains add <domain>` | Add a custom frontend domain you own; prints the DNS records to create | `bounded domains add app.yourdomain.com --app-id <id>` |
+| `domains remove <domain>` | Remove a **custom domain** and its routing/origin entry. Does NOT free a vanity slug - that is `domains slug --release`; using it on a slug 404s `domain_not_found` | `bounded domains remove app.yourdomain.com --app-id <id>` |
 | `domains origins` | List extra allowed auth/CORS origins for the app | `bounded domains origins --app-id <id>` |
 | `domains origins add <origin>` | Allow an extra origin to sign in and call the app (https anywhere; http only for localhost). Needed for any host that is not first-party or a registered domain - a tunnel, a preview URL - because wallet sign-in (SIWS) is bound to the browser origin and an unregistered one fails with `relying party not allowed for app`. Register it on the environment the app runs in | `bounded domains origins add https://abc123.ngrok.app --app-id <id> --env staging` |
 | `domains origins remove <origin>` | Remove an extra allowed origin | `bounded domains origins remove https://abc123.ngrok.app --app-id <id>` |
 
-Vanity slugs are free. Custom domains are Pro-gated on the app owner's account.
-If the owner later loses Pro, Bounded may remove or disable custom domain links;
-keep a vanity `<slug>.bounded.page` fallback available. Custom domains serve the static frontend only; API calls should use
-the app's Bounded API hostname. Custom domains inherit the app's hosted-site
+Vanity slugs and custom domains need no plan. A custom domain serves the app's
+site and its public functions declared `"site": true`; other API calls use the
+app's Bounded API hostname. Custom domains inherit the app's hosted-site
 privacy gate; use `bounded site privacy private|public --app-id <id>` to change
 the vanity and custom static hosts together. For root/apex domains, the
 routing record is a CNAME on the bare domain, entered as listed (Namecheap: a CNAME
@@ -1214,7 +1107,7 @@ at `@` needs a subdomain like `www` or its nameservers moved, see [domains.md](d
 
 ## Data plane
 
-All `data` subcommands take `--app-id <id>` (required) and optional
+All `data` subcommands take `--app-id <id>` (defaults to `bounded.json`) and optional
 `--chain realtime` (default; `mainnet` arrives later). Writes go through
 Bounded, which enforces the deployed policy atomically. Full semantics:
 [data-plane.md](../../bounded-backend/docs/data-plane.md); reads: [queries.md](../../bounded-backend/docs/queries.md).
@@ -1231,7 +1124,7 @@ Bounded, which enforces the deployed policy atomically. Full semantics:
 | `data search` | Full-text search a collection | `bounded data search --app-id <id> --path notes --query "shipping"` |
 | `subscribe` | **Stream realtime changes** for a path (one JSON line per server message) | `bounded subscribe "tasks/$taskId" --app-id <id>` |
 
-In CLI releases with structured decline propagation, a rejected `data set`, `data set-many`, or `data delete` in `--json` mode preserves the safe server envelope under `decline` without copying unknown response fields.
+A rejected `data set`, `data set-many`, or `data delete` in `--json` mode preserves the safe server envelope under `decline` without copying unknown response fields.
 For a `rollingSum` rejection, branch on `decline.boundary.cause`; disclosure-gated `cap`, `current`, and `attempted` values can be JSON numbers or exact decimal strings.
 
 For onchain mutations, `data set`, `data set-many`, and `data delete` have the
@@ -1260,10 +1153,10 @@ Confirm `transactionId` independently at the required commitment, then poll the
 exact expected Bounded mirror, query, reveal, account, deletion, or denied
 state.
 
-### `subscribe` — realtime watch from the CLI
+### `subscribe` - realtime watch from the CLI
 
 `bounded subscribe <path> --app-id <id>` opens a realtime subscription (same
-`ws/v2` protocol and auth as the SDK, under the selected account — a web login
+`ws/v2` protocol and auth as the SDK, under the selected account - a web login
 on cloud apps, or your `~/.bounded/credentials` keypair; see the account
 section above)
 and prints each update as one JSON line. The first line is
@@ -1273,7 +1166,7 @@ is `{"type":"data","data":[...]}` carrying the full current view (control frames
 data changes:
 
 ```bash
-# a COLLECTION (all docs) or a CONCRETE doc — NOT a "$var" template path
+# a COLLECTION (all docs) or a CONCRETE doc - NOT a "$var" template path
 bounded subscribe "rooms/r1/scores" --app-id <id> | while read -r line; do
   echo "$line" | jq '.data'   # react to each change
 done
@@ -1282,17 +1175,17 @@ bounded subscribe "rooms/r1/scores/alice" --app-id <id> --once   # one doc
 
 **Path semantics (important):** subscribe to a **collection** (`rooms`,
 `rooms/r1/scores`) to watch all its docs, or a **concrete document**
-(`rooms/r1`). Do NOT pass a `$variable` template path like `rooms/$roomId` —
+(`rooms/r1`). Do NOT pass a `$variable` template path like `rooms/$roomId` -
 the `$roomId` is matched literally, finds no document, and returns empty.
 
 The path can be a positional arg (`bounded subscribe <path>`) **or** a `--path`
-flag (`bounded subscribe --path <path>`) — the flag mirrors `bounded data
+flag (`bounded subscribe --path <path>`) - the flag mirrors `bounded data
 get/set` so the same muscle memory works.
 
-Flags: `--once` (exit after the first snapshot — good for a one-shot read),
+Flags: `--once` (exit after the first snapshot - good for a one-shot read),
 `--timeout 30s` (exit if idle), `--include-subpaths`, `--filter '<json>'`,
 `--limit N`. Streams until Ctrl-C, auto-reconnecting on drops. Reads obey the
-same policy as everything else — a subscriber only sees what its identity is
+same policy as everything else - a subscriber only sees what its identity is
 allowed to read.
 
 ### `data get` flags (collection reads)
@@ -1322,7 +1215,7 @@ bounded data get --app-id <id> --path agents/a1/spend \
 `--query` (required) and optional `--fields a,b` (default: all fields),
 `--limit`, `--cursor`.
 
-### `data set-many` — per-bundle limit
+### `data set-many` - per-bundle limit
 
 A single `set-many` bundle may carry **at most 100 documents** (the realtime
 data plane's per-write limit; counts upserts + deletes combined). The CLI
@@ -1350,11 +1243,11 @@ whose document body is `null`, so it is atomic and identity-scoped exactly like
 On `set` / `set-many`, an **onchain-only** flag: skip RPC preflight simulation
 so failing txs still land on-chain. No effect on the realtime data plane.
 
-## Debugging denied writes — `bounded decisions`
+## Debugging denied writes - `bounded decisions`
 
 When a write returns `403`, `bounded decisions` shows the realtime backend's
 recent **policy outcomes** for the app (most-recent-first) so you can see
-*why* — each deny carries the failing rule/clause reason.
+*why* - each deny carries the failing rule/clause reason.
 
 ```sh
 bounded decisions --app-id <id>                  # recent allows + denies (human table)
@@ -1365,7 +1258,7 @@ bounded decisions --app-id <id> --json           # one JSON object per line (age
 
 | Flag | Meaning |
 |------|---------|
-| `--app-id <id>` | Target app (required) |
+| `--app-id <id>` | Target app (defaults to `bounded.json`) |
 | `--denied-only` | Only show denied writes |
 | `--limit N` | Max rows, most-recent-first (0 = server default) |
 | `--json` | Emit one compact JSON object per decision line |
@@ -1374,13 +1267,13 @@ Each entry: `ts`, `collection`, `path`, `action` (create/update/delete/read),
 `actor` (wallet address or `(anon)`), `decision` (allow/deny/error), `reason`,
 and `roomId` (for session/partition writes). Needs `analytics:view`: the owner,
 an admin, a developer or a viewer (not `billing`). The buffer is **in-memory and bounded** (~200
-entries per app, denies retained over allows) — make a write, then re-run.
+entries per app, denies retained over allows) - make a write, then re-run.
 
 `decision: "error"` is not a verdict: the rule was reached and could not be
 EVALUATED, so nothing decided and nothing was read or written. The caller saw
 `500 rule_evaluation_failed` (never a `403`, and never a retryable `409`). This
 is the only place such a rule is visible, and the only reason `read` appears as
-an action — a served or denied read is not recorded.
+an action - a served or denied read is not recorded.
 
 Typical loop: a `data set` returns `403 Policy failed: ...` → run
 `bounded decisions --app-id <id> --denied-only` → read the failing-rule reason →
@@ -1409,30 +1302,22 @@ A bare `--secret NAME` declares a name without exposing its value in argv.
 policy deploy: it reads every function from the policy file (metadata included,
 `@const.*` actAs resolved from the environment's constants), sends ONE request,
 and the service skips unchanged pins and publishes the changed set in one
-atomic publication — a no-op pass is a single round-trip, never one
+atomic publication - a no-op pass is a single round-trip, never one
 publication per function. With `--environment`, a function carrying its own
 `environments` allowlist is deployed only to the environments it lists, and the
-key is stripped from the ones that ship; without `--environment`, a policy that
-scopes any function refuses the batch outright. See
+key is stripped from the ones that ship. See
 [environments.md](environments.md). `invoke`
 attaches your session token automatically (same token as `data`) so the
 Bounded gates the call on the `auth` rule, then prints the function's JSON (or
-the platform error — `403` if the rule denies you). Caller-scoped functions may
+the platform error - `403` if the rule denies you). Caller-scoped functions may
 be invoked by any caller their `auth` rule admits; functions that declare
 `actAs` in policy are service-identity functions and must be admin-gated by
 you (nothing checks it at deploy): the `auth` rule must imply the control-plane roster
 (`get(/__admins__/@user.id) != null`, the owner plus `--role admin`
 collaborators) or an app-data `admins/$userId` membership. `logs` (CLI 0.0.89+) reads the durable per-invocation log store:
-every invoke — end-user and scheduled runs included — is persisted with status,
-latency, error, and console output for 30 days, and the readable window/entry
-count is plan-tiered (free reads the recent days; Pro the full history). The
-entitlement is the APP OWNER's plan, resolved through the owner's identities
-including their verified linked web account (a Pro grant that lives on the
-linked account counts) - never the viewing caller's own plan - and the
-response says what it found: `retention.entitlementStatus` is `pro`, `free`,
-or `unknown`. `unknown` (an identity lookup did not answer) serves the narrow
-window and prints "Plan entitlement could not be confirmed"; an upgrade prompt
-is printed only for a confirmed `free` plan, never for `unknown`. Name a
+every invoke - end-user and scheduled runs included - is persisted with status,
+latency, error, and console output for 30 days; one read returns at most 500
+entries. Name a
 function to filter to it, or omit the name for all of them; owner/admin gated,
 with per-function `logsAuth` delegation for other viewers. Every invoke also
 returns an `x-bounded-invocation-id` response header; the same id is stamped on
@@ -1446,13 +1331,13 @@ read the invocation's error and console lines. Full guide:
 
 ## Related
 
-- [data-plane.md](../../bounded-backend/docs/data-plane.md) — write semantics, atomic batches, failure codes
-- [queries.md](../../bounded-backend/docs/queries.md) — filters, sort, paging, aggregations, search in depth
-- [sdk-reference.md](../../bounded-frontend/docs/sdk-reference.md) — the same operations from TypeScript
-- [auth.md](../../bounded-frontend/docs/auth.md) — CLI/admin auth sources: wallet/keypair vs web account
-- [access-control.md](../../bounded-backend/docs/access-control.md) — what each control role can do, the `access` block, external contributors & platform super-admins
-- [formal-verification.md](../../bounded-backend/docs/formal-verification.md) — the experimental, opt-in `verify --experimental` proof report
-- [policy-tests.md](../../bounded-backend/docs/policy-tests.md) — `bounded tests` file format and semantics
+- [data-plane.md](../../bounded-backend/docs/data-plane.md) - write semantics, atomic batches, failure codes
+- [queries.md](../../bounded-backend/docs/queries.md) - filters, sort, paging, aggregations, search in depth
+- [sdk-reference.md](../../bounded-frontend/docs/sdk-reference.md) - the same operations from TypeScript
+- [auth.md](../../bounded-frontend/docs/auth.md) - CLI/admin auth sources: wallet/keypair vs web account
+- [access-control.md](../../bounded-backend/docs/access-control.md) - what each control role can do, the `access` block, external contributors & platform super-admins
+- [formal-verification.md](../../bounded-backend/docs/formal-verification.md) - the experimental, opt-in `verify --experimental` proof report
+- [policy-tests.md](../../bounded-backend/docs/policy-tests.md) - `bounded tests` file format and semantics
 
 ### Interrupted site deployments
 

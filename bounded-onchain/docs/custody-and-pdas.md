@@ -71,7 +71,7 @@ Guard payouts with the pot's real balance, not your bookkeeping alone:
 - For an argument whose manifest description accepts named-PDA or escrow custody and whose generated page shows `Signer in manifest: yes`, the Bounded program signs via derived seeds. No user signature is needed for the move itself, so access rules and invariants on the collection are the gate. Write them accordingly.
 - For a wallet argument whose generated page shows `Signer in manifest: yes`, that wallet must sign the transaction; a policy naming someone else's wallet as a signing source simply fails to sign.
 - `-` in the generated signer column means the existing manifest does not declare signer metadata. It is not evidence that the argument never requires a signature.
-- `createAccount` rent (and any first-ATA rent for token recipients) is paid by the transaction payer. Server-driven reveal writes (the no-user path used by randomness fulfillment) cannot use payer-funded calls such as `createAccount` - create accounts in a normal user write first.
+- `createAccount` rent (and any first-ATA rent for token recipients) is paid by the gas sponsor on a sponsored write, otherwise by the signing user. Server-driven reveal writes (the no-user path used by randomness fulfillment) cannot use wallet-funded calls such as `createAccount` - create accounts in a normal user write first.
 - A named PDA holds SOL directly and tokens in its ATAs; `@TokenPlugin.getBalance` explicitly accepts an account id, so balances are readable in rules through `@TokenPlugin.getBalance(id, mint)`.
 
 ## Where custody calls go in a policy

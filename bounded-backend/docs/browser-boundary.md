@@ -1,4 +1,4 @@
-# `boundaries.browser` — what the app's own pages may reach
+# `boundaries.browser` - what the app's own pages may reach
 
 A second, separate boundary plane from `boundaries.egress`.
 Declare it and the platform compiles a Content-Security-Policy header and serves it on the app's hosted pages.
@@ -13,10 +13,7 @@ Declare it and the platform compiles a Content-Security-Policy header and serves
 
 A host your functions call server-side has no business in the browser list, and a CDN your page loads fonts from has no business in the egress list.
 
-One exception to "the header is compiled from the declaration": on an **oApp's address once its token sale has started** the `script` list is not honored.
-Every page there serves under `script-src 'self'; object-src 'none'; base-uri 'none'; worker-src 'self'` whatever the app declared, so scripts and workers must ship as files inside the release; the fetch lists (`connect`, `img`, `font`, `style`, `frame`, `form`, `media`) compile exactly as declared.
-
-`embeddedBy` is the other exception, everywhere: it can only narrow who may frame your pages, never widen it (see "Who may frame your pages" below).
+`embeddedBy` can only narrow who may frame your pages, never widen it (see "Who may frame your pages" below).
 
 ## Shape
 
@@ -33,7 +30,7 @@ Every page there serves under `script-src 'self'; object-src 'none'; base-uri 'n
       "style":   ["inline", "fonts.googleapis.com"],
       "font":    ["fonts.gstatic.com", "data:"],
       "frame":   ["www.youtube-nocookie.com"],
-      "embeddedBy": ["oapps.fun", "*.oapps.fun"],
+      "embeddedBy": ["openapps.xyz", "*.openapps.xyz"],
       "form":    [],
       "media":   [],
       "script":  []
@@ -43,7 +40,7 @@ Every page there serves under `script-src 'self'; object-src 'none'; base-uri 'n
 ```
 
 `id` and `mode: "locked"` are required; `title` and `description` are optional.
-The nine directive keys are exactly `connect`, `font`, `form`, `embeddedBy`, `frame`, `img`, `media`, `script`, `style` — an unknown key is rejected by name, not ignored.
+The nine directive keys are exactly `connect`, `font`, `form`, `embeddedBy`, `frame`, `img`, `media`, `script`, `style` - an unknown key is rejected by name, not ignored.
 Each list is capped at 32 entries.
 
 ## Who may frame your pages
@@ -53,7 +50,7 @@ Any other entry compiles to nothing, so writing an outside site there changes no
 That is deliberate: any page in those zones can be anyone's app, so a free-form list would let one app frame another and clickjack its signed-in owner.
 An outside site that should show your app inside its own pages, such as a messenger listing mini apps or a wallet's app tab, is the creator's decision on OpenApps, not the app's.
 The app's agent files an `embedders` proposal with the exact https origins (at most five, no wildcards), the creator approves it, and the platform then serves exactly those origins beside the platform ones.
-Ask the agent for it in plain words: "let cherry.fun show this app inside its pages".
+Ask the agent for it in plain words: "let example.com show this app inside its pages".
 Inside such a frame the OpenApps widget shows no creator controls.
 Outside OpenApps there is no way to admit one today.
 
@@ -61,8 +58,8 @@ Outside OpenApps there is no way to admit one today.
 
 Every entry is one of:
 
-- an exact hostname — `api.example.com`
-- a `*.suffix` wildcard — `*.example.com`
+- an exact hostname - `api.example.com`
+- a `*.suffix` wildcard - `*.example.com`
 - the literal `data:` or `blob:`, valid under any directive
 - the literal `inline`, valid **only** under `style`
 
@@ -71,7 +68,7 @@ Under `connect` it also compiles to `wss://<host>`: a browser treats a WebSocket
 
 **There is no field anywhere in which an app can write CSP syntax.**
 This is deliberate: generated app code must have no path to authoring its own security policy.
-Anything resembling policy text is refused before the hostname grammar even runs — semicolons, whitespace, quoted tokens (`'self'`, `'nonce-…'`, `'sha256-…'`), directive names (`script-src`, `frame-ancestors`), `//`, or a bare `*`.
+Anything resembling policy text is refused before the hostname grammar even runs - semicolons, whitespace, quoted tokens (`'self'`, `'nonce-…'`, `'sha256-…'`), directive names (`script-src`, `frame-ancestors`), `//`, or a bare `*`.
 There is no spelling of `'unsafe-inline'` for scripts and none of `'unsafe-eval'` anywhere.
 
 ## Not declaring it is not the same as declaring nothing
@@ -80,7 +77,7 @@ An app with no `boundaries.browser` is served the **platform default** header se
 An app that declares one is served its compiled policy.
 Neither means "unrestricted", and an empty directive list (`"script": []`) means something quite different from omitting the key.
 
-If the declaration cannot be compiled, or the compiled header would exceed the platform's header-size ceiling, the app is served the default rather than a partial or broken policy — a browser boundary is best-effort, and a half-applied CSP is worse than the default one.
+If the declaration cannot be compiled, or the compiled header would exceed the platform's header-size ceiling, the app is served the default rather than a partial or broken policy - a browser boundary is best-effort, and a half-applied CSP is worse than the default one.
 The deploy-time validator catches this first: a declaration whose compiled length would blow the ceiling is a deploy error, not a surprise at serve time.
 
 ## For oApps specifically

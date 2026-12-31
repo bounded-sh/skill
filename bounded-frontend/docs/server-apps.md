@@ -14,8 +14,7 @@ An OpenApps app that runs a server can go through an Autonomous Public Offering 
 5. `bounded site pack`, run in the project root, puts the server into `dist/client/_bounded_server/` with its `server.json` (the layout is below).
 6. `bounded site deploy ./dist/client --with-source` publishes both.
 
-Pages vinext prerenders with no `revalidate` (`○` in its build report) are written to `dist/server/prerendered-routes/` and listed in `dist/server/vinext-prerender.json`.
-Copying each one into `dist/client` (`/` as `index.html`, `/about` as `about.html`) makes it a static file: Bounded serves it without running the server, and client navigations to it still reach the server.
+`bounded site pack` copies each page vinext prerenders with no `revalidate` (`○` in its build report) into `dist/client` (`/` as `index.html`, `/about` as `about.html`), which makes it a static file: Bounded serves it without running the server, and client navigations to it still reach the server.
 
 `bounded site deploy` accepts a folder with `_bounded_server/server.json` in place of `index.html`.
 Nothing under `_bounded_server/` is served to a browser.
@@ -46,8 +45,8 @@ The server runs on the same Worker runtime as a Next.js server, with the limits 
 ## What runs
 
 - App Router and Pages Router, server components, server actions, route handlers, middleware, redirects and cookies.
-- ISR pages, rendered on every request rather than cached.
-- Static pages, served as files when the pack step copies them out.
+- ISR pages, rendered by the server on request. A `GET` answer with `s-maxage` is kept at the edge for that long for requests without `Authorization` or an app cookie.
+- Static pages, served as files.
 - `fetch` from server code, within the app's declared egress.
 - `ctx.waitUntil` work, which finishes before the response ends and is billed with it.
 
@@ -75,6 +74,5 @@ Deploying a server that lists secrets needs the same permission as deploying fun
 A listed secret that is not set makes every server request answer 503 with `This app's server needs secrets that are not set: NAME.`
 No build sees a secret.
 A secret of 8 or more characters is replaced with `[redacted]` wherever a response carries it as is, JSON-escaped or URL-encoded, and a header holding one is replaced whole; shorter secrets, other encodings and partial copies pass through.
-A site variant's server runs with no secrets, no cookies and none of the app's connected-account credentials.
 Server code reads the app id from `process.env.BOUNDED_APP_ID`; every page also carries `<meta name="bounded-app-id">`.
 `process.env.BOUNDED_AI_BASE_URL` is an OpenAI-compatible AI endpoint billed to the app, streaming included, for any AI SDK that takes a base URL ([the endpoint](../../bounded-backend/docs/functions-ctx-ai.md#any-ai-sdk-and-streaming-the-openai-compatible-endpoint)).

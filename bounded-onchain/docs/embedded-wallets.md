@@ -10,14 +10,14 @@ Read only the line range you need.
 
 | Section | Subsections | Lines |
 |---|---|---|
-| [Wallets are scoped to the app](#wallets-are-scoped-to-the-app) | - | L40-L63 |
-| [The recommended login for an onchain app](#the-recommended-login-for-an-onchain-app) | - | L65-L136 |
-| [What the user gets](#what-the-user-gets) | - | L138-L183 |
-| [When to configure auth explicitly](#when-to-configure-auth-explicitly) | Disable embedded wallets, Legacy hosted Bounded auth | L185-L223 |
-| [Turnkey login and signing](#turnkey-login-and-signing) | - | L225-L258 |
-| [Bring-your-own wallet is a companion path](#bring-your-own-wallet-is-a-companion-path) | - | L260-L290 |
-| [Origins and custom domains](#origins-and-custom-domains) | - | L292-L302 |
-| [Checklist](#checklist) | - | L304-L314 |
+| [Wallets are scoped to the app](#wallets-are-scoped-to-the-app) | - | L40-L61 |
+| [The recommended login for an onchain app](#the-recommended-login-for-an-onchain-app) | - | L63-L131 |
+| [What the user gets](#what-the-user-gets) | - | L133-L178 |
+| [When to configure auth explicitly](#when-to-configure-auth-explicitly) | Disable embedded wallets, Legacy hosted Bounded auth | L180-L218 |
+| [Turnkey login and signing](#turnkey-login-and-signing) | - | L220-L253 |
+| [Bring-your-own wallet is a companion path](#bring-your-own-wallet-is-a-companion-path) | - | L255-L285 |
+| [Origins and custom domains](#origins-and-custom-domains) | - | L287-L297 |
+| [Checklist](#checklist) | - | L299-L309 |
 <!-- toc:end -->
 
 - `authMode` defaults to **Turnkey**.
@@ -43,8 +43,6 @@ New apps use a separate embedded wallet for each signed-in account and app.
 The same person has different addresses and balances in different new apps.
 Existing apps keep their existing shared wallet and address.
 The server selects the scope; do not add `walletScope` to SDK initialization or policy.
-Use `@bounded-sh/client` 0.0.99 or later for the scoped wallet protocol.
-An older client receives a compatibility error when attempting unsupported wallet operations, with no shared-wallet fallback.
 
 The account identity and any linked guest principal remain stable.
 Continue using `@user.id` for ownership; `@user.address` identifies the active app wallet.
@@ -97,9 +95,6 @@ The client knob alone fails with "wallet login is not enabled for this app".
 When you offer the wallet lane, also pass `walletLogin: true` to `init()` so the
 app declares the lane it offers; `init()` then restores a wallet session across
 reloads through the recorded login method.
-On `@bounded-sh/client` 0.0.72 and earlier, wallet sessions were wiped on every
-reload regardless - see the workaround in
-[wallet login -> "Wallet sessions survive reloads"](../../bounded-frontend/docs/auth.md#solana-wallet-login-bring-your-own).
 
 No auth block is required in `policy.json` for the DEFAULT (Turnkey, embedded) path:
 
@@ -246,13 +241,13 @@ Turnkey provisioning and signing helpers include `getOrCreateTurnkeyWallet`,
 `signSolanaMessageViaTurnkey`, and the normal auth-provider methods
 `signMessage`, `signTransaction`, and `signAndSubmitTransaction`. Signing
 requires user approval on an in-app approve card (wallet address, requesting
-origin, Approve/Cancel): within a live 24-hour signing session (established by the login
+origin, Approve/Cancel): within a live 7-day signing session (established by the login
 code itself on the default email lane) approval is one click; otherwise the
 card collects a fresh Turnkey-emailed one-time code inline first, which
-establishes the session for the next 24 hours. Sessions are per device, never
+establishes the session for the next 7 days. Sessions are per device, never
 renew silently, and end on logout; wallet creation and address reads never
 prompt. Never place a server-side credential or signer secret in frontend code.
-Because a mainnet blockhash now lives about 33 seconds, less than an emailed code
+Because a mainnet blockhash lives about 33 seconds, less than an emailed code
 takes, pass `{ onchain: true }` to `set` and `setMany` for onchain collections so
 that code is collected before the transaction is built, and call `prepareToSign()`
 before any flow that builds and signs a transaction outside them.

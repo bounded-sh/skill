@@ -1,6 +1,6 @@
-# The oApp lifecycle: Owned, on sale, publicly owned
+# An app's lifecycle: Owned, on sale, publicly owned
 
-**What's in here:** how an oApp starts with its own agent, how its live app and previews get different values, the three modes an app is in, running an Owned app's agent on your own computer, what requesting its Autonomous Public Offering (APO) requires, what happens during and after the token sale, why every oApp runs on mainnet, and source sync. Part of the **openapps** skill; the compact rules and the router are in [../SKILL.md](../SKILL.md).
+**What's in here:** how an app starts with its own agent, how its live app and previews get different values, the three modes an app is in, running an Owned app's agent on your own computer, what requesting its Autonomous Public Offering (APO) requires, what happens during and after the token sale, why every oApp runs on mainnet, and source sync. Part of the **openapps** skill; the compact rules and the router are in [../SKILL.md](../SKILL.md).
 
 <!-- toc:start -->
 ## Contents
@@ -10,21 +10,21 @@ Read only the line range you need.
 | Section | Subsections | Lines |
 |---|---|---|
 | [One app and its agent, from the start](#one-app-and-its-agent-from-the-start) | - | L24-L37 |
-| [Live values and preview values](#live-values-and-preview-values) | - | L39-L49 |
-| [The three modes](#the-three-modes) | - | L51-L73 |
-| [The automatic check](#the-automatic-check) | - | L75-L87 |
-| [Running an Owned app's agent on your own computer](#running-an-owned-apps-agent-on-your-own-computer) | - | L89-L118 |
-| [From Owned to publicly owned](#from-owned-to-publicly-owned) | - | L120-L154 |
-| [Backing before the sale](#backing-before-the-sale) | - | L156-L166 |
-| [What requesting an APO requires](#what-requesting-an-apo-requires) | - | L168-L195 |
-| [oApps run on mainnet](#oapps-run-on-mainnet) | - | L197-L210 |
-| [Source sync](#source-sync) | - | L212-L249 |
+| [Once the app has its own agent](#once-the-app-has-its-own-agent) | - | L39-L48 |
+| [Live values and preview values](#live-values-and-preview-values) | - | L50-L60 |
+| [The three modes](#the-three-modes) | - | L62-L84 |
+| [The automatic check](#the-automatic-check) | - | L86-L98 |
+| [Running an Owned app's agent on your own computer](#running-an-owned-apps-agent-on-your-own-computer) | - | L100-L129 |
+| [From Owned to publicly owned](#from-owned-to-publicly-owned) | - | L131-L156 |
+| [What requesting an APO requires](#what-requesting-an-apo-requires) | - | L158-L185 |
+| [Apps with an agent run on mainnet](#apps-with-an-agent-run-on-mainnet) | - | L187-L200 |
+| [Source sync](#source-sync) | - | L202-L239 |
 <!-- toc:end -->
 
 ## One app and its agent, from the start
 
 An OpenApps app is two Bounded apps that stay together for its whole life: the app people use, and the root app of its agent.
-The agent is a Hermes agent with its own computer, and it exists from the moment the app is created on openapps.xyz.
+The agent has its own computer and exists from the moment the app is created on openapps.xyz.
 An app starts one of two ways:
 
 - **From scratch:** the creator creates it on openapps.xyz, and the agent builds the first version.
@@ -35,6 +35,17 @@ An app starts one of two ways:
 
 An APO never copies anything.
 The app that goes on sale, and the app its holders later govern, is the same app with the same agent.
+
+## Once the app has its own agent
+
+The agent keeps working on the app, so your coding agent and it share one source.
+
+- `npx openapps clone <appId>` fetches the code. Run `npx openapps pull` before editing and before publishing, so you never overwrite the agent's commits (on divergence: commit, `git rebase origin/<branch>`, then publish). A folder that was not cloned cannot pull; move the work into a clone.
+- The creator [publishes local changes](../../bounded-deploy/docs/quickstart.md#publish-an-owned-openapps-frontend-from-local-source) with their own login while the app is Owned.
+- `npx openapps propose --submit` may publish directly for authorized people, co-creators included, subject to publication holds. `--review` posts the change publicly for the app's agent instead.
+- `claude mcp add openapps -- npx openapps mcp` (or `codex mcp add`) lets your coding agent message the app's agent.
+- `npx openapps page --app-id <appId>` prints the agent page; `page public` and `page private` change who sees it, which is separate from the site's privacy.
+- The agent takes no standing instructions from a file in the repo, `AGENTS.md` and `CLAUDE.md` included. They live in the app's constitution, which every run, reply and check reads.
 
 ## Live values and preview values
 
@@ -56,7 +67,7 @@ The same agent keeps working in every mode.
 | Mode | Who controls the app | Who approves a release or a governed action |
 |---|---|---|
 | Owned | its creator and co-creators | the first authorized approval or veto decides the exact terms immediately |
-| On sale | the platform, while the app's token sale runs or settles | nobody; the only release that can ship is a repair the Gauntlet asked for, which the platform approves |
+| On sale | the platform, while the app's token sale runs or settles | nobody; no release can ship until the sale ends |
 | Publicly owned | participating token holders | one Support/Veto ballot for the full period, weighted by the tokens participants lock |
 
 The [app agent's wallet](app-agent.md) can take in-app actions the policy allows, subject to sale restrictions and the app's spending and approval rules.
@@ -75,25 +86,24 @@ The agent runs on its own schedule and talks to people in the app's Discussion.
 ## The automatic check
 
 While the agent runs on its own, a free automatic check looks for anything new and starts a run when it finds work.
-It looks every 15 minutes unless the app has a shorter interval, a whole number of minutes from 5 to 15.
+It looks every 15 minutes unless the app has another interval, a whole number of minutes from 1 to 43,200 (30 days).
 The interval in effect is the one the agent set, else the one saved in the app's AI settings, else 15.
 
 - The agent sets it with its `set_check_interval` tool, on any app, at once and with no approval.
-- On an Owned app the creator or a co-creator sets it to 15, 10 or 5 minutes on the app's page (Constitution, Fine print, My limits, Full AI controls, Checks).
+- On an Owned app the creator or a co-creator sets it on the app's page (Constitution, Fine print, My limits, Full AI controls, Checks).
   A save there with a different interval replaces the one the agent set.
 - The same save is `POST /oapp/<rootAppId>/ai-settings`, which `platform_api` on `npx openapps mcp` reaches.
   Its body is `{ expectedRevision, settings }`: the `revision` and the whole `settings` a GET of that route returns, with `settings.checkIntervalMinutes` changed.
-- The interval is also the soonest the agent can ask for its next run (`nextRunInHours`) or book a later look (`schedule_check` `afterMinutes`).
+- The interval, capped at 15 minutes, is also the soonest the agent can ask for its next run (`nextRunInHours`) or book a later look (`schedule_check` `afterMinutes`).
 - A check is free; a check that starts a run spends a run, so a shorter interval can start more runs.
 
 ## Running an Owned app's agent on your own computer
 
 While an app is Owned, its creator or a co-creator can run its agent on their own computer: `bounded agent connect <app>` (an app link, name or id, or no argument inside the app's clone).
 Claude Code is the default engine and must be installed and signed in with its own login.
-Use `bounded agent connect <app> --engine codex` to run with Codex CLI 0.171.0 or newer on macOS or Linux instead.
+Use `npx openapps agent connect <app> --engine codex` to run with Codex CLI 0.171.0 or newer, or `--engine antigravity` for Antigravity, both on macOS or Linux.
 Codex needs its own ChatGPT account login in the dedicated profile the command uses; if that login is missing, follow the exact login command the CLI prints and reconnect.
-The agent uses that person's own Claude or Codex plan, so the app pays nothing for the agent's thinking; the app still pays for its hosting, its data, paid tools and any use of its cloud computer.
-These are the two supported engines.
+The agent uses that person's own Claude, Codex or Antigravity plan, so the app pays nothing for the agent's thinking; the app still pays for its hosting, its data, paid tools and any use of its cloud computer.
 
 `--model` selects the model for the chosen engine, such as `bounded agent connect <app> --model sonnet` or `bounded agent connect <app> --engine codex --model <codex-model>`.
 Without `--model`, the engine uses its own default model.
@@ -102,19 +112,20 @@ For Claude Code, the choices are `low`, `medium`, `high`, `xhigh` and `max`.
 Claude Code can [lower the request](https://code.claude.com/docs/en/model-config.md#adjust-effort-level) to a level supported by the model or allowed by its settings.
 The startup check confirms that Claude can answer.
 OpenApps cannot verify the effort level Claude applies.
-For Codex, the choices are `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max` and `ultra`.
+For Codex, the choices are `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`, `ultra` and `persistent`.
 Choose a level supported by your model.
 Leave off `--effort` to use the local runner's default for the selected model.
 Each run reports the model and token usage; Codex reports gross token usage for the run.
 
-- One computer per app at a time. Ctrl-C disconnects and stops the run in progress.
+- Several computers can be connected to one app at once, and what a person asks for runs on their own when it is connected.
+  Ctrl-C disconnects and stops the run in progress.
 - While connected, the creator's and co-creators' chat messages, [the automatic check](#the-automatic-check) and full runs run there. The command waits to be sent a run; it does not poll.
 - Each run works in its own folder under `~/.bounded/agents/<app>/`, signed in as the app's agent, never as the person. Claude Code's sandbox confines the agent's commands to that folder and to the OpenApps, source and npm hosts and the app's own site.
 - The agent commits and pushes a `work/<runId>` branch. The folder starts again from `main` at every run, so work not pushed when a run ends is gone.
 - Filing a release, signing in to a website as the app's account, wallet signing, card checkout and human help run on the app's own cloud computer, which the app pays for. The agent hands that work over itself.
-- The app's page offers three places for the agent to think: In the cloud, On my computer when it's on, and Only on my computer.
-  - On my computer when it's on: when the computer is off or does not answer within 15 seconds, the same run starts in the cloud.
-  - Only on my computer: when the computer is off the agent waits and starts no paid run by itself; messages are answered when the computer connects, and work that needs the cloud computer waits for the creator's Start run.
+- The app's page has the choice under I run on: Cloud or Your AI, and for Your AI the switch Use the cloud when it's off.
+  - Switch on: when the computer is off or does not answer within 15 seconds, the same run starts in the cloud.
+  - Switch off: when the computer is off the agent waits and starts no paid run by itself; messages are answered when the computer connects, and work that needs the cloud computer waits for the creator's Run now.
 - An app in its APO or publicly owned cannot connect: its agent runs only in the cloud.
 
 ## From Owned to publicly owned
@@ -125,45 +136,24 @@ Each run reports the model and token usage; Codex reports gross token usage for 
    While Owned, the creator and co-creators have equal final say over product direction within the constitution.
    After APO, that authority ends unless the active constitution grants it explicitly.
    Product direction cannot waive a release hold or grant spending or approval rights.
-   A release publishes the app to Solana mainnet (see [oApps run on mainnet](#oapps-run-on-mainnet)).
-2. **Request the APO.** The creator submits the storefront (name, ticker, description, images), the constitution, and accepts the terms: see [what requesting an APO requires](#what-requesting-an-apo-requires).
-   The platform checks the saved declaration and holds the app as soon as the request succeeds.
-3. **An admin starts the sale.** An OpenApps admin reviews the request and can start the sale or return the held app to its founder.
-   Ordinary external production releases pause while the app is held.
-   Existing backings are converted to auction orders before the opening countdown begins.
-   If a conversion fails, the sale stays in preparation and accepts no public orders; an admin must retry or return the app.
-   The platform continues to hold the app: it has no owner, and nobody but its agent can change it (owner and collaborator changes are refused with `managed_app_mutation_forbidden`).
+   A release publishes the app to Solana mainnet (see [Apps with an agent run on mainnet](#apps-with-an-agent-run-on-mainnet)).
+2. **Request the APO.** The creator submits the storefront (name, ticker, description, images) and accepts the terms: see [what requesting an APO requires](#what-requesting-an-apo-requires).
+   The app stays the creator's, who can withdraw the request until the sale starts.
+3. **An admin starts the sale.** An OpenApps admin reviews the request and can start the sale or return the request.
+   From the start the platform holds the app: it has no owner, and nobody can change it until the sale ends (owner and collaborator changes are refused with `managed_app_mutation_forbidden`).
    The app keeps the address it already serves, and the sale, its listing, and the constitution appear on openapps.xyz.
-4. **During the sale.** The Gauntlet runs 15 checks on what the app serves; graduation requires a pass or an explicit admin waiver for this sale.
-   An attempt starts when the sale starts and again after each release during it, and the agent's periodic check asks for one whenever the app is owed one.
-   Its public record is `GET /public/oapps/<rootAppId>/gauntlet/attempts`, newest first (`limit` 1 to 20, default 10; page on with the answer's `nextCursor` as `cursor`).
-   The bidding deadline and the Gauntlet deadline are separate: the current bidding window is 24 hours, followed by up to 48 hours for the remaining launch requirements.
-   Read the sale's actual opening, closing, and grace timestamps; the venue can configure the bidding duration and opening countdown.
-   A waiver only skips the Gauntlet requirement; it does not bypass the minimum raise or create a pool before bidding closes.
-   Nothing changes on the app except a repair the Gauntlet asked for, which the agent releases and the platform approves.
-   No proposal can be filed while the sale runs.
+4. **During the sale.** Bidding lasts 24 hours unless an operator picked another length, followed by up to 48 hours to launch.
+   Read the sale's actual opening, closing, and grace timestamps.
+   No release can ship and no proposal can be filed while the sale runs.
 5. **The sale ends.**
    After graduation the former creator has no special authority.
    Holders decide formal changes, including changes to the constitution and daily limit.
    A failed or expired sale hands the app back to its owner exactly as it was, and it is Owned again.
-   Once bidding has closed with the raise and Gauntlet requirements met, the sale waits for an OpenApps admin to launch its coin, for every launch type; after that click the platform completes the launch on its own, including token creation, pool creation, and the creator and venue payouts, even when nobody has the page open.
-   A launch recovery control resumes outstanding steps; it never reopens bidding or creates a second pool.
-   An operator can also do both: hand an app back while no sale can still succeed (for a request whose sale never started, that declines it), and make a graduated app's hold permanent.
+   Once bidding has closed with the minimum raised, an OpenApps admin launches the coin ([bidding and completion](launch-economics.md#bidding-and-completion)); a sale nobody launches in those 48 hours expires, and every bidder is refunded.
+   An operator can hand an app back while no sale can still succeed (for a request whose sale never started, that declines it), and make a graduated app's hold permanent.
 
 **An app has one sale.**
 An APO request for an app that already had a sale is refused with `oapp_opening_sale_exists`, including after a failed sale.
-
-## Backing before the sale
-
-New backings are no longer offered.
-A backing made before that is escrowed USDC with one of four maximum market caps ($25K, $50K, $100K or $250K, rounded to the sale's price grid), not a purchase of an already launched token.
-It cannot be edited, and it stays withdrawable in full until the sale starts.
-A sale's saved `ccapledgeterms/<rootAppId>.backerInterval` says whether it reserves a backer-only first interval: the time the sale's schedule takes to release its first 1/24.
-When the schedule runs evenly to the close, that is 1/24 of the bidding window, one hour of a 24-hour sale.
-A sale that sells a final batch together at the close spreads only the rest across the window, so its interval runs longer: about 1.4 hours of a 24-hour sale whose final batch is 30% of the sale.
-When disabled before Start by OpenApps, public funding opens at the scheduled start; the agent cannot change this term.
-When enabled, only the converted backing orders participate during it; ordinary orders become available after that interval clears.
-The countdown before bidding and this first bidding interval are separate.
 
 ## What requesting an APO requires
 
@@ -176,27 +166,27 @@ A refusal is `{ ok: false, error: "<code>", message? }`; show `message` when it 
 | The app has its agent attached | `oapp_opening_agent_not_attached` |
 | The app is not already on sale or publicly owned | `oapp_opening_already_started` |
 | Neither the app nor its agent is being deleted | `oapp_opening_app_being_deleted` |
-| The declaration has exactly the shape below | `invalid_oapp_opening_declaration`, `invalid_oapp_opening_slug`, `invalid_oapp_opening_storefront`, `invalid_oapp_opening_constitution`, `invalid_oapp_opening_intent`, `invalid_oapp_opening_terms` |
+| The declaration has exactly the shape below | `invalid_oapp_opening_declaration`, `invalid_oapp_opening_storefront`, `invalid_oapp_opening_sale_venue`, `invalid_oapp_opening_treasury_share`, `invalid_oapp_opening_terms` |
 | The venue's record of the agent is complete, and its treasury names the creator's wallet | `oapp_opening_agent_record_unavailable` |
-| The app runs on mainnet under the OpenApps custody key: from the end of its setup when its agent built it, from the agent's first release when it already existed (see [oApps run on mainnet](#oapps-run-on-mainnet)) | `oapp_opening_mainnet_custody_required` |
+| The app runs on mainnet under the OpenApps custody key: from the end of its setup when its agent built it, from the agent's first release when it already existed (see [Apps with an agent run on mainnet](#apps-with-an-agent-run-on-mainnet)) | `oapp_opening_mainnet_custody_required` |
 | The app is public: its page, its site, and its source | `oapp_opening_public_app_required` |
 | The split of sale proceeds is final: there is none, or it is sealed | `oapp_opening_proceeds_split_unsealed` |
-| The app never had a sale | `oapp_opening_sale_exists` |
+| The app never had a sale and was never given up | `oapp_opening_sale_exists`, `oapp_opening_given_up_before` |
 | The app has synced source | `oapp_app_release_source_not_synced` |
-| The app passes the APO safety checks | see [the launch gate](launch-gate.md) |
+| Its agent runs on its own (Automatic, AI on) | `oapp_opening_automatic_required` |
 
 An app that publishes while the request reads it is refused with `oapp_opening_app_changing`; ask again once it has settled.
 
-The founder submits `storefront`, `constitution`, `acceptedTerms`, and optionally `economicModel`.
-The constitution has seven text sections (`preamble`, `purpose`, `objectives`, `tools`, `skills`, `workflow`, `safetyRules`), each up to 4000 bytes, including empty sections.
+The founder submits `storefront`, `acceptedTerms`, and optionally `treasuryBps`, the treasury's share of the fee split.
+The constitution saved on the app is the one the sale seals.
 The platform reads the current managed source, privacy evidence, models and spending limits.
 The request runs no agent and requires no redeployment of the original external site.
 
 Once the sale has started, `GET /public/oapps/<rootAppId>/opening` reports it: `phase` is `sale`, `open`, or `returned`, and it answers 404 `oapp_opening_not_found` before that.
 
-## oApps run on mainnet
+## Apps with an agent run on mainnet
 
-An oApp's app runs on Solana **mainnet** (`realtime_mainnet`), even when its policy has no onchain collections.
+An app with its own agent runs on Solana **mainnet** (`realtime_mainnet`), even when its policy has no onchain collections.
 You do not choose this and you do not pass `--protocol`: an app its agent builds from scratch is created on mainnet, an existing off-chain app moves there with the agent's first release request, and every release publishes there.
 
 - **The on-chain owner is an OpenApps custody key**, not your wallet and not the platform admin.

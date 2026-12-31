@@ -8,7 +8,7 @@ instead, read [meteora-token-launch.md](meteora-token-launch.md); for the `sourc
 custody model that every call here inherits, read
 [onchain-trading.md](onchain-trading.md) first.
 
-> **Status: unverified.** All twelve functions below are present in the deployed
+> **Status: unverified.** All fourteen functions below are present in the deployed
 > runtime and reachable from an onchain hook, and none has a retained live
 > acceptance receipt. Source parity, proof contracts, and a local validator run are
 > not live evidence. Confirm any transaction you send and poll for the expected
@@ -22,13 +22,13 @@ Read only the line range you need.
 | Section | Subsections | Lines |
 |---|---|---|
 | [Conventions that apply to every call](#conventions-that-apply-to-every-call) | - | L34-L49 |
-| [Launching a token](#launching-a-token) | Pairs and the creator fee (runtime v12) | L51-L107 |
-| [Buying on the curve](#buying-on-the-curve) | - | L109-L129 |
-| [Creator fees](#creator-fees) | - | L131-L157 |
-| [Fee sharing (splitting creator fees between several parties)](#fee-sharing-splitting-creator-fees-between-several-parties) | - | L159-L194 |
-| [PumpSwap liquidity (after graduation)](#pumpswap-liquidity-after-graduation) | - | L196-L212 |
-| [Reading curve state](#reading-curve-state) | - | L214-L223 |
-| [What this surface cannot do](#what-this-surface-cannot-do) | - | L225-L233 |
+| [Launching a token](#launching-a-token) | Pairs and the creator fee (runtime v12) | L51-L106 |
+| [Buying on the curve](#buying-on-the-curve) | - | L108-L129 |
+| [Creator fees](#creator-fees) | - | L131-L155 |
+| [Fee sharing (splitting creator fees between several parties)](#fee-sharing-splitting-creator-fees-between-several-parties) | - | L157-L192 |
+| [PumpSwap liquidity (after graduation)](#pumpswap-liquidity-after-graduation) | - | L194-L210 |
+| [Reading curve state](#reading-curve-state) | - | L212-L221 |
+| [What this surface cannot do](#what-this-surface-cannot-do) | - | L223-L231 |
 <!-- toc:end -->
 
 ## Conventions that apply to every call
@@ -67,9 +67,8 @@ Read only the line range you need.
 | `isMayhemMode` | `Bool` | `createTokenV2` only. Enables Pump.fun mayhem mode. Pass `false` for the ordinary launch. |
 | `config?` | object | Optional. `{seedMode: "idOnly"}` derives the mint PDA from `appId + tokenId` alone (no name/symbol), which is what enables vanity addresses. Omit for the legacy derivation. |
 
-`creator` is genuinely a parameter here, unlike Meteora's virtual-pool creator,
-which is hardwired to the pool-creation signer. Point it at an escrow or a named
-account when the app, not an individual, should collect the fees.
+Point `creator` at an escrow or a named account when the app, not an individual,
+should collect the fees.
 
 On a cluster running v11, a non-Mayhem `createTokenV2` launch with a PDA creator and `{quoteMint: @TokenPlugin.USDC, buyAmount, maxQuoteCost}` buys the specified number of tokens as part of creation.
 The creator needs USDC for that buy. The transaction's rent funder covers creation in SOL and receives its unused advance back in the same transaction.
@@ -89,7 +88,7 @@ The creator needs USDC for that buy. The transaction's rent funder covers creati
 "create": "@PumpFunPlugin.createTokenV2($tokenId, @newData.name, @newData.symbol, @newData.uri, 'treasury', false, {quoteMint: 'pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn', creatorFeeBps: 100, feeReceiver: 'treasury'})"
 ```
 
-Every other call follows the coin's pair, read from its bonding curve: its amounts are in the quote's base units, and the buyer spends from its own token account of the quote.
+Every other call's amounts are in the quote's base units, and the buyer spends from its own token account of the quote. A buy or a PumpSwap deposit must also name that quote as its last argument, `quoteMint`: omitted means SOL, and a quote other than the coin's is refused.
 
 For an ordinary SOL launch, an app-custody creator (a named account id) must
 already hold the whole `Create` cost when the hook runs - `createAccount` alone
@@ -109,7 +108,7 @@ Accounts v3` - both rows are in the
 ## Buying on the curve
 
 ```
-@PumpFunPlugin.buyExactSolInWithMinimumOutput(source, mint, solAmount, minTokensOut) -> Bool
+@PumpFunPlugin.buyExactSolInWithMinimumOutput(source, mint, solAmount, minTokensOut, quoteMint?) -> Bool
 @PumpFunPlugin.getPumpBuyQuote(mint, solAmount) -> Int            (read)
 ```
 
@@ -119,28 +118,29 @@ Accounts v3` - both rows are in the
 | `mint` | `Address` | The token mint. |
 | `solAmount` | `Int` | The coin's quote to spend: **lamports** for a SOL-paired coin (`1 SOL` = `1000000000`); on runtime v12, the quote's base units, fees included, for a token-paired coin (USDC, a custom pair, another pump coin). |
 | `minTokensOut` | `Int` | Absolute minimum tokens the buy must yield, in the mint's smallest units. The buy reverts if it would return less. |
+| `quoteMint?` | `Address` | Required for a token-paired coin (runtime v12), for example `@TokenPlugin.USDC`. Omitted means SOL. |
 
 `minTokensOut` is required and must be positive.
 It is an absolute floor, not a basis-points slippage.
-Quote it first with `@PumpFunPlugin.getPumpBuyQuote(mint, solAmount)` - which returns the tokens the buy will ACTUALLY yield against the current curve, AFTER the pump fee (the real fill `buyExactSolInWithMinimumOutput` produces, not the raw pre-fee curve amount) - then subtract your own tolerance, e.g. `quote * 9500 // 10000` for 5%.
+Quote it first with `@PumpFunPlugin.getPumpBuyQuote(mint, solAmount)` - a conservative number of tokens for the current curve, already net of Pump's fees - then subtract your own tolerance, e.g. `quote * 9500 // 10000` for 5%.
 That 5% only has to cover PRICE MOVEMENT between quoting and buying; the pump fee is already baked into the quote, so you do not add it on top.
 The program checks the floor you pass verbatim and never re-derives one, so a curve an attacker moved between quote and buy cannot shrink your fill below the amount you priced.
 There is no matching sell primitive and no "exact tokens out" variant.
-The older `@PumpFunPlugin.buyExactSolIn(source, mint, solAmount, slippageBps)` stays for deployed policies; its fourth argument is basis points of slippage from 0 to 10000, so a token floor passed there is refused.
+The older `@PumpFunPlugin.buyExactSolIn(source, mint, solAmount, slippageBps, quoteMint?)` stays for deployed policies; its fourth argument is basis points of slippage from 0 to 10000, so a token floor passed there is refused.
 
 ## Creator fees
 
 ```
-@PumpFunPlugin.collectCreatorFee(creator) -> Bool
+@PumpFunPlugin.collectCreatorFee(creator, mint?) -> Bool
 @PumpFunPlugin.transferCreatorFeesToPump(mint) -> Bool
 @PumpFunPlugin.getCreatorFee(mint) -> Int            (pure)
 ```
 
 | Function | Arg | Meaning |
 |---|---|---|
-| `collectCreatorFee` | `creator: Address` | Sweeps the accumulated creator-fee vault to the creator. **Permissionless** - anyone may trigger it, and the destination is validated against the bonding curve on chain, so a wrong `creator` fails rather than misdirecting funds. |
+| `collectCreatorFee` | `creator: Address`, `mint?: Address` | Pays the creator's accumulated fees to the creator. **Permissionless** - anyone may trigger it, and it pays only the `creator` whose vault it empties. Pass `mint` to also sweep the fees newer trades keep on the curve and, after graduation, on the PumpSwap pool; a token-paired coin requires it and pays in its quote. |
 | `transferCreatorFeesToPump` | `mint: Address` | Moves AMM-side creator fees back into the pump creator vault. **Permissionless**, and only meaningful for a graduated token. |
-| `getCreatorFee` | `mint: Address` | Returns the **distributable lamports** currently in the creator vault: the vault balance minus the rent-exempt minimum. It resolves the real creator from the bonding curve, so it works both before and after a fee-sharing migration. |
+| `getCreatorFee` | `mint: Address` | Returns the **distributable lamports** currently in the creator vault: the vault balance minus the rent-exempt minimum. For a token-paired coin it returns, in quote units, what `collectCreatorFee(creator, mint)` would pay. It resolves the real creator from the bonding curve, so it works both before and after a fee-sharing migration. |
 
 > **`getCreatorFee` returns `0` for "no accounts available" as well as for "no
 > fees".** When the bonding-curve or vault account is not present in the
@@ -151,10 +151,8 @@ Every trade adds to the vault until someone sweeps it, so a rule that pins an
 amount to it with `==` fails whenever anyone trades between your read and the
 transaction landing; bound it with `<=` instead
 ([shared prices and counters under load](onchain.md#shared-prices-and-counters-under-load)).
-After graduation, trades on PumpSwap pay creator fees into a separate AMM vault
-that `collectCreatorFee` does not touch: sweep with
-`@PumpFunPlugin.transferCreatorFeesToPump(mint) && @PumpFunPlugin.collectCreatorFee(creator)`
-in one hook, and only once the curve is complete.
+After graduation, trades on PumpSwap pay creator fees into a separate AMM vault,
+which `collectCreatorFee` reaches only when it is given the `mint`.
 
 ## Fee sharing (splitting creator fees between several parties)
 
@@ -196,7 +194,7 @@ call `updateShareholders` and with what literals.
 ## PumpSwap liquidity (after graduation)
 
 ```
-@PumpFunPlugin.pumpswapDeposit(source, mint, lpTokenAmountOut, maxBaseAmountIn, maxQuoteAmountIn) -> Bool
+@PumpFunPlugin.pumpswapDeposit(source, mint, lpTokenAmountOut, maxBaseAmountIn, maxQuoteAmountIn, quoteMint?) -> Bool
 @PumpFunPlugin.pumpswapWithdraw(source, mint, lpTokenAmountIn, minBaseAmountOut, minQuoteAmountOut) -> Bool
 ```
 

@@ -15,7 +15,7 @@ promising a user something Bounded can't deliver.
 | **Money / value safety** | `conserve` keeps a total from being minted or destroyed; `rollingSum` enforces spend/rate caps per window and per actor. These are enforced invariants, not prompt instructions. |
 | **Multi-tenant isolation** | `tenantTag` / `tenantEdge` keep documents and references inside their tenant on every write - "nothing leaks across orgs". |
 | **Agent backends** | Zero-ceremony wallet/keypair identity; an agent can go from description to deployed without a human auth step ([building-for-agents.md](../../bounded-backend/docs/building-for-agents.md)). |
-| **Realtime games** | Server-authoritative tick loop, fog-of-war views, enforced per-player rate caps, automatic settlement ([../docs/realtime-and-games.md](../../bounded-backend/docs/realtime-and-games.md)). |
+| **Realtime games** | Server-authoritative tick loop, fog-of-war views, enforced per-player rate caps, automatic settlement ([realtime-and-games.md](../../bounded-backend/docs/realtime-and-games.md)). |
 | **Onchain power-ups** | A subset of invariants enforces on Solana too, while each function has a separate network status ([onchain coverage](../../bounded-backend/docs/invariants.md#onchain-coverage)). |
 | **Imperative escape hatch (Functions)** | When declarative policy can't express it - *fetch a third-party API, transform, then write* - a **Bounded Function** runs your code. We don't prove its logic, but its writes still go through invariants and only policy-authorized callers can invoke it ([functions.md](../../bounded-backend/docs/functions.md)). |
 
@@ -26,8 +26,8 @@ promising a user something Bounded can't deliver.
 | **No native iOS/Android SDK** | Ship to phones with **React Native** + `@bounded-sh/client` ([building-for-react-native.md](../../bounded-frontend/docs/building-for-react-native.md)). |
 | **Next.js is the only documented request-time frontend server on Bounded hosting** | A Next.js app runs its server here when built with vinext ([server apps](../../bounded-frontend/docs/server-apps.md)). For any other framework server, use static export or an external frontend host while using Bounded app services. |
 | **No native-binding compute** | Functions and the backend runtime are best for API calls, transforms, SDK writes, and JavaScript/TypeScript code. Use your own server as a `@bounded-sh/server` client for native-binding workloads. |
-| **Long-running / batch / background work** | The **300s wall is Functions-only.** Don't run multi-minute work in a Function; use a backend-runtime project with resumable scheduled steps. |
-| **No array/object fields; no ternary; `/` reserved** | Model lists as sub-collections; branch with `(c && A) \|\| (!c && B)`; use `//` for integer division ([../docs/policy-reference.md](../../bounded-backend/docs/policy-reference.md)). |
+| **Long-running / batch / background work** | A Function runs at most 900 seconds, or 840 when scheduled. For longer work use a backend-runtime project with resumable scheduled steps. |
+| **No array/object fields; no ternary; `/` reserved** | Model lists as sub-collections; branch with `(c && A) \|\| (!c && B)`; use `//` for integer division ([policy-reference.md](../../bounded-backend/docs/policy-reference.md)). |
 | **No blanket Solana-plugin guarantee** | Compiler discovery, Poofnet simulation, and proof contracts do not establish live network support. |
 
 Top-level `constants` and `defs` are supported and compile to literals; reference
@@ -38,7 +38,7 @@ and [roles.md](../../bounded-backend/docs/roles.md).
 ## Solana support is network-specific
 
 Jupiter, Phoenix, and DFlow are unavailable on current devnet. Kamino's program IS deployed there, but no usable market has been established, so it is equally untestable in practice.
-Meteora is not blocked: the replacement DAMM v2 config was adopted on 2026-07-29 and the deployed runtime targets it, so nothing about it is blocked.
+Meteora is not blocked on devnet.
 `@TokenPlugin.USDC` resolves to devnet USDC on devnet networks and to mainnet USDC on mainnet.
 
 ## Scale Ceilings
@@ -52,7 +52,7 @@ enforcement. The trade-offs:
   **tenant-sharding** via path design or, for games, separate rooms.
 - **Hot aggregates**: a write-hot `conserve` total can use `materialization:
   "sharded"` to spread the aggregate across shard rows
-  ([../docs/invariants.md](../../bounded-backend/docs/invariants.md)).
+  ([invariants.md](../../bounded-backend/docs/invariants.md)).
 
 If a single logical entity must sustain very high write throughput against one
 invariant, that is the case to design around (shard the tenant, split the room).
@@ -62,7 +62,7 @@ invariant, that is the case to design around (shard the tenant, split the room).
 Offchain (realtime) and **devnet** apps deploy policy updates with `bounded deploy` directly.
 A devnet app is owned on-chain by the Bounded platform admin, so the platform signs its policy updates for you - a keyless web-login deploy needs no permit and no local key.
 
-A **mainnet** app is owned on-chain by the wallet that created it, so every policy update carries an owner-signed authority permit.
+A **mainnet** app you create with `--protocol realtime_mainnet` is owned on-chain by the wallet that created it, so every policy update carries an owner-signed authority permit.
 That signature is wired, not deferred: from a CLI keypair it happens inside the one `bounded deploy` command (the CLI has the server mint a permit bound to that exact policy, verifies it locally, and signs it), and from a web-login account it is one browser approval per deploy.
 Budget the owner's signature for mainnet policy changes; nothing else about the flow is manual.
 Full mechanics: [onchain.md](../../bounded-onchain/docs/onchain.md#mainnet-apps-are-owned-by-your-wallet-immutably).
@@ -74,7 +74,7 @@ client, and `@bounded-sh/server` for the keypair client + `verifyWebhook` (the
 shared `@bounded-sh/core` comes in transitively). Both are published on npm -
 `npm i @bounded-sh/client` for a frontend, `npm i @bounded-sh/server` for a
 backend. The operation surface in
-[../docs/sdk-reference.md](../../bounded-frontend/docs/sdk-reference.md) is stable in shape; Bounded
+[sdk-reference.md](../../bounded-frontend/docs/sdk-reference.md) is stable in shape; Bounded
 is in beta, so treat versions as pre-release.
 
 ## What policy does not cover
@@ -92,7 +92,7 @@ The boundary is precise - don't overclaim it:
   every valid shape is not promised.
 - A subset of invariants **fails closed** onchain (an unsupported onchain claim
   is rejected at deploy rather than under-enforced). Per-invariant map:
-  [../docs/invariants.md](../../bounded-backend/docs/invariants.md#onchain-coverage).
+  [invariants.md](../../bounded-backend/docs/invariants.md#onchain-coverage).
 - A function's *logic* is ordinary code. Its writes go through enforced rules and
   invariants, and its invocation is gated by the `auth` rule. Normal
   functions write as the verified caller; `actAs`
@@ -109,11 +109,11 @@ their writes must pass policy rules and invariants, and their invocation must
 pass the function `auth` rule.
 The function body's imperative logic is not governed by policy, so keep hard
 guarantees in policy. Detail:
-[../docs/functions-when-to-use.md](../../bounded-backend/docs/functions-when-to-use.md#current-boundary).
+[functions-when-to-use.md](../../bounded-backend/docs/functions-when-to-use.md#current-boundary).
 
 ## Related
 
 - [building-a-backend.md](../../bounded-backend/docs/building-a-backend.md) - hooks vs your own server code
 - [building-for-react-native.md](../../bounded-frontend/docs/building-for-react-native.md) - the mobile story
-- [../docs/invariants.md](../../bounded-backend/docs/invariants.md) - `conserve`/`rollingSum`/tenant invariants and sharding
-- [../docs/hooks-scheduled-webhooks.md](../../bounded-backend/docs/hooks-scheduled-webhooks.md) - in-boundary logic and webhooks
+- [invariants.md](../../bounded-backend/docs/invariants.md) - `conserve`/`rollingSum`/tenant invariants and sharding
+- [hooks-scheduled-webhooks.md](../../bounded-backend/docs/hooks-scheduled-webhooks.md) - in-boundary logic and webhooks

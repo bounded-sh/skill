@@ -1,4 +1,4 @@
-# Principals & origins — who is acting, and where the call came from
+# Principals & origins - who is acting, and where the call came from
 
 **What's in here / when to read this:** the unified "who is the actor / where did
 it come from" model. When a live tick `call`s a function (see
@@ -9,10 +9,10 @@ live-call principals, the **`@origin`** authorization model, and the
 
 > **The line.** A live tick calls a function as an actor chosen by precedence
 > (function `actAs` > session `runAs` > anonymous system), and the function's own
-> `auth` rule **IS** evaluated for that call — with `@user` = the system principal
+> `auth` rule **IS** evaluated for that call - with `@user` = the system principal
 > and **`@origin`** populated. `@origin` is platform-set and unforgeable; `runAs`
 > declares the acting identity. Authorization (`@origin`) and identity (`runAs`)
-> are orthogonal and both BUILT.
+> are orthogonal.
 
 <!-- toc:start -->
 ## Contents
@@ -21,10 +21,10 @@ Read only the line range you need.
 
 | Section | Subsections | Lines |
 |---|---|---|
-| [The three live-call principals](#the-three-live-call-principals) | 1. Anonymous system - the no-identity fallback, 2. `session.live.runAs` - the session-wide acting identity, 3. function `actAs` - the per-function override | L30-L107 |
-| [`@origin` - where the call came from (WIRED)](#origin--where-the-call-came-from-wired) | The function `auth` rule IS evaluated for live calls, What forgery foreclosure guarantees (a strength) | L109-L202 |
-| [The act-vs-see-vs-state triad](#the-act-vs-see-vs-state-triad) | - | L204-L227 |
-| [See also](#see-also) | - | L229-L236 |
+| [The three live-call principals](#the-three-live-call-principals) | 1. Anonymous system - the no-identity fallback, 2. `session.live.runAs` - the session-wide acting identity, 3. function `actAs` - the per-function override | L30-L106 |
+| [`@origin` - where the call came from](#origin---where-the-call-came-from) | The function `auth` rule IS evaluated for live calls, What forgery foreclosure guarantees (a strength) | L108-L197 |
+| [The act-vs-see-vs-state triad](#the-act-vs-see-vs-state-triad) | - | L199-L222 |
+| [See also](#see-also) | - | L224-L231 |
 <!-- toc:end -->
 
 ## The three live-call principals
@@ -36,15 +36,15 @@ exactly one of these, picked by precedence:
 
 | Principal | what `ctx.user` is | bill AI? | how to get it |
 |---|---|---|---|
-| **Anonymous system** (default) | `{ id: null, address: null, email: null, system: true }` | **NO** (no account) | nothing declared — the no-identity fallback |
-| **`session.live.runAs`** | the service identity (`id == address == runAs`) | yes (capped at the app account) | declare `runAs` ONCE on the session's `live` block — applies to **all** this game's live calls |
-| **function `actAs`** | the service identity (`id == address == actAs`) | yes (capped at the app account) | declare `actAs` on the called FUNCTION — a **per-function override** that wins over `runAs` |
+| **Anonymous system** (default) | `{ id: null, address: null, email: null, system: true }` | **NO** (no identity) | nothing declared - the no-identity fallback |
+| **`session.live.runAs`** | the service identity (`id == address == runAs`) | yes (capped at the app account) | declare `runAs` ONCE on the session's `live` block - applies to **all** this game's live calls |
+| **function `actAs`** | the service identity (`id == address == actAs`) | yes (capped at the app account) | declare `actAs` on the called FUNCTION - a **per-function override** that wins over `runAs` |
 
 **AI spend is always capped at the app account**, regardless of which principal
-acts. Identity here is *who the call acts as* — orthogonal to *who may call*
+acts. Identity here is *who the call acts as* - orthogonal to *who may call*
 (`@origin` + the `session.live.calls` whitelist + the function's `auth` rule).
 
-### 1. Anonymous system — the no-identity fallback
+### 1. Anonymous system - the no-identity fallback
 
 If neither `actAs` nor `runAs` is declared, a live `call` runs as **system**:
 
@@ -53,18 +53,17 @@ ctx.user // { id: null, address: null, email: null, system: true }
 ```
 
 No human, no wallet, no email. `@user.id` is `null`, so any rule guarded with
-`@user.id != null` denies a system write — correct: a system call has no account
-to attribute. **System cannot bill AI** — `ctx.ai.run` bills `user.id`, which is
-`null` → no account → inference **fails (402)**. It can still `fetch` and write
+`@user.id != null` denies a system write - correct: a system call has no account
+to attribute. **System cannot use AI** - `ctx.ai.run` needs a caller identity and
+**fails (401)** without one. It can still `fetch` and write
 through `ctx.bounded` against rules that admit it. To get a funded, attributable
 actor, declare `runAs` (session-wide) or `actAs` (per-function).
 
-### 2. `session.live.runAs` — the session-wide acting identity
+### 2. `session.live.runAs` - the session-wide acting identity
 
 Declare a service identity **once** on the session's `live` block and **every**
-live call from this game runs as it. This is the simple, mature way to fund AI
-NPCs: the owner funds that service account's credit pool, and `ctx.ai` Just Works
-(capped at the app account).
+live call from this game runs as it. This is the simple way to give AI
+NPCs an identity: `ctx.ai` works, and the app owner's account pays.
 
 ```json
 {
@@ -80,12 +79,12 @@ NPCs: the owner funds that service account's credit pool, and `ctx.ai` Just Work
 }
 ```
 
-Owner-declaring `runAs` **is** the authorization to act as that address — the
+Owner-declaring `runAs` **is** the authorization to act as that address - the
 same posture as a function's `actAs`. No private key is needed for AI or
 data-plane writes (a key is only required to *cryptographically sign* an onchain
 Solana tx). See [service-keys.md](service-keys.md).
 
-### 3. function `actAs` — the per-function override
+### 3. function `actAs` - the per-function override
 
 `actAs` on the called function is a per-function identity that **wins over
 `runAs`** for that one function. Use it for a one-off actor that differs from the
@@ -106,14 +105,14 @@ session-wide identity; otherwise `runAs` is the clean default.
 Full mechanics and the no-caller table are in [service-keys.md](service-keys.md);
 the NPC pattern end-to-end is in [ai-npcs.md](ai-npcs.md).
 
-## `@origin` — where the call came from (WIRED)
+## `@origin` - where the call came from
 
 `@origin` is a structured, **platform-set and unforgeable** description of where
 a call originated. It is never supplied by the client, so a client cannot assert
 or spoof it.
 
 ```ts
-// @origin — platform-populated for every call
+// @origin - platform-populated for every call
 @origin = {
   kind,   // ALWAYS set, e.g. 'live' for a live tick or 'user' for a direct user call
   path,   // the rooms/$roomId or function path; null when N/A
@@ -123,7 +122,7 @@ or spoof it.
 }
 ```
 
-- **`@origin.kind` is ALWAYS set** (never null). **Produced today: `'live'`** = a
+- **`@origin.kind` is ALWAYS set** (never null). **`'live'`** = a
   write made by a live game tick (or by a function that tick called),
   **`'function'`** = a write made from inside a directly invoked Bounded function
   (`@origin.module` is the function name, `@origin.path` is `functions/<name>`),
@@ -132,9 +131,8 @@ or spoof it.
   sponsorship decision function about one pending write, or delivering a settled
   sponsorship receipt to the app's receipt function (`@origin.path` is the
   written document's path; see [functions.md](functions.md#gas-sponsorship-functions)).
-  `'scheduled'` and `'webhook'` are **reserved for future dispatch
-  paths** (not stamped yet - don't gate on them today; such a rule verifies but
-  never matches at runtime).
+  There is no `'scheduled'` or `'webhook'` origin: a rule that gates on one
+  deploys but never matches.
 - **For a privileged action, allow-list the exact origin you mean.** Use the
   positive form `@origin.kind == 'live'` (optionally `&& @origin.module ==
   '<game>'` plus a path/room bind). An allow-list names what is permitted and
@@ -149,21 +147,18 @@ or spoof it.
 - **Usable in function `auth` rules and read/create/update/delete rules, OFFCHAIN
   only.** `@origin.*` is **FORBIDDEN in `onchain: true` rules** (same restriction
   as `@user.id`).
-- **It RUNS.** `@origin` is a first-class special variable in every executable
-  rule.
 - **`ctx.origin`** is available inside the function body (`{kind,path,module,room,
   tick}`).
 
 **Why `appId` is deliberately NOT a discriminator.** It's the same app
-end-to-end — the live room, the tick, and the called function all belong to one
+end-to-end - the live room, the tick, and the called function all belong to one
 appId. So "which app?" never distinguishes a live call from a user call; the
 discriminator is **`kind`/`path`/`module`/`room`**, never `appId`.
 
 ### The function `auth` rule IS evaluated for live calls
 
-A live `call` **does** evaluate the called function's own `auth` rule — with
-`@user` = the system principal and `@origin` populated. (The earlier claim that
-"the function's auth rule is not evaluated for live calls" is **false**.) The
+A live `call` **does** evaluate the called function's own `auth` rule - with
+`@user` = the system principal and `@origin` populated. The
 canonical gate that accepts **only** its own game's live tick:
 
 ```json
@@ -180,7 +175,7 @@ canonical gate that accepts **only** its own game's live tick:
 This is **authorization** (who may call) and is orthogonal to **identity**
 (`runAs` / `actAs`, who the call acts as). Compose both: `@origin` says *who may
 call*, `runAs`/`actAs` says *who the call acts as*. Keep `session.live.calls`
-tight too — it is the first gate before the `auth` rule runs.
+tight too - it is the first gate before the `auth` rule runs.
 
 ### What forgery foreclosure guarantees (a strength)
 
@@ -189,7 +184,7 @@ The identity plumbing is not forgeable:
 - `@origin` is platform-derived, never client-asserted. `@origin.kind == 'live'`
   can only be true for a real live tick.
 - **Forgery foreclosure (reserved-address):** a client live intent may **never**
-  carry the reserved `@effect` address or an `__effect` discriminator — Bounded
+  carry the reserved `@effect` address or an `__effect` discriminator - Bounded
   rejects it (**403**). **Only Bounded delivers effect results** back onto
   the `@effect` address; a client cannot inject or replay a fake function
   result. `@effect` is also excluded from the per-tick principal set.
@@ -204,7 +199,7 @@ The identity plumbing is not forgeable:
 ## The act-vs-see-vs-state triad
 
 Authorization in a live app splits across three independent surfaces. Keep them
-straight — each answers a different question:
+straight - each answers a different question:
 
 | Surface | Question | Where it's declared |
 |---|---|---|
@@ -212,13 +207,13 @@ straight — each answers a different question:
 | **read rules** | Who may **SEE** (read a collection / a per-client view)? | `rules.read` on the collection |
 | **invariants** | What must hold of the authoritative **STATE**, no matter who wrote it? | the `invariants` block |
 
-- **ACT** is the intent gate — it decides whose inputs the tick is even allowed to
+- **ACT** is the intent gate - it decides whose inputs the tick is even allowed to
   process. It does not decide what they can read or what the resulting state is.
-- **SEE** is the read gate — a player may be permitted to act but see only their
+- **SEE** is the read gate - a player may be permitted to act but see only their
   own projection (fog-of-war), or see a room they may not act in (a spectator).
-- **STATE** is the invariant gate — the universal postcondition on the
-  authoritative/checkpointed state (every durable write is re-checked). Declare
-  invariants on the **authoritative collection**, never on an ephemeral view
+- **STATE** is the invariant gate - the universal postcondition on the
+  authoritative state (every write is re-checked). Declare
+  invariants on the **authoritative collection**, never on a view
   subcollection (a view is a read-rule-governed projection, not authoritative
   state).
 
@@ -228,9 +223,9 @@ it.
 
 ## See also
 
-- [live-runtime.md](live-runtime.md) — the `call` primitive, `@effect`, and
+- [live-runtime.md](live-runtime.md) - the `call` primitive, `@effect`, and
   `session.live.calls`.
-- [ai-npcs.md](ai-npcs.md) — the tick-calls-a-function = NPC pattern, end to end.
-- [functions.md](functions.md) — the function `ctx` API, `auth`, and invocation.
-- [service-keys.md](service-keys.md) — `actAs` / `session.live.runAs`, the funded
+- [ai-npcs.md](ai-npcs.md) - the tick-calls-a-function = NPC pattern, end to end.
+- [functions.md](functions.md) - the function `ctx` API, `auth`, and invocation.
+- [service-keys.md](service-keys.md) - `actAs` / `session.live.runAs`, the funded
   service identity, and the no-caller table.

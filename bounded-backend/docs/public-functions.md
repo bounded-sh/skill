@@ -2,7 +2,7 @@
 
 What's in here: how to give an app an endpoint that anyone (or any machine) can
 call, what the function receives and returns, how identity and CORS work on it,
-the limits, and the two narrower public modes (`webhook`, `browser`) that predate it.
+the limits, and the narrower browser-public mode (`browser`).
 
 A normal function is reached through `/invoke` with a Bounded session token and
 is gated by its `auth` rule. A **public function** is reached at the app's own
@@ -23,12 +23,12 @@ Read only the line range you need.
 | [Declare one](#declare-one) | - | L34-L73 |
 | [Where it answers](#where-it-answers) | On the app's own address | L75-L110 |
 | [Write one](#write-one) | - | L112-L150 |
-| [What the caller gets, and what the platform records](#what-the-caller-gets-and-what-the-platform-records) | Replays, Refusals - nothing ran, nothing was charged | L152-L202 |
-| [Who is calling](#who-is-calling) | - | L204-L241 |
-| [Background work from a public route](#background-work-from-a-public-route) | - | L243-L273 |
-| [Limits and fences](#limits-and-fences) | - | L275-L295 |
-| [The two narrower public modes](#the-two-narrower-public-modes) | - | L297-L312 |
-| [Related](#related) | - | L314-L319 |
+| [What the caller gets, and what the platform records](#what-the-caller-gets-and-what-the-platform-records) | Replays, Refusals - nothing ran, nothing was charged | L152-L197 |
+| [Who is calling](#who-is-calling) | - | L199-L236 |
+| [Background work from a public route](#background-work-from-a-public-route) | - | L238-L266 |
+| [Limits and fences](#limits-and-fences) | - | L268-L288 |
+| [The browser-public mode](#the-browser-public-mode) | - | L290-L301 |
+| [Related](#related) | - | L303-L308 |
 <!-- toc:end -->
 
 ## Declare one
@@ -50,7 +50,7 @@ Read only the line range you need.
 
 | Key | Meaning |
 |---|---|
-| `public` | `true` opens the route. **`auth: "true"` alone never does** - on `/invoke` that rule means "any signed-in caller", and every existing function that uses it stays token-gated. A public function must still declare the literal `auth: "true"`, and cannot combine with `actAs`, `build`, `apps`, `email`, `queueCallable`, `webhook`, or `browser`. |
+| `public` | `true` opens the route. **`auth: "true"` alone never does** - on `/invoke` that rule means "any signed-in caller", and every existing function that uses it stays token-gated. A public function must still declare the literal `auth: "true"`, and cannot combine with `actAs`, `apps`, `email`, `queueCallable`, `publicQueueCallable`, or `browser`. |
 | `methods` | The verbs the route answers: any of `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, uppercase, no duplicates. Omitted means `POST` only. `HEAD` is admitted whenever `GET` is. `OPTIONS` follows `cors`. Anything else is a `405` naming the allowed set. |
 | `cors` | `"app"`: the platform answers preflight itself and reflects an `Origin` only when it is one of the app's configured origins - the slug host, active custom domains, and any extras you added with `bounded domains origins` (see [domains](../../bounded-deploy/docs/domains.md)). `"passthrough"`: `OPTIONS` reaches your function and your own `Access-Control-*` headers are honored. Omitted: no CORS headers cross at all, even if the function sets them. There is no wildcard mode; use `passthrough` and set the header yourself if a route is truly for any origin. |
 | `site` | `true` also serves the function on the app's own site address, at `/<functionName>/...` on every host that serves the site. Requires `public: true`. See [On the app's own address](#on-the-apps-own-address). |
@@ -153,50 +153,45 @@ What crosses in and out:
 
 The status your function returns is the status the caller receives, and it is also the status the platform settles, logs and counts.
 The platform decodes your response before it records anything, so a `Response` with status `403` is a rejection everywhere (`bounded functions logs`, analytics, billing), never a "200 OK" wearing a 403.
+Only the status is recorded, never the body.
 
 | Your function | Caller receives | Recorded as | Same `Idempotency-Key` again |
 |---|---|---|---|
-| Returns `2xx` | that status and body | `completed` | replays the stored response |
-| Returns `4xx` other than `408`, `425`, `429` | that status and body | `rejected` (terminal) | replays the stored rejection |
+| Returns `2xx` | that status and body | `completed` | the recorded status, empty body |
+| Returns `4xx` other than `408`, `425`, `429` | that status and body | `rejected` (terminal) | the recorded status, empty body |
 | Returns `408`, `425` or `429` | that status and body | `failed` (retryable) | runs again |
 | Returns `5xx`, or throws | that status (`500` for a throw) | `failed` (retryable) | runs again |
-| Returns a `3xx` | `502 { "code": "public_function_redirect", "repairRequired": true }` | `repair_required` | replays the `502` until you redeploy |
-| Returns a non-HTTP status | `502 { "code": "public_function_invalid_status", "repairRequired": true }` | `repair_required` | replays the `502` until you redeploy |
-| Escapes the public envelope entirely | `503 { "code": "public_function_protocol_invalid", "repairRequired": true }` | `repair_required` | replays the `503` until you redeploy |
+| Returns a `3xx` | `502 { "code": "public_function_redirect", "repairRequired": true }` | `repair_required` | `502`, empty body, until you redeploy |
+| Returns a non-HTTP status | `502 { "code": "public_function_invalid_status", "repairRequired": true }` | `repair_required` | `502`, empty body, until you redeploy |
+| Escapes the public envelope entirely | `503 { "code": "public_function_protocol_invalid", "repairRequired": true }` | `repair_required` | `503`, empty body, until you redeploy |
 
 `repairRequired` means the platform classified your code, not the request: nothing about retrying the call changes the answer.
 The body names the `failingGeneration` (code version and policy revision); deploying a new code version or promoting a new policy revision reopens the operation, and the next call with the same key runs your new code.
 Public functions cannot redirect; answer with a body that carries the location instead.
 
-A function whose pinned code predates the public HTTP contract answers `503 { "code": "public_function_runtime_stale", "retry": { "condition": "none" } }` before anything runs; redeploy it.
-
 ### Replays
 
-Send an `Idempotency-Key` and the platform remembers the terminal outcome of that request for **seven days from its completion**:
+Send an `Idempotency-Key` and the platform remembers the terminal status of that request for **seven days from its completion**:
 
-- The same request again (same method, path, query, body and credential headers) receives the recorded response with `x-bounded-replay: response` for the first **24 hours**, and afterwards the recorded status alone (`x-bounded-replay: receipt`, empty body), without running your function or charging your payer either way. A verified Bounded bearer counts as the same caller even after a token refresh.
-- A request that presents only the platform's receipt capability (`x-bounded-replay-receipt`, returned on the original response) receives the recorded **status alone** (`x-bounded-replay: receipt`, empty body): enough for a redelivering caller to know the work is done, never the original payload.
-- Any other caller under the same key gets `409 { "code": "idempotency_replay_unauthorized" }`: the platform never hands one caller another caller's response, and never confirms the operation exists.
+- The same request again (same method, path, query, body and credential headers) receives the recorded status with an empty body and `x-bounded-replay: receipt`, without running your function or charging your payer. A verified Bounded bearer counts as the same caller even after a token refresh.
 - A **different** request under the same key is `409 { "code": "idempotency_conflict", "retry": { "condition": "request_changed" } }` and does not run.
   A paid x402 request is a different request from the unpaid one that got the `402`: send it under another `Idempotency-Key`, or none.
-- A request whose recorded result has aged out (or was too large to keep, above 128 KiB) is `409 { "code": "idempotency_result_unavailable" }`; it was not executed again.
+- A request whose recorded outcome has aged out is `409 { "code": "idempotency_result_unavailable" }`; it was not executed again.
 - While the first attempt is still running, a duplicate is `409 { "code": "invocation_in_progress" }` with `Retry-After`.
 
 Without an `Idempotency-Key` every request is its own operation and nothing is replayed.
-Bodies over 128 KiB are recorded as a receipt (status only) rather than stored.
-In the rare case the platform could not record a finished run's outcome, the response still carries the run's real status and body but no receipt capability and the header `x-bounded-replay: unrecorded`; a repeat of that request is a new run, so treat it like any at-least-once delivery.
 
 ### Refusals - nothing ran, nothing was charged
 
-Every function run is funded by the app's payer before it starts.
-When it cannot be, the caller gets a stable code and a `retry` block, and your function never ran:
+Before a run starts, the platform checks that the app's payer has credits and that the app is under its caps.
+When the check fails, the caller gets a stable code and a `retry` block, and your function never ran:
 
 | Status | `code` | `retry.condition` | Meaning |
 |---|---|---|---|
 | `402` | `insufficient_funds` | `funding_available` | The payer has no credits. Top up; the very next call runs. |
-| `402` | `allocation_exceeded`, `allocation_closed`, `allocation_not_found`, `spend_limit_exceeded` | `allocation_restored` | The app's spending allocation cannot cover a run. |
 | `429` | `usage_cap_exceeded` | `cap_reset` | A per-app cap (`dimension` names it) is reached for the period. |
-| `503` | `services_billing_unavailable`, `courtesy_renewal_unavailable`, `ledger_capacity_exhausted`, `admission_protocol_unavailable`, `app_billing_unavailable` | `service_recovery` | Billing could not decide right now; honor `Retry-After`. |
+| `503` | `services_billing_unavailable`, `admission_protocol_unavailable`, `app_billing_unavailable` | `service_recovery` | Billing could not decide right now; honor `Retry-After`. |
+| `503` | `app_paused` | `none` | The app is paused. |
 
 A refusal is not an attempt: it does not appear as a failed run in `bounded functions logs` or in the failure rate, it is counted separately (see [analytics](../../bounded/docs/analytics.md)), and it is safe to retry under the same `Idempotency-Key` once the condition clears.
 Every refusal still carries `x-bounded-invocation-id`.
@@ -245,7 +240,7 @@ See [constants](constants-and-defs.md#platform-injected-constants-constbounded_)
 A public function may call `ctx.enqueue`, but only for a target that opted into
 **public-origin** replay with `publicQueueCallable: true`. The queued run then
 replays **as this route's public principal** (the same `ctx.user.id`, `claims.public`,
-no `actAs`/build/apps/email authority), never as the system principal, and the
+no `actAs`/apps/email authority), never as the system principal, and the
 target's own `auth` rule is evaluated for it exactly as for a direct call by that
 identity - so gate the target on the constant:
 
@@ -265,11 +260,9 @@ intents per invocation. Details: [ctx.enqueue](functions-ctx-enqueue.md#public-o
 
 **Owner-funded calls are reachable from an anonymous caller.** `ctx.ai` and
 `ctx.services` work exactly as they do on `/invoke` and are billed to you, and
-the per-user AI spend cap keys on `ctx.user.id` - which is the SAME public
-principal for every anonymous caller, so they share one cap rather than getting
-one each. Gate them behind your own check (an API key, a signed nonce, a
-per-caller quota you keep in `ctx.bounded`) before you call them. `ctx.build`,
-`ctx.apps` and email authority are withheld from a public run outright, and the
+`ctx.user.id` is the SAME public principal for every anonymous caller. Gate them behind your own check (an API key, a signed nonce, a
+per-caller quota you keep in `ctx.bounded`) before you call them. `ctx.apps`
+and email authority are withheld from a public run outright, and the
 declaration cannot ask for them.
 
 ## Limits and fences
@@ -291,25 +284,21 @@ declaration cannot ask for them.
   A caller on one kept-open connection, or a server calling from one place, stays in one location; a caller that opens a new connection per call can be spread over several, and one that alternates between the function host and the app's own address may reach a different location on each.
 - 128 KiB body, UTF-8 only, no `Content-Encoding`. Function timeout as declared (`timeout`, default 30s).
 - Single-surface: a public function is invisible to `/invoke` (`404`), cannot be a schedule, `dueRows`, live-call, queue, or Open Apps target (neither `queueCallable` nor `publicQueueCallable`), and the validator refuses those references.
-- Removing `public: true` closes the route on the next request. Deploying `public: true` on a function whose code predates this contract answers `503 public_function_runtime_stale` before anything runs, until you redeploy it.
-- Every run is funded before it starts (see [billing](../../bounded/docs/billing.md#function-runs-are-funded-before-they-start)); a payer at zero gets `402 insufficient_funds`, never a run the platform absorbs.
+- Removing `public: true` closes the route on the next request.
+- A payer at zero gets `402 insufficient_funds`, never a run the platform absorbs.
 
-## The two narrower public modes
-
-Both predate `public` and stay as they are:
+## The browser-public mode
 
 | Mode | Declare | URL | Transport |
 |---|---|---|---|
-| Webhook receiver | `"webhook": true` | `POST https://functions.bounded.sh/webhooks/<appId>/<fn>` | Server-to-server only. `Content-Type: application/json`, `x-bind-event-id`, `x-bind-signature: sha256=<hex>`; the function receives `{ eventId, signature, body }` with `body` the exact raw JSON text and must verify the HMAC with its declared secret. No CORS, 128 KiB cap. |
 | Browser-public | `"browser": { "origins": ["https://app.example.com"] }` | `POST https://functions.bounded.sh/public/<appId>/<fn>` | `Origin` must exactly match a declared origin; `POST` and its preflight only; JSON object body up to 16 KiB passed directly as `args`; exact-origin CORS. |
 
-Each requires the literal `auth: "true"`, refuses `actAs`/`build`/`apps`/`email`,
-runs under its own reserved principal (`__bounded_webhook_v1__:`,
-`__bounded_browser_v1__:`), and is single-surface. Declare exactly one of
-`webhook`, `browser`, or `public` per function. New work should use `public`.
+It requires the literal `auth: "true"`, refuses `actAs`/`apps`/`email`,
+runs under its own reserved principal (`__bounded_browser_v1__:`), and is
+single-surface. Declare one of `browser` or `public` per function. New work
+should use `public`.
 
 Browser-public functions share the two `public` limits above.
-Webhook receivers keep one limit: 120 requests per minute per app+function per Cloudflare location, then `429` with `Retry-After: 60`.
 
 ## Related
 

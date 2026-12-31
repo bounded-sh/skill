@@ -1,9 +1,8 @@
-# Cloud Source Sync — source rides the deploy
+# Cloud Source Sync - source rides the deploy
 
 Bounded keeps an optional cloud copy of an app's source tree in the "Artifacts" repository.
 It powers `bounded clone` / `bounded pull` and the public source page of publicly owned oApps (`/__bounded/source`).
 There is no separate register/sync machinery: **a deploy either carries its source or it does not.**
-An ordinary `bounded site deploy ./dist` uploads only the built static artifact and does not sync source.
 
 ## Enable it
 
@@ -28,8 +27,11 @@ bounded site deploy ./dist --with-source   # push source this once
 bounded site deploy ./dist --no-source     # skip it this once
 ```
 
-The flag beats the config. With no config and no flag, deploys do not push
-source. A failed source push after a successful deploy does not fail the deploy: the site and rules are live, but the cloud copy of the source is not this deploy's. The warning says so: an OpenApps agent would work from the last synced snapshot, and an app that has never synced cannot be handed to an agent at all.
+The flag beats the config. With neither, `bounded deploy` does not push source,
+and `bounded site deploy` does when it replaces the live site of the app this
+folder is linked to (not when it creates the app).
+
+A failed source push after a successful deploy does not fail the deploy: the site and rules are live, but the cloud copy of the source is not this deploy's. The warning says so: an OpenApps agent would work from the last synced snapshot, and an app that has never synced cannot be handed to an agent at all.
 Fix the cause it names and deploy again (`--with-source` forces one sync).
 
 ## A site published without its source
@@ -44,19 +46,17 @@ A changed site published without its source has no code tied to it.
 The page then answers `503 source_visibility_unavailable` and shows nothing, to everyone, until a publish carries the source again.
 Nothing fails at publish time, so the publisher does not see it happen.
 
-This is the usual result for a project that keeps its code in its own Git repository and publishes built files from that machine: its `bounded.json` was not written by `bounded init` and has no `sourcePush` line.
-Pushing to that repository does not reach Bounded; only a deploy that carries its source does.
+This happens after `--no-source` or `"sourcePush": false`, a publish from a folder not linked to the app, or a source push that failed.
+Pushing to your own Git repository does not reach Bounded; only a deploy that carries its source does.
 
-- Check the project's `bounded.json` for `"sourcePush": true` before the first site publish, and add it if it is missing.
 - After a publish, look for the `source synced:` line. Its absence means the source did not go.
 - To repair an OpenApps app whose public source page answers that `503` after a site publish, publish the current site once with `bounded site deploy <dir> --with-source`. A `503` can also be a passing outage, so check the last publish first.
 - A sync that rides a policy deploy moves the cloud copy but not what the page shows: the page follows the site publish.
 
 ## Canonical sites also establish the widget editing base
 
-For a canonical frontend deploy, enabling source with `--with-source` or
-`"sourcePush": true` also prepares the exact base that the hosted widget will
-edit. Before uploading the site, the CLI packages the secret-safe filtered
+A canonical frontend deploy that carries source also records its exact source and frontend files
+together, which `site publish-source` requires. Before uploading the site, the CLI packages the secret-safe filtered
 project source together with the exact frontend files about to be deployed. It
 rejects the deploy before upload if that archive exceeds any Build-base limit:
 
@@ -75,7 +75,7 @@ The source-repository push and this editing-base receipt are independent:
 
 - `source synced: ...` proves that the filtered tree reached the cloud Git
   repository. A source-sync failure remains a warning.
-- `widget editing base ready: ...` proves that the hosted widget has an exact
+- `widget editing base ready: ...` proves that the platform holds that exact
   base for the canonical site. If the site landed but this receipt was not
   established, the command exits nonzero and prints safe recovery guidance; it
   does not roll back the landed site.
@@ -97,19 +97,11 @@ it is restored, so the CLI does not print an unsafe retry for that case.
 A source-only change is not a conflict: re-running the deploy (or the seed)
 with byte-identical frontend bytes and changed project source refreshes the
 editing base to the new source snapshot for the same canonical deployment.
-The one base a CLI seed never replaces is one already carrying hosted-widget
-edits (promoted lineage) - the CLI reports that distinctly, and deploying
-changed frontend bytes as a new canonical deployment is what re-anchors
-editing to your files.
-
-Frontend variants are previews. `site deploy --variant ... --with-source` may
-sync source, but it does not replace or re-establish the canonical widget
-editing base.
 
 ## The data model
 
 - The cloud source repo is a git repository; every push is a commit on `main`.
-- Some deploys carry source, some don't — both are honest states. The repo's
+- Some deploys carry source, some don't - both are honest states. The repo's
   history is the ledger of which trees were synced and when.
 - Authority: pushing source is part of DEPLOY authority. Whoever may
   `bounded site deploy` an app may sync the source that produced it. Tokens
@@ -130,8 +122,7 @@ editing base.
 The remote-edit era CLI surface is gone: `bounded dev`, `bounded dashboard`, the
 localhost dashboard daemon and its `/apps/:appId/propose|validate|deploy` API,
 and the `bounded live-edit` command group (`register`/`validate`/`deploy`, the
-`liveEdit.artifacts`/`artifactPush` knobs). `bounded edit "<prompt>"` is the live
-prompt-build command. A `liveEdit` block in an old `bounded.json` is ignored with a
+`liveEdit.artifacts`/`artifactPush` knobs). A `liveEdit` block in an old `bounded.json` is ignored with a
 deprecation notice; `liveEdit.artifactPush: true` is honored as `sourcePush:
 true`. Editing happens in your working tree with your own tools; deploying and
 source sync are the only cloud writes.

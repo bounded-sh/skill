@@ -57,7 +57,7 @@ Is it LLM/AI inference?
   -> ctx.ai, no provider key                                                 [bounded-backend ctx.ai]
 Is it a third-party API the app depends on?
   -> the capability ladder: live catalog action, callable through x402,
-     or request it - or keep the provider and its key in ctx.secrets
+     or keep the provider and its key in ctx.secrets
      (not for an app headed to an APO on openapps.xyz)                       [ctx.services, capability ladder]
 Is it payments?
   -> Bounded rails (crypto, provider payments); never your own Stripe key
@@ -94,7 +94,7 @@ For every API the old app called with a key, run
 
 - `live` - call it from a function: `ctx.services.invoke("<slug>", args, { idempotencyKey })`.
 - `callable` - an x402-priced API; call it now through `ctx.services.invoke("X402_FETCH", { url, method, body, maxUsd })`. The relay pays per call; the app holds no key.
-- `requestable` (or nothing matched) - file it once: `bounded services request "<what you need>"`, follow it with `bounded services status`, and agree with the user on how to handle the unavailable feature while continuing independent work.
+- nothing matched - keep the provider with its key in `ctx.secrets`, or agree with the user how to do without it.
 
 An app may keep a provider it already uses, with the key the owner sets in `ctx.secrets`; an app
 headed to an APO on openapps.xyz may not, and `bounded oapp preflight` will refuse on it.
@@ -112,8 +112,8 @@ Never put a key in frontend code or a repo.
 | Email vendors (SendGrid, Postmark, Resend) | `ctx.email` from a function; no vendor key | [functions](../../bounded-backend/docs/functions.md) |
 | Vendor AI keys (OpenAI, Anthropic, Replicate) | `ctx.ai`; no key, billed to the app's credit pool | [ctx.ai](../../bounded-backend/docs/functions-ctx-ai.md) |
 | Object storage (S3, GCS, Cloudinary) | Files, governed by the same rules | [functions](../../bounded-backend/docs/functions.md) |
-| Stripe and card processing | Crypto acceptance and Bounded's provider payment rails; for an oApp a card processor billed to a person is a call-out, not a key | [accept crypto](../../bounded-onchain/docs/accept-crypto.md), [capability ladder](../../openapps/docs/capability-ladder.md) |
-| Any other third-party API | The capability ladder: `live`, `callable` through `X402_FETCH`, or `bounded services request` | [ctx.services](../../bounded-backend/docs/functions-ctx-services.md) |
+| Stripe and card processing | Card payments or crypto acceptance through Bounded; an app headed to an APO holds no Stripe key of a person's | [card payments](../../bounded-backend/docs/card-payments.md), [accept crypto](../../bounded-onchain/docs/accept-crypto.md), [capability ladder](../../openapps/docs/capability-ladder.md) |
+| Any other third-party API | The capability ladder: `live`, `callable` through `X402_FETCH`, or the provider's own key in `ctx.secrets` | [ctx.services](../../bounded-backend/docs/functions-ctx-services.md) |
 
 Export the old data and load what the new rules admit with `bounded data import <path template> --from <file.jsonl|file.csv>`.
 The template names each record's document: `'agents/$slug'` writes the record whose `slug` is `a1` to `agents/a1`, and a bare `agents` means `agents/$id`.

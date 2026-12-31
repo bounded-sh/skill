@@ -1,6 +1,6 @@
 # Realtime Netcode (live games that feel good)
 
-**What's in here / when to read this:** making a `session.live` game feel smooth —
+**What's in here / when to read this:** making a `session.live` game feel smooth -
 input cadence, hiding network jitter (interpolation + prediction), and authorizing
 who may act. Read after [realtime-and-games.md](realtime-and-games.md) and
 [live-runtime.md](live-runtime.md).
@@ -18,54 +18,50 @@ Read only the line range you need.
 
 | Section | Subsections | Lines |
 |---|---|---|
-| [1. Transport: intents already ride the WebSocket](#1-transport-intents-already-ride-the-websocket) | - | L33-L63 |
-| [2. Send input only when it CHANGES (event-driven, not every frame)](#2-send-input-only-when-it-changes-event-driven-not-every-frame) | - | L65-L115 |
-| [3. Interpolate REMOTE players (hide jitter)](#3-interpolate-remote-players-hide-jitter) | - | L117-L138 |
-| [4. Predict the LOCAL player (instant response)](#4-predict-the-local-player-instant-response) | 4b. Input-replay reconciliation - REQUIRES command-driven movement, 4c. Interpolate on the SERVER clock, not arrival time | L140-L261 |
-| [5. Authorize who may ACT - `session.intentRule`](#5-authorize-who-may-act--sessionintentrule) | - | L263-L297 |
-| [6. Lobby & match lifecycle - durable docs + persistent identity](#6-lobby--match-lifecycle--durable-docs--persistent-identity) | - | L299-L338 |
-| [Checklist for a smooth live game](#checklist-for-a-smooth-live-game) | - | L340-L349 |
-| [Scaling to many players (the climb past 1v1)](#scaling-to-many-players-the-climb-past-1v1) | - | L351-L375 |
-| [Reference implementation](#reference-implementation) | - | L377-L387 |
-| [Related](#related) | - | L389-L393 |
+| [1. Transport: intents already ride the WebSocket](#1-transport-intents-already-ride-the-websocket) | - | L33-L59 |
+| [2. Send input only when it CHANGES (event-driven, not every frame)](#2-send-input-only-when-it-changes-event-driven-not-every-frame) | - | L61-L111 |
+| [3. Interpolate REMOTE players (hide jitter)](#3-interpolate-remote-players-hide-jitter) | - | L113-L134 |
+| [4. Predict the LOCAL player (instant response)](#4-predict-the-local-player-instant-response) | 4b. Input-replay reconciliation - REQUIRES command-driven movement, 4c. Interpolate on the SERVER clock, not arrival time | L136-L254 |
+| [5. Authorize who may ACT - `session.intentRule`](#5-authorize-who-may-act---sessionintentrule) | - | L256-L288 |
+| [6. Lobby & match lifecycle - durable docs + persistent identity](#6-lobby--match-lifecycle---durable-docs--persistent-identity) | - | L290-L329 |
+| [Checklist for a smooth live game](#checklist-for-a-smooth-live-game) | - | L331-L340 |
+| [Scaling to many players (the climb past 1v1)](#scaling-to-many-players-the-climb-past-1v1) | - | L342-L366 |
+| [Reference implementation](#reference-implementation) | - | L368-L378 |
+| [Related](#related) | - | L380-L384 |
 <!-- toc:end -->
 
 ## 1. Transport: intents already ride the WebSocket
 
 `live.intent(roomPath, intent)` sends over the **same WebSocket** your
 `subscribeView` already opened (the per-room socket), not a fresh HTTP request per
-call. So high-frequency input is cheap — one persistent connection. (Before a room
+call. So high-frequency input is cheap - one persistent connection. (Before a room
 socket exists, e.g. the very first `join`, it falls back to one HTTP POST.) You do
-**not** manage this — there is no routePath/transport knob; Bounded is the room
+**not** manage this - there is no routePath/transport knob; Bounded is the room
 authority and the client names no destination.
 
 > Do **not** hand-roll per-action HTTP for inputs. Sending an HTTP request per input
 > floods the browser's connection pool and head-of-line-blocks your view stream.
 
 **Reliable by default; fire-and-forget for input.** `live.intent` awaits the server
-ack, so a policy/auth **denial throws** — important for `join`/`ready`/`leave`,
+ack, so a policy/auth **denial throws** - important for `join`/`ready`/`leave`,
 whose failure the player must know about. For high-frequency, idempotent input
 (movement/aim), opt into the fast path so it doesn't await:
 
 ```ts
-live.intent(roomPath, { type: "ready" });                      // reliable — a deny throws
+live.intent(roomPath, { type: "ready" });                      // reliable - a deny throws
 live.intent(roomPath, { type: "input", mv, aim }, { fireAndForget: true }); // fast, no ack
 ```
 
 (Both ride the same WebSocket; `fireAndForget` just skips waiting for the ack. Don't
-use it for intents whose rejection matters — the denial is silently dropped.)
+use it for intents whose rejection matters - the denial is silently dropped.)
 
-**Hibernation reconnects.** Bounded's realtime worker uses Cloudflare's WebSocket
-Hibernation API. If the edge cannot deserialize a hibernated socket attachment
-(for example after a runtime/storage-format transition), the worker treats that
-socket as stale, closes it with a reconnect reason, and the SDK should reopen and
-resubscribe. This is a transport reconnect condition, not a room-policy denial
-and not an app-level live intent error.
+**Reconnects.** The server can close a stale socket; the SDK reopens it and
+resubscribes. That is not a policy denial and not a live intent error.
 
 ## 2. Send input only when it CHANGES (event-driven, not every frame)
 
 Your live module persists each player's input (e.g. `p.mvx = mv[0]`) and keeps
-applying it every tick. So the client only needs to send when the input **changes** —
+applying it every tick. So the client only needs to send when the input **changes** -
 not every frame. A held key moving in a straight line sends nothing after the initial
 press; standing still sends nothing.
 
@@ -84,7 +80,7 @@ function sendInput(roomId, mv, aim) {
     // …but NEVER DROP the newest state. A change landing inside the throttle
     // window must be sent when the window closes (a trailing send), or a quick
     // key RELEASE / steer reversal stays stale on the server until your next
-    // change — the server keeps applying the old input, felt as 100-250ms of
+    // change - the server keeps applying the old input, felt as 100-250ms of
     // steering/brake latency. This trailing send is the most common missing
     // piece in "why does it feel mushy" bug reports.
     clearTimeout(trailing);
@@ -96,10 +92,10 @@ function sendInput(roomId, mv, aim) {
 }
 ```
 
-Discrete actions (attack, ability) are events — send them on the keypress, always.
+Discrete actions (attack, ability) are events - send them on the keypress, always.
 
 > **Which send model?** Send-on-change (above) fits the simple model where the
-> server free-runs your last held input — fine for cursors, presence, casual
+> server free-runs your last held input - fine for cursors, presence, casual
 > co-op. For prediction-grade games (anything where rubber-banding matters),
 > use §4b's COMMAND-DRIVEN model instead, which sends one command per fixed
 > tick. Do not mix the two: ack-seq replay on top of a free-running reducer is
@@ -107,9 +103,9 @@ Discrete actions (attack, ability) are events — send them on the keypress, alw
 
 > **The tick itself can reach the outside world.** Beyond reading client intents, a
 > `session.live` tick can `return { state, call: { fn, args, as } }` to call a
-> whitelisted function — an AI NPC's brain, a settlement step, an external check.
+> whitelisted function - an AI NPC's brain, a settlement step, an external check.
 > The result arrives on a later tick as an `@effect` intent (checkpoint cadence, so
-> a short delay — not instant). The optional field is **`as`** (a player id), never
+> a short delay - not instant). The optional field is **`as`** (a player id), never
 > `onBehalfOf`; it is a validation hint rather than an identity override. See
 > [live-runtime.md](live-runtime.md) for the primitive
 > and [ai-npcs.md](ai-npcs.md) for NPC/settlement patterns.
@@ -135,14 +131,14 @@ if (i >= 0) {
 ```
 
 Only interpolate **continuous** fields (positions). Never lerp `hp`, enums, or
-booleans — step those to the latest value.
+booleans - step those to the latest value.
 
 ## 4. Predict the LOCAL player (instant response)
 
 Interpolation adds delay, which feels awful on your *own* character. So predict the
 local player: apply your own input to a local position every frame using the **same
 movement model as the server**, then reconcile to the authoritative position when it
-arrives — softly for small drift, snap for large deltas (knockback / dash / respawn).
+arrives - softly for small drift, snap for large deltas (knockback / dash / respawn).
 
 ```ts
 if (canMove) { px = clamp(px + mv[0]*SPEED*dt); pz = clamp(pz + mv[1]*SPEED*dt); }
@@ -152,10 +148,10 @@ else { px += (serverX - px) * dt*3; pz += (serverZ - pz) * dt*3; }  // soft corr
 render(px, pz);
 ```
 
-Because of fog-of-war you only get *your own* authoritative state — which is exactly
+Because of fog-of-war you only get *your own* authoritative state - which is exactly
 the one you need to predict. (You can't, and shouldn't, predict a hidden opponent.)
 
-**Keep the client and server movement models IDENTICAL — including collision.**
+**Keep the client and server movement models IDENTICAL - including collision.**
 Prediction quality is bounded by model divergence. If the server resolves walls
 with a radial push and the client uses AABB boxes (or different margins), every
 wall scrape diverges and triggers a visible correction. Share one constants
@@ -163,13 +159,13 @@ table, and implement collision once in a shared function both sides import (or
 copy verbatim). Divergent collision code is the #1 source of "rubber-banding
 near buildings."
 
-### 4b. Input-replay reconciliation — REQUIRES command-driven movement
+### 4b. Input-replay reconciliation - REQUIRES command-driven movement
 
-The soft-lerp above blends your predicted position toward the server position —
+The soft-lerp above blends your predicted position toward the server position -
 but the server position is *always* RTT/2 + a tick behind you. At high speed
 that stale target constantly drags the predicted player backward ("mushy",
 "rubber-band") even when your prediction was perfect. The real fix is the
-classic client-side-prediction loop — **but it only works if you also change
+classic client-side-prediction loop - **but it only works if you also change
 how the server moves the player.**
 
 **The trap (do not skip this).** If your `tick()` free-runs the player every
@@ -177,37 +173,34 @@ tick with the "last held input" (the natural way to write a reducer), ack-seq
 replay is mathematically broken: during the round-trip window the server
 integrates your *stale* input while the client replays its *fresh* inputs over
 the same wall-clock window on top of the server state. That window gets
-integrated twice — the predicted player overshoots, and every view yanks it
-back. **Constant rubber-banding, worst while simply driving straight.** We
-shipped this bug ourselves before deriving the correct model below; the fixed
-reference (Bounded Arena) measures corrections of **0.00px** where the naive
-model showed constant multi-pixel snapping.
+integrated twice - the predicted player overshoots, and every view yanks it
+back. **Constant rubber-banding, worst while simply driving straight.**
 
 **The correct model (Source-engine style): the player's OWN movement is
 command-driven.** The server advances a player's physics exactly one fixed step
-per *received input command* — never on the free-running tick. World logic
+per *received input command* - never on the free-running tick. World logic
 (pickups, timers, NPC/AI entities, scoring) stays per-tick.
 
 Module side:
 
 ```ts
-// per player: { lastSeq, budget } — budget accrues 1/tick, cap ~6.
+// per player: { lastSeq, budget } - budget accrues 1/tick, cap ~6.
 // Anti-speed-hack: commands beyond budget are DROPPED, never acked.
 for (const { address, intent } of intents) {
   if (intent.type !== "input") continue;
   const p = players[address];
   if (intent.seq <= p.lastSeq) continue;   // stale/duplicate
-  if (p.budget < 1) continue;              // over real-time rate — drop
+  if (p.budget < 1) continue;              // over real-time rate - drop
   p.budget -= 1;
   applyInputFields(p, intent);
   stepPlayer(p, STEP_MS);                  // EXACTLY one fixed step per command
   p.lastSeq = intent.seq;                  // ack only what was stepped
 }
 // views(): echo p.lastSeq as ackInputSeq; the player's OWN state at FULL
-// precision (no rounding) — exact replay depends on it.
+// precision (no rounding) - exact replay depends on it.
 ```
 
-Client side — fixed-timestep command loop (send every tick, ~30Hz, even when
+Client side - fixed-timestep command loop (send every tick, ~30Hz, even when
 the input is unchanged; the command stream IS the simulation timeline):
 
 ```ts
@@ -223,7 +216,7 @@ for (const c of history) stepPlayer(me, STEP_MS, c.input);  // exact replay
 ```
 
 Because both sides run the same `stepPlayer` over the same command stream with
-the same fixed dt, the replayed state **equals** the prediction — corrections
+the same fixed dt, the replayed state **equals** the prediction - corrections
 are ~0 unless the server genuinely disagreed (a collision with another player,
 a knockback). Keep a hard snap for teleports/respawn (and clear the history).
 Determinism notes: fixed dt only; `Math.sqrt(x*x+y*y)` instead of `Math.hypot`
@@ -232,21 +225,21 @@ lerping between the last two tick states at `accumulator/STEP_MS`.
 
 **Rejoin/resume discipline (do not skip).** Command streams are per-principal
 state on BOTH sides, and they desync on every rejoin path: a page reload
-restarts the client at seq 1 while the room remembers the old high seq — so
+restarts the client at seq 1 while the room remembers the old high seq - so
 every new command is dropped as stale and the player is frozen server-side
 (reconciliation then yanks the predicted player back every view: violent
 "flinging"). Three rules make this impossible:
 1. The module's `join` handler resets that principal's command stream
-   (`lastSeq = 0`, budget re-init) — every join, not just match start.
+   (`lastSeq = 0`, budget re-init) - every join, not just match start.
 2. The client resets its own seq + history when it (re)joins a room.
 3. Self-heal belt: on any view where `ackInputSeq > localSeq`, adopt the
-   server's stream position (`localSeq = ackInputSeq`, clear the history) —
+   server's stream position (`localSeq = ackInputSeq`, clear the history) -
    this converts any residual stream mismatch into a one-view recovery.
 Also treat room identity as pinned: a client must ignore views from a room it
 has torn down (stale subscriptions racing a new match = inputs bound to one
 room, views from another).
 
-**Measure it — the correction meter.** On every reconcile, record
+**Measure it - the correction meter.** On every reconcile, record
 `dist(predictedBefore, afterRewindAndReplay)` and show a rolling avg/max on
 screen. This number IS the rubber-band: ~0px = smooth; multi-pixel average =
 you have the trap above. Never judge game feel by eye alone when a 5-line
@@ -260,7 +253,7 @@ network jitter. The view already carries a monotonic tick (`serverTick` or the
 `latestTick*everyMs - interpDelay`. Delivery jitter then only affects how much
 buffer you need, not the smoothness of the playback clock.
 
-## 5. Authorize who may ACT — `session.intentRule`
+## 5. Authorize who may ACT - `session.intentRule`
 
 Sending an intent is gated by `session.intentRule`. Declare it explicitly to gate
 **acting** separately from **seeing**; a room read rule only controls visibility.
@@ -269,8 +262,6 @@ This is intentionally fail-closed because "can see the room" is not the same as
 
 ```json
 "rooms/$roomId": {
-  "tier": "ephemeral",
-  "fields": { "createdBy": "Address!", "playerA": "String", "playerB": "String" },
   "session": {
     "live": { "module": "game", "everyMs": 33, "maxLifetimeSec": 1800 },
     "intentRule": "@user.id != null && (@user.id == @data.playerA || @user.id == @data.playerB)"
@@ -284,37 +275,37 @@ This is intentionally fail-closed because "can see the room" is not the same as
 - The live `tick()` is still your fine-grained gate (it decides what each intent *does*);
   `intentRule` is the coarse "may this principal act here at all."
 - **Gate on identity, not wallet.** The caller is `@user = { id, address, email }`:
-  `@user.id` is the universal stable identity (always present for an authed user —
+  `@user.id` is the universal stable identity (always present for an authed user -
   the wallet address for wallet logins, the account identity for email/social logins),
   `@user.address` is a real onchain wallet (present by default for supported
   email/social logins too, and null for phone-only sessions, `auth.wallets: false`
   apps, and the legacy lazy `authMode: "bounded"` path), and
   `@user.email` is the verified email (null for wallet logins). A live room is an
-  offchain (`ephemeral`) collection, so membership/auth gates use `@user.id` —
+  offchain collection, so membership/auth gates use `@user.id` -
   store `@user.id` in membership fields and gate on those fields. Reserve
   `@user.address` for genuinely onchain/wallet semantics (it is forbidden in
   `onchain:true` collections' rules to use `@user.id`, `@user.email`, or
   `@user.isAnonymous`).
 
-## 6. Lobby & match lifecycle — durable docs + persistent identity
+## 6. Lobby & match lifecycle - durable docs + persistent identity
 
 Bounded's durable collections and persistent (guest or authed) identity mean
-**your lobby/session/match docs are still there on the user's next visit** —
+**your lobby/session/match docs are still there on the user's next visit** -
 tomorrow, or 10 seconds later on a page refresh. Client lobby code written as if
-state starts empty produces two field-verified failure modes:
+state starts empty produces two failure modes:
 
 - **Stale auto-resume**: a `subscribe`/sync callback sees the old `session.matchId`
-  and helpfully joins it — the player is dropped into a match that ended (or that
+  and helpfully joins it - the player is dropped into a match that ended (or that
   the other player is still in) instead of the menu.
 - **Crossed match prepare**: the stale auto-join RACES the player's new "start
   game" flow. Two prepare paths run; inputs bind to one room while views render
   from another. Combined with command streams (§4b) this presents as violent
-  "flinging" — the client's fresh seq 1 is stale-dropped against the room's old
+  "flinging" - the client's fresh seq 1 is stale-dropped against the room's old
   high seq, the server car freezes, and reconciliation yanks the predicted car
   every view. (Diagnostic tell: incognito "fixes" it, because a fresh identity
   has no old docs.)
 
-Rules that make the class impossible — all client-side discipline, cheap to
+Rules that make the class impossible - all client-side discipline, cheap to
 build in from day one and expensive to retrofit:
 
 1. **Never auto-join a match just because a doc points at it.** Gate any
@@ -333,14 +324,14 @@ build in from day one and expensive to retrofit:
    durable session doc (in a `finally`) so a later sync can't re-begin it.
 
 Pair these with §4b's rejoin discipline (join resets the server-side command
-stream; client resets its seq on rejoin; seq fast-forward self-heal) — the
+stream; client resets its seq on rejoin; seq fast-forward self-heal) - the
 lifecycle rules prevent the crossed-room state, the stream rules make any
 residual mismatch recover in one view.
 
 ## Checklist for a smooth live game
 
-- [ ] Inputs go through `live.intent` (rides the WS) — no per-action HTTP.
-- [ ] Input sent only on change + a small throttle (not every frame).
+- [ ] Inputs go through `live.intent` (rides the WS) - no per-action HTTP.
+- [ ] Input sent on change + a small throttle, or one command per tick with §4b.
 - [ ] Remote entities interpolated from a snapshot buffer (~100-180ms delay).
 - [ ] Local player predicted from input, reconciled to the server.
 - [ ] Continuous fields interpolated; discrete fields stepped.
@@ -355,23 +346,23 @@ you hit *first* as you add players is **fan-out**, not input. At N players ×
 tickrate the server must compute and send N views per tick. The climb, in order:
 
 1. **Area-of-interest views (you already have this).** `views(state)` projects a
-   *per-player* view — send each client only the entities near them, not the whole
+   *per-player* view - send each client only the entities near them, not the whole
    world. This is the single biggest scaling lever and it's the same mechanism as
    fog-of-war. Keep each view as small as the player can actually perceive.
 2. **Delta encoding.** Past a handful of players, stop sending full per-tick
-   snapshots — send only the fields that changed since that client's last view.
+   snapshots - send only the fields that changed since that client's last view.
    Bandwidth, not CPU, is usually what caps player count.
 3. **Relay-tier fan-out.** When one room runtime can't push to everyone, keep
    one authoritative sim and fan out through relays. This shards outbound load
    without splitting the sim.
 4. **Transport (only at twitch scale).** At 1v1/30Hz, TCP head-of-line blocking is
    noise. At 64-player *twitch*, more entities = more packets = a dropped packet
-   stalls more — this is the scale where a UDP-style transport (WebTransport
+   stalls more - this is the scale where a UDP-style transport (WebTransport
    datagrams / a WebRTC relay) finally earns its keep. Until you *measure* that,
    WebSocket is correct.
 5. **Single-room budget.** One match has one authoritative room loop. Light sims
    (hitscan) at 64 are feasible; heavy physics or 128+ means sharding the world by
-   region. Prove 8–16 players in one room first — that measures your real room
+   region. Prove 8–16 players in one room first - that measures your real room
    budget empirically, and 16→64 becomes a fan-out-sharding problem, not a redesign.
 
 ## Reference implementation
@@ -387,7 +378,7 @@ use `WalletClient.live.subscribeView` + `WalletClient.live.intent` from
 `@bounded-sh/server` (>= 0.0.34).
 
 ## Related
-- [realtime-and-games.md](realtime-and-games.md) — sessions, tick, fog-of-war, tiers
-- [live-runtime.md](live-runtime.md) — the native `init/tick/views` module; the tick `call` primitive
-- [ai-npcs.md](ai-npcs.md) — a tick that `call`s a function = an AI NPC / in-game settlement
-- [hooks-and-anti-cheat.md](hooks-and-anti-cheat.md) — what policy can/can't enforce
+- [realtime-and-games.md](realtime-and-games.md) - sessions, fog-of-war, rate caps
+- [live-runtime.md](live-runtime.md) - the native `init/tick/views` module; the tick `call` primitive
+- [ai-npcs.md](ai-npcs.md) - a tick that `call`s a function = an AI NPC / in-game settlement
+- [hooks-and-anti-cheat.md](hooks-and-anti-cheat.md) - what policy can/can't enforce

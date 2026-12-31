@@ -111,7 +111,7 @@ This example charges no fee; a fee variant applies `@PredictionMarketPlugin.appl
   },
   "pmWithdrawals/$marketId": {
     "onchain": true,
-    "description": "Create-once creator sweep of the exact remaining reserve, after all winners redeem (winningSupply == 0) or the claim window closes.",
+    "description": "Create-once creator sweep of the exact remaining reserve, after the claim window closes.",
     "fields": { "amount": "UInt!" },
     "rules": {
       "read": "true",
@@ -133,7 +133,7 @@ This example charges no fee; a fee variant applies `@PredictionMarketPlugin.appl
 3. **Buy YES** - `.../buys/<orderId>` with `amountIn`. Hook: wallet -> pot transfer, reserve up, pool `yesSupply` down by the floored quote, position up by the same quote (all `get()` reads are consistent pre-state).
 4. **Sell YES** - `.../sells/<orderId>` with `yesIn`; pot -> wallet at the floored `getCollateralOutAmm` quote (program-signed source).
 5. **Resolve** - `pmResolves/<marketId>` by the creator with `outcome` `'YES'` or `'NO'`; the hook stages `winningSupply`. Trading is closed from this write on.
-6. **Redeem** - `.../redeems/<claimId>` with `amount` pinned to the position balance (YES) or 0 (NO); pays 1 collateral unit per share and zeroes the position.
+6. **Redeem** - `.../redeems/claim` (the rule accepts only the id `claim`) with `amount` pinned to the position balance (YES) or 0 (NO); pays 1 collateral unit per share and zeroes the position.
 7. **Creator sweep** - `pmWithdrawals/<marketId>` with `amount` pinned to the exact remaining reserve.
 
 ## Why it holds

@@ -65,10 +65,5 @@ Re-check fills later: `await onrampStatus(sinceMs?)` returns the signed-in user'
 ## Fiat-funded crypto purchases
 
 Bounded does not provide a shared card-to-USDC merchant checkout.
-If an app wants a buyer to start with fiat and pay a `payments.acceptCrypto` intent, call `onramp({ asset: 'USDC' })` to fund the buyer's Turnkey wallet, wait for a completed fill, then construct and sign the normal direct USDC transfer.
+If an app wants a buyer to start with fiat and pay a `payments.acceptCrypto` intent, call `onramp({ asset: 'USDC' })` to fund the buyer's Turnkey wallet, wait for a completed fill, then sign a USDC transfer that carries the intent's `reference` ([pay it](accept-crypto.md#pay-it)).
 The app owns that multi-step checkout UX, while Coinbase owns the fiat purchase and Bounded verifies only the final on-chain payment.
-
-## Provider scope
-
-The public API is intentionally named `onramp()` and the browser route is provider-neutral, but Coinbase is the only implemented provider today.
-Do not pass a provider option or claim MoonPay support until Bounded ships a MoonPay backend adapter, normalized quote and transaction mapping, provider-specific credentials and limits, and updated legal disclosure.

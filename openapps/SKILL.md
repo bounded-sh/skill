@@ -14,7 +14,9 @@ Large docs start with a line-numbered `## Contents` table: read lines 1-45 first
 An external coding agent creating or bringing an app is done only once the person has the app's agent page link (give it without asking; private unless made public):
 
 - **New app from an idea:** run `npx openapps create "<idea>"` - creates the app and its agent, builds it, and prints the link. Build it yourself only when asked.
-- **App you built or an existing app:** deploy with source, then run `npx openapps bring` in its folder (or `--app-id <id>`) to attach its agent and print the link. A live site alone is not done.
+- **New app you build:** `npx openapps deploy --create --name <name>`, or a first `npx openapps site deploy` in a folder with no app, gives it its agent and prints the link.
+  With `deploy --create`, the agent of the person's first app does one paid first run; any other rests and spends nothing until started on its page.
+- **App the person already has:** deploy with source, then `npx openapps bring` in its folder (or `--app-id <id>`) gives it an agent and prints the link. The app stays Owned, and nothing an APO asks for is needed.
 
 If `npx openapps bring --help` fails, run `npm install -D openapps@latest` first (older `create` runs prompt builds instead).
 

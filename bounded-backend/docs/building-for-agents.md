@@ -17,16 +17,16 @@ Read only the line range you need.
 |---|---|---|
 | [Why agents fit Bounded](#why-agents-fit-bounded) | - | L27-L35 |
 | [The end-to-end flow](#the-end-to-end-flow) | - | L37-L69 |
-| [Designing the policy for an agent](#designing-the-policy-for-an-agent) | - | L71-L116 |
-| [Reading and writing: CLI or SDK](#reading-and-writing-cli-or-sdk) | - | L118-L129 |
-| [Agent loop tips](#agent-loop-tips) | - | L131-L155 |
-| [Hand the login link to your user](#hand-the-login-link-to-your-user) | - | L157-L170 |
-| [Related](#related) | - | L172-L179 |
+| [Designing the policy for an agent](#designing-the-policy-for-an-agent) | - | L71-L115 |
+| [Reading and writing: CLI or SDK](#reading-and-writing-cli-or-sdk) | - | L117-L128 |
+| [Agent loop tips](#agent-loop-tips) | - | L130-L154 |
+| [Hand the login link to your user](#hand-the-login-link-to-your-user) | - | L156-L169 |
+| [Related](#related) | - | L171-L178 |
 <!-- toc:end -->
 
 ## Why agents fit Bounded
 
-- **Zero-ceremony identity.** The keypair *is* the account — no signup, no email
+- **Zero-ceremony identity.** The keypair *is* the account - no signup, no email
   verification. First command generates it.
 - **Enforced guardrails.** An agent's spend cap, conservation, or tenant
   isolation is an enforced invariant, not a prompt instruction it can talk itself
@@ -37,7 +37,7 @@ Read only the line range you need.
 ## The end-to-end flow
 
 ```bash
-# 1. Identity — created automatically at ~/.bounded/credentials; isolate it per agent
+# 1. Identity - created automatically at ~/.bounded/credentials; isolate it per agent
 export HOME="$AGENT_HOME"                               # per-agent dir → its own ~/.bounded/credentials
 # …or supply the key directly (base58 ed25519), no file needed:
 # export BOUNDED_PRIVATE_KEY="<base58-secret>"
@@ -46,7 +46,7 @@ bounded whoami                                          # prints the agent's add
 # 2. Generate a policy from the task description (see the generation guide)
 bounded init                                            # or write policy.json directly
 
-# 3. Deploy it — an invalid policy is refused before anything changes
+# 3. Deploy it - an invalid policy is refused before anything changes
 bounded deploy ./policy.json --create --name agent-ledger   # creates app, prints <appId>
 
 # 4. Exercise the data plane
@@ -56,12 +56,12 @@ bounded data get --app-id <appId> --path agents/<agent-id>/spend
 
 > Run each agent under a **distinct** `HOME` or `BOUNDED_PRIVATE_KEY` so
 > identities don't collide. Never hand an autonomous agent a human's keypair.
-> That per-agent key *owns every app the agent creates* — lose it and the apps
+> That per-agent key *owns every app the agent creates* - lose it and the apps
 > are unrecoverable. Link or back it up: [../docs/key-and-account-safety.md](../../bounded-deploy/docs/key-and-account-safety.md).
 
 > **Keypair data commands need a policy opt-in.** A keypair `bounded data`
 > call opens a sign-in-with-Solana session, and the issuer only mints one when
-> the app's deployed policy carries `"auth": { "wallets": true }` — include it
+> the app's deployed policy carries `"auth": { "wallets": true }` - include it
 > in the generated policy for this flow, or the step-4 writes fail with
 > "wallet login is not enabled". A human driving the CLI under a web login
 > (`bounded login`) needs no such block on a CLOUD app: web sessions run the
@@ -73,7 +73,7 @@ bounded data get --app-id <appId> --path agents/<agent-id>/spend
 The one step agents (and the humans prompting them) skip is **the
 boundaries**. If the agent spends, model the cap as a `rollingSum`; if it
 moves value, model `conserve`; if it serves multiple tenants, model `tenantTag`.
-A policy that compiles but declares no invariant is *green but unprotected* —
+A policy that compiles but declares no invariant is *green but unprotected* -
 the agent can then do anything its rules allow. Full method:
 [../docs/policy-generation-guide.md](../docs/policy-generation-guide.md).
 
@@ -81,7 +81,6 @@ the agent can then do anything its rules allow. Full method:
 {
   "spend/$entryId": {
     "fields": { "amount": "UInt" },
-    "tier": "durable",
     "rules": {
       "read": "@user.id != null",
       "create": "@user.id != null",
@@ -96,7 +95,7 @@ the agent can then do anything its rules allow. Full method:
 }
 ```
 
-With this deployed, the agent can write spend entries freely — until the rolling
+With this deployed, the agent can write spend entries freely - until the rolling
 hour's sum would exceed 100, at which point the write rejects with
 `409 spend_cap` and nothing commits. The cap is enforced atomically; there is no
 read-check-write race for the agent to lose.
@@ -105,7 +104,7 @@ read-check-write race for the agent to lose.
 > `{ id, address, email }`. `@user.id` is the universal stable identity and is
 > **always** present for an authenticated caller (for a wallet/keypair agent it
 > equals the wallet address; for an email/social login it is the account
-> identity) — guard ownership, membership, and bare auth on `@user.id`, as the
+> identity) - guard ownership, membership, and bare auth on `@user.id`, as the
 > example above does. `@user.address` is a *real onchain wallet address*: present
 > for wallet logins and, by default, for supported email/social logins too (an
 > embedded Turnkey wallet is eagerly provisioned on first login), and `null` for a
@@ -117,7 +116,7 @@ read-check-write race for the agent to lose.
 
 ## Reading and writing: CLI or SDK
 
-- **CLI** (`bounded data ...`) is the simplest path for a shell-driven agent —
+- **CLI** (`bounded data ...`) is the simplest path for a shell-driven agent -
   every operation is one command, `--json` makes output machine-parseable, and
   errors come back as JSON too. See [../docs/cli-reference.md](../../bounded-deploy/docs/cli-reference.md).
 - **SDK** (`@bounded-sh/server`) suits an agent already running in Node: one
@@ -137,7 +136,7 @@ write). One atomic batch is not a TOCTOU race; a sequence of `set`s is.
   An offchain `append_only_delete` can become valid only after a row with a trusted creation time falls strictly before every effective window; onchain rows and rows without a valid trusted time remain non-deletable.
   Correct other invariant failures instead of blindly retrying.
   A distinct `409 mutation_conflict` is an optimistic concurrency retry: HTTP `set`/`set-many`/`delete` already reran one bounded internal attempt, while a realtime WebSocket write can surface its first conflict directly.
-  Its optional stable `conflictKind` is `document_epoch`, `rule_clock`, or `rule_read_authority`; every value means that nothing committed.
+  Its optional stable `conflictKind` is `document_epoch` or `rule_read_authority`; either value means that nothing committed.
   Reload exact state and retry the idempotent operation, never classify it as a cap hit.
   `403` means the rule denies the current actor, action, or state: inspect the rule or trace and wait only when the rule is intentionally time-dependent.
   Denied reads return `200` with empty data. Prove a denied read with a second real session: `get()` inside a policy-test `expect` reads sandbox state with read rules skipped ([policy tests](policy-tests.md)).
@@ -171,9 +170,9 @@ and offchain deploys never ask at all. See the **bounded-onchain** skill.
 
 ## Related
 
-- [../docs/policy-generation-guide.md](../docs/policy-generation-guide.md) — turning the task into an enforced policy
-- [../docs/cli-reference.md](../../bounded-deploy/docs/cli-reference.md) — every `bounded data` command
-- [building-a-backend.md](building-a-backend.md) — the `@bounded-sh/server` path
-- [capabilities-and-limits.md](../../bounded/guides/capabilities-and-limits.md) — what Bounded does and doesn't do
-- [../docs/auth.md](../../bounded-frontend/docs/auth.md) — CLI/admin auth sources, including wallet/keypair mode
-- [../docs/key-and-account-safety.md](../../bounded-deploy/docs/key-and-account-safety.md) — per-agent wallet isolation; wallet keys own their apps, so link or back them up
+- [../docs/policy-generation-guide.md](../docs/policy-generation-guide.md) - turning the task into an enforced policy
+- [../docs/cli-reference.md](../../bounded-deploy/docs/cli-reference.md) - every `bounded data` command
+- [building-a-backend.md](building-a-backend.md) - the `@bounded-sh/server` path
+- [capabilities-and-limits.md](../../bounded/guides/capabilities-and-limits.md) - what Bounded does and doesn't do
+- [../docs/auth.md](../../bounded-frontend/docs/auth.md) - CLI/admin auth sources, including wallet/keypair mode
+- [../docs/key-and-account-safety.md](../../bounded-deploy/docs/key-and-account-safety.md) - per-agent wallet isolation; wallet keys own their apps, so link or back them up

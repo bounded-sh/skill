@@ -1,8 +1,8 @@
-# Access playbook — don't give up on an access error
+# Access playbook - don't give up on an access error
 
 **What's in here / when to read this:** you tried to `deploy`, `site deploy`,
 or run `bounded access` and hit **`requires a keypair`**, a **`401`/`403`**, or
-"you don't have access" — and you're about to tell the human they're **blocked on
+"you don't have access" - and you're about to tell the human they're **blocked on
 the owner**. **Stop and read this first.** Those errors are almost never "you lack
 access." They are almost always **the wrong identity is selected** or a **stale
 token**. This is the diagnostic playbook that runs the real checks instead of
@@ -17,11 +17,11 @@ Read only the line range you need.
 | Section | Subsections | Lines |
 |---|---|---|
 | [First move: run the canonical check (never hand-roll a token curl)](#first-move-run-the-canonical-check-never-hand-roll-a-token-curl) | - | L41-L63 |
-| [The five things an access error is (almost always) really telling you](#the-five-things-an-access-error-is-almost-always-really-telling-you) | 1. Wrong identity selected - the #1 cause, 1b. Owner-only operations (`share`, roster, transfer): find WHICH login is the owner, 2. `requires a keypair` on a management command = a CLI-version bug, 3. Collaborators are cross-account - a different owner does NOT mean no access, 4. Stale token / expired web session, 5. "Blocked by this app's boundaries" - the 403 that is NOT an identity problem | L65-L224 |
-| [If you genuinely lack access - obtain it (don't wait, ask correctly)](#if-you-genuinely-lack-access--obtain-it-dont-wait-ask-correctly) | - | L226-L244 |
-| [Letting people INTO a private app without naming them: invite codes](#letting-people-into-a-private-app-without-naming-them-invite-codes) | - | L246-L283 |
-| [The whole playbook in one flow](#the-whole-playbook-in-one-flow) | - | L285-L295 |
-| [Related](#related) | - | L297-L304 |
+| [The five things an access error is (almost always) really telling you](#the-five-things-an-access-error-is-almost-always-really-telling-you) | 1. Wrong identity selected - the #1 cause, 1b. Owner operations (`share`, roster, transfer): find WHICH login is the owner, 2. `requires a keypair` on a management command = a CLI-version bug, 3. Collaborators are cross-account - a different owner does NOT mean no access, 4. Stale token / expired web session, 5. "Blocked by this app's boundaries" - the 403 that is NOT an identity problem | L65-L222 |
+| [If you genuinely lack access - obtain it (don't wait, ask correctly)](#if-you-genuinely-lack-access---obtain-it-dont-wait-ask-correctly) | - | L224-L241 |
+| [Letting people into a private app: invite by email](#letting-people-into-a-private-app-invite-by-email) | - | L243-L258 |
+| [The whole playbook in one flow](#the-whole-playbook-in-one-flow) | - | L260-L270 |
+| [Related](#related) | - | L272-L279 |
 <!-- toc:end -->
 
 Two refusals are **never** identity problems, so nothing below applies to them: a
@@ -43,11 +43,11 @@ retry under the same identity).
 ```bash
 bounded whoami                          # WHO am I signed in as right now?
 bounded access --app-id <id>            # WHAT can this identity do on this app?
-bounded access --app-id <id> --json     # per-capability arrays — the source of truth
+bounded access --app-id <id> --json     # per-capability arrays - the source of truth
 ```
 
 `bounded access` prints **your effective role** on the app. If you have the
-capability, you can do the thing — no owner needed:
+capability, you can do the thing - no owner needed:
 
 | You have | You can |
 |---|---|
@@ -57,19 +57,19 @@ capability, you can do the thing — no owner needed:
 | `code:read` | read/clone the source |
 
 `admin`, `developer`, and `owner` all carry `ui:deploy` + `policy:deploy` +
-`functions:deploy`. **Do NOT** probe access by curling a token against the API —
+`functions:deploy`. **Do NOT** probe access by curling a token against the API -
 stale/expired tokens return misleading `401`s and send you chasing a permissions
 problem that doesn't exist. `bounded access` is the answer; trust it over a raw
 HTTP status.
 
 ## The five things an access error is (almost always) really telling you
 
-### 1. Wrong identity selected — the #1 cause
+### 1. Wrong identity selected - the #1 cause
 
 A person has **three separate-but-linked identities**, and only one of them may
 hold the grant:
 
-- their **email** (web login, e.g. `amit@poof.new`),
+- their **email** (web login, e.g. `you@example.com`),
 - their **wallet**,
 - their **CLI keypair** (`~/.bounded/credentials`).
 
@@ -94,10 +94,10 @@ control-plane commands use the saved browser session and never silently fall
 back to an unlinked global key. If a management command acts as a fresh keypair
 while a web login exists, run `bounded update`, then re-run `bounded whoami`.
 
-### 1b. Owner-only operations (`share`, roster, transfer): find WHICH login is the owner
+### 1b. Owner operations (`share`, roster, transfer): find WHICH login is the owner
 
-`bounded share` and roster changes are **owner-only** (or `access:manage`), so
-the wrong-identity problem bites hardest here. Don't spend turns hunting for
+`bounded share` and roster changes need `access:manage` (the owner or an admin);
+transfer and deletion are owner-only. The wrong-identity problem bites hardest here. Don't spend turns hunting for
 keypair files. The identity model is: wallets and emails that belong to the same
 person are **linked into one account**, and a grant held by the wallet is
 carried by a login to the linked email. So:
@@ -111,14 +111,14 @@ bounded share <email> --role viewer --app-id <id>
 ```
 
 If the owner is a wallet linked to `person@example.com`, logging in as that
-email IS acting as the owner — you do not need the wallet's keypair on disk.
+email IS acting as the owner - you do not need the wallet's keypair on disk.
 A link approved with a **wallet** instead of an email has no email to log in as:
 `linkedAccount` is that wallet, and acting as the owner means holding either
 that wallet or the linked keypair. A wallet linked to nothing requires the
 actual keypair (`bounded account use --global` / the profile holding it).
 
 Also: if `bounded share` returns a **5xx**, the grant may still have landed
-(some failures happen after the roster write — a retry then says "Address is
+(some failures happen after the roster write - a retry then says "Address is
 already a collaborator"). **Verify with `bounded access --app-id <id>` before
 retrying or concluding failure.**
 
@@ -159,10 +159,10 @@ If updating isn't possible right now and the same person *also* has a wallet
 key/keypair that holds the grant, `bounded account use --global` (or the profile
 that owns it) and deploy from there. Either way: **don't declare it blocked.**
 
-### 3. Collaborators are cross-account — a different owner does NOT mean no access
+### 3. Collaborators are cross-account - a different owner does NOT mean no access
 
 You can be an `admin`/`developer` on an app **owned by a completely different
-account** — a different person, even a teammate's. **A different owning account
+account** - a different person, even a teammate's. **A different owning account
 does not mean you lack access.** Never infer "not mine → can't touch it" from
 `.bounded/app.json`'s `owner` field. Verify the real answer:
 
@@ -187,105 +187,80 @@ For a platform-managed agent session, follow the CLI's agent-credential guidance
 An `invalid_token` rejection during app-session exchange is an authentication failure before data access, not an app-policy denial.
 Have the platform check the managed session's issuance or renewal; do not replace it with a human login.
 
-### 5. "Blocked by this app's boundaries" — the 403 that is NOT an identity problem
+### 5. "Blocked by this app's boundaries" - the 403 that is NOT an identity problem
 
 If the deploy error says **`Blocked by this app's boundaries`** / `boundary_violation`,
-STOP switching identities — a boundary lock (`binding: "all"`) refuses **every author,
+STOP switching identities - a boundary lock (`binding: "all"`) refuses **every author,
 including the owner**. No login on this machine or any other can deploy past it.
-(CLI ≥ 0.0.59 says this in the error; older CLIs wrongly appended the "retry with your
-other identity" hint here.)
 
 What to do instead:
 
 1. **Inspect the lock**: dashboard → Boundaries tab, or
    `GET /app/<id>/boundaries/ui` (owner/admin bearer). Look at `amend`:
-   - **`amend: "creator"`** — the owner can amend the boundaries block itself. Update
+   - **`amend: "creator"`** - the owner can amend the boundaries block itself. Update
      the site with the three-step dance: ① deploy a policy with the boundary loosened
      (e.g. posture `"open"`, `ui: []`) via `bounded deploy` → ② `bounded site deploy
      <dist>` → ③ re-apply the locked boundaries block with another `bounded deploy`.
    - **`amend: "none"`** - a one-way renouncement you may ENCOUNTER (on apps whose
      rules were deliberately renounced). Gate G2 refuses any
      change to the `boundaries`/`openApps` sections from anyone, owner included, and
-     there is no unlock — treat it as operationally permanent. The recourse is a NEW
+     there is no unlock - treat it as operationally permanent. The recourse is a NEW
      app + repointing the slug/custom domain.
 2. **Know the no-op nuance**: change detection is content-hash based, so a
    **byte-identical redeploy passes** even under a full lock (nothing changed → nothing
    violates). Don't read a passing identical redeploy as "the lock is off", and don't
    read the first failing real change as flaky.
-3. **Authoring guidance — always write `amend: "creator"`, never `"none"`.** A
+3. **Authoring guidance - always write `amend: "creator"`, never `"none"`.** A
    creator-amendable lock still refuses every change from every author; the only
    difference is that the owner can deliberately amend it later. `amend: "none"` is a
-   one-way renouncement with no undo — do NOT author it in a policy, an example, or a
+   one-way renouncement with no undo - do NOT author it in a policy, an example, or a
    "lock it down" request (use `"creator"`). If a human genuinely wants an irrevocable
    renouncement, surface the permanence and let THEM make that call explicitly; it is
    a launch-ceremony decision, not a default. Boundaries are the app's declared fence,
-   enforced fail-closed by the platform's deploy gates — their strength is how well
+   enforced fail-closed by the platform's deploy gates - their strength is how well
    the boundary is defined times how well the service enforces it, so keep the
    definition tight rather than reaching for irreversibility.
 
-## If you genuinely lack access — obtain it (don't wait, ask correctly)
+## If you genuinely lack access - obtain it (don't wait, ask correctly)
 
 Only after the checks above come back empty under **every** identity is access
 actually missing. Then an **owner** (or an admin holding `access:manage`) grants
 it in one command:
 
 ```bash
-bounded share <email-or-wallet> --role developer --app-id <id>   # any paid plan
-bounded share <email-or-wallet> --role admin     --app-id <id>   # Team+ owner only
+bounded share <email-or-wallet> --role developer --app-id <id>
+bounded share <email-or-wallet> --role admin     --app-id <id>
 ```
 
-- Prefer **`--role developer`** for "help me build/deploy this" — it's exactly
-  `app:view + code:read + policy:deploy + functions:deploy + ui:deploy`, and it's
-  the only role a **Pro** owner can grant (admin/viewer/billing need Team+; a Pro
-  owner gets a `402` on those). Full plan gating + capability matrix in
+- Prefer **`--role developer`** for "help me build/deploy this" - it's exactly
+  `app:view + analytics:view + code:read + policy:deploy + functions:deploy + ui:deploy`.
+  The capability matrix is in
   [access-control.md](../../bounded-backend/docs/access-control.md).
-- Share **by email** works even if the recipient has never signed up — the grant
+- Share **by email** works even if the recipient has never signed up - the grant
   binds the instant they verify that email. So the ask to the owner is concrete:
   *"run `bounded share <my-email> --role developer --app-id <id>`."*
 
-## Letting people INTO a private app without naming them: invite codes
+## Letting people into a private app: invite by email
 
-`bounded share` is for people you can name, and it grants a real role. For a slow
-rollout of a **private** app to people you cannot enumerate, mint invite codes
-instead. Redeeming one makes the visitor a **member**: they get past the private-site
-wall and appear to the app's own policy rules, and nothing else. A member holds no
-capability and takes no collaborator seat, so codes never become a way to reach
-`policy:deploy` or the roster.
+`bounded share` grants a role on the app. To let someone only use a **private**
+app, invite them as a visitor:
 
-Codes live on the app, not in `policy.json` (a code is a secret; policy is public).
-The owner-side surface is `access:manage`-gated:
+```bash
+bounded site invite friend@example.com --app-id <id>
+bounded site visitors list --app-id <id>
+bounded site visitors remove friend@example.com --app-id <id>
+```
 
-| Do this | Endpoint |
-|---|---|
-| Mint (`count`, `maxUses`, `expiresDays`, or a vanity `code`) | `POST /app/:id/invites` |
-| List codes (metadata only) | `GET /app/:id/invites` |
-| Revoke a code | `DELETE /app/:id/invites/:codeId` |
-| List / remove members | `GET`, `DELETE /app/:id/invites/members[/:accountId]` |
-
-Things worth knowing before you design a rollout:
-
-- A **random** code's plaintext is returned exactly once, at mint. It is stored only
-  as a peppered HMAC, so nobody (including the owner) can read it back later. A
-  **vanity** code (`FRIENDS2026`) is stored in the clear so it can be listed, and is
-  matched case-insensitively.
-- Redeeming requires a **signed-in** account; guest/anonymous sessions are refused,
-  because membership binds to a durable account id.
-- Revoking a code blocks **future** redemptions only. People who already redeemed it
-  keep access (remove them individually), and referral codes minted underneath it stay
-  valid. A revoked code's value can never be minted again.
-- Codes are inert while the app is public - there is no wall to pass.
-- Visitors redeem on the private-site wall itself, which has an invite-code box, or at
-  `POST /__bounded/gate/redeem` with their app session.
-
-To let members invite their own friends, add `access.invites.referrals` to
-`policy.json` - see
-[access-control.md](../../bounded-backend/docs/access-control.md), which also covers
-gating collections on `get(/__invitees__/@user.id)`.
+They get a letter and sign in at the app's address with that email. A visitor can
+use the app, join its Discussion and download its source, and holds no role. The
+owner, an `access:manage` holder or a co-creator can invite, up to 200 people per
+app. To gate a collection on visitors, see
+[access-control.md](../../bounded-backend/docs/access-control.md).
 
 ## The whole playbook in one flow
 
 1. **Don't give up.** `requires a keypair` / `401` / `403` ≠ "you lack access."
-2. `bounded whoami` — know who you are. `bounded access --app-id <id>` — know what
+2. `bounded whoami` - know who you are. `bounded access --app-id <id>` - know what
    you can do. Never curl a token to test access.
 3. Have `ui:deploy` / `policy:deploy`? **Deploy.** No owner required.
 4. Errored but should have it? **Switch identity** (`account use --web` /
@@ -296,7 +271,7 @@ gating collections on `get(/__invitees__/@user.id)`.
 
 ## Related
 
-- Roles, capability matrix, plan gating, the `access` block →
+- Roles, capability matrix, the `access` block →
   [access-control.md](../../bounded-backend/docs/access-control.md)
 - Identity facets (email/wallet/keypair), account sources, web vs keypair mode →
   [key-and-account-safety.md](key-and-account-safety.md)

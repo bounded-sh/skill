@@ -1,4 +1,4 @@
-# Domains — mapped public URLs for your app
+# Domains - mapped public URLs for your app
 
 Bounded hosted frontends are served through mapped hosts, not raw app-id labels.
 Use a vanity slug or a custom domain for the public URL you give users.
@@ -22,16 +22,16 @@ Read only the line range you need.
 | Section | Subsections | Lines |
 |---|---|---|
 | [1. Vanity subdomain (free)](#1-vanity-subdomain-free) | Moving a slug to a different app | L39-L97 |
-| [2. Custom domain - `app.yourdomain.com` (Pro)](#2-custom-domain--appyourdomaincom-pro) | - | L99-L139 |
-| [After adding DNS: refresh through the CLI](#after-adding-dns-refresh-through-the-cli) | - | L141-L169 |
-| [How it routes (mental model)](#how-it-routes-mental-model) | - | L171-L179 |
-| [Security headers on every served page](#security-headers-on-every-served-page) | - | L181-L227 |
+| [2. Custom domain - `app.yourdomain.com`](#2-custom-domain---appyourdomaincom) | - | L99-L135 |
+| [After adding DNS: refresh through the CLI](#after-adding-dns-refresh-through-the-cli) | - | L137-L165 |
+| [How it routes (mental model)](#how-it-routes-mental-model) | - | L167-L175 |
+| [Security headers on every served page](#security-headers-on-every-served-page) | - | L177-L223 |
 <!-- toc:end -->
 
 > **Agents: claim a vanity slug by default.** Don't leave new apps on the raw
 > app id. Immediately after `bounded deploy --create`, run
 > `bounded domains slug <name-kebab-cased> --app-id <id>`. If the name is taken the CLI
-> prints a suggested alternative — claim that instead. Then surface the
+> prints a suggested alternative - claim that instead. Then surface the
 > `slugUrl` from `bounded domains list --app-id <id> --env <environment> --json` to the user (and deploy the site to it). It's free,
 > reversible (`--release`), reserves the name, and wires `allowedOrigins` so auth/CORS work.
 > No need to ask first.
@@ -46,7 +46,7 @@ bounded domains slug --release --app-id <id> # free it
 ```
 
 - **Globally unique** (it's a subdomain). If the name is taken, the CLI prints a suggested
-  alternative — pick another.
+  alternative - pick another.
 - **One canonical slug per app.** Changing it frees the old one. Do not publish
   raw app-id labels as compatibility URLs; use the current slug or a custom
   domain as the app's shareable address.
@@ -96,7 +96,7 @@ the account that released it can take it straight back.
 Check who holds it with `bounded domains list --app-id <old-app-id>`; a slug is
 listed there as `vanity slug`, distinct from any custom domains beneath it.
 
-## 2. Custom domain — `app.yourdomain.com` (Pro)
+## 2. Custom domain - `app.yourdomain.com`
 
 Bring a domain you own. Bounded issues the SSL cert; you add DNS records.
 
@@ -117,13 +117,9 @@ Flow:
 3. `remove` removes the custom hostname.
 
 Notes:
-- **Pro feature** — `add` is gated on the app owner's account plan (see
-  [billing.md](../../bounded/docs/billing.md)). If the owner later loses Pro, Bounded may remove or
-  disable custom domain links; keep a vanity `<slug>.bounded.page` URL available
-  as the fallback.
-- **Frontend only for now** — custom domains serve your app's static site. Use
-  the app's Bounded API hostname for API calls.
-- **Same privacy gate** — custom domains inherit the app's hosted-site privacy
+- **API calls** - a custom domain serves the app's site and its public functions
+  declared `"site": true`; other API calls use the app's Bounded API hostname.
+- **Same privacy gate** - custom domains inherit the app's hosted-site privacy
   setting. `bounded site privacy private|public --app-id <id>` changes the
   vanity slug and active custom-domain static hosts together.
 - **Root/apex domains** - for a bare domain the CLI lists the routing record as a
@@ -174,7 +170,7 @@ All app assets live keyed by `appId`. Bounded resolves the request host to that
 app, so `<slug>.bounded.page` and `app.yourdomain.com` serve the same published
 frontend. The private-site gate is also keyed by `appId`, so it applies after
 host resolution to every static host for the app. Unmapped hosts 404
-(fail-closed) — a domain never serves the wrong app.
+(fail-closed) - a domain never serves the wrong app.
 
 An API on the same domain needs no extra record: a public function declared `"site": true` answers at `https://app.yourdomain.com/<functionName>/...` ([on the app's own address](../../bounded-backend/docs/public-functions.md#on-the-apps-own-address)).
 
@@ -197,7 +193,7 @@ Two consequences worth knowing before you debug a blank page.
 
 **Framing.** Your app may be embedded from inside Bounded, and by nobody outside
 it.
-That is what lets an oApps room show your live app inside its own page while a
+That is what lets an OpenApps page show your live app inside its own page while a
 random third-party site cannot frame it to phish your users.
 Read the allow-list literally: the platform default carries the
 `https://*.bounded.page` wildcard, so any OTHER Bounded app - on its own

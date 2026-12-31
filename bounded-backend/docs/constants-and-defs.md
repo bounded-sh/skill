@@ -1,6 +1,6 @@
 # Constants (`@const`) and Defs (`@def`)
 
-**What's in here:** two additive top-level policy blocks that keep policies DRY —
+**What's in here:** two additive top-level policy blocks that keep policies DRY -
 `constants` for named values (`@const.NAME`) and `defs` for reusable rule
 fragments (`@def.name`). Both are resolved at **compile time** (server-side,
 during deploy), so the stored policy contains only literals.
@@ -13,17 +13,17 @@ Read only the line range you need.
 
 | Section | Subsections | Lines |
 |---|---|---|
-| [constants - named values](#constants--named-values) | - | L26-L51 |
-| [Platform-injected constants (`@const.BOUNDED_*`)](#platform-injected-constants-constbounded_) | - | L53-L74 |
-| [defs - reusable rule fragments](#defs--reusable-rule-fragments) | - | L76-L128 |
-| [Resolution model (where it happens)](#resolution-model-where-it-happens) | - | L130-L148 |
-| [`ctx.constants` - policy constants at runtime](#ctxconstants--policy-constants-at-runtime) | - | L150-L170 |
-| [`@const` in standalone `bounded functions deploy --auth`](#const-in-standalone-bounded-functions-deploy---auth) | Per-environment service identity (`actAs`) | L172-L223 |
-| [`@const` vs `@constants` vs `--constants` (don't confuse them)](#const-vs-constants-vs---constants-dont-confuse-them) | - | L225-L235 |
-| [Related](#related) | - | L237-L241 |
+| [constants - named values](#constants---named-values) | - | L26-L50 |
+| [Platform-injected constants (`@const.BOUNDED_*`)](#platform-injected-constants-constbounded_) | - | L52-L73 |
+| [defs - reusable rule fragments](#defs---reusable-rule-fragments) | - | L75-L127 |
+| [Resolution model (where it happens)](#resolution-model-where-it-happens) | - | L129-L147 |
+| [`ctx.constants` - policy constants at runtime](#ctxconstants---policy-constants-at-runtime) | - | L149-L167 |
+| [`@const` in standalone `bounded functions deploy --auth`](#const-in-standalone-bounded-functions-deploy---auth) | Per-environment service identity (`actAs`) | L169-L218 |
+| [`@const` vs `@constants` vs `--constants` (don't confuse them)](#const-vs-constants-vs---constants-dont-confuse-them) | - | L220-L230 |
+| [Related](#related) | - | L232-L236 |
 <!-- toc:end -->
 
-## constants — named values
+## constants - named values
 
 ```json
 {
@@ -32,7 +32,6 @@ Read only the line range you need.
   "spend/$id": {
     "rules": { "read": "@user.id != null", "create": "@user.id != null", "update": "false", "delete": "false" },
     "fields": { "amount": "UInt" },
-    "tier": "durable",
     "invariants": [ { "type": "rollingSum", "name": "cap", "field": "amount", "windowSeconds": 86400, "limit": "@const.DAILY_CAP" } ]
   }
 }
@@ -60,20 +59,20 @@ They are computed from the target app id and merged into the policy's `constants
 | `BOUNDED_APP_ID` | The app's own 24-hex id. |
 | `BOUNDED_TREASURY_PDA` | The app's treasury address: the PDA of its `treasury` named account (the same address `@AccountPlugin.getAccountAddress("treasury")` resolves to). Point revenue directions here. |
 | `BOUNDED_PUBLIC_PRINCIPAL_<FN>` | The reserved principal a `public: true` function runs as when the caller presents no Bounded identity (`__bounded_public_v1__:<sha256>`), one per public function. `<FN>` is the function name uppercased, non-alphanumerics as `_`: `broker` gives `BOUNDED_PUBLIC_PRINCIPAL_BROKER`. `bounded functions list` and a public deploy print the same value. |
-| `BOUNDED_BROWSER_PRINCIPAL_<FN>` / `BOUNDED_WEBHOOK_PRINCIPAL_<FN>` | The same for a `browser`-public or `webhook` function (`__bounded_browser_v1__:` / `__bounded_webhook_v1__:` namespaces). |
+| `BOUNDED_BROWSER_PRINCIPAL_<FN>` | The same for a function with a `browser` block (`__bounded_browser_v1__:` namespace). |
 
 Naming the principal is what makes it usable in rules: `@user.id == @const.BOUNDED_PUBLIC_PRINCIPAL_BROKER` admits exactly that route, and `@user.id != null && @user.id != @const.BOUNDED_PUBLIC_PRINCIPAL_BROKER` keeps the anonymous route out of a collection a bare `@user.id != null` would open to it (the public principal has a non-null id). See [public functions](public-functions.md#who-is-calling).
 
 Rules:
-- A policy MAY declare a `BOUNDED_*` name to self-document, but only with the exact platform value — a divergent value fails deploy closed.
+- A policy MAY declare a `BOUNDED_*` name to self-document, but only with the exact platform value - a divergent value fails deploy closed.
   Never hand-write a different address; that is exactly the smuggle the injection exists to prevent.
 - Never inline the app's own id or these values elsewhere in the policy; use `@const.BOUNDED_APP_ID` etc.
   Previews copy the policy and swap only the `BOUNDED_*` values, so an inlined id makes the copy fail (`genesis_seed_failed`).
-- The three `BOUNDED_*_PRINCIPAL_*` namespaces are platform-managed: two public-surface functions whose names differ only by case (`getUser` and `GETUSER`) would share one constant and are refused at deploy; a declared name in those namespaces that no function produces is a stale value from a withdrawn surface (dropped, and a rule still naming it then fails with `@const.X is not defined`) unless it is not even a well-formed principal, in which case it is refused. Author constants outside those namespaces may still start with `BOUNDED_`.
+- The two `BOUNDED_*_PRINCIPAL_*` namespaces are platform-managed: two public-surface functions whose names differ only by case (`getUser` and `GETUSER`) would share one constant and are refused at deploy; a declared name in those namespaces that no function produces is a stale value from a withdrawn surface (dropped, and a rule still naming it then fails with `@const.X is not defined`) unless it is not even a well-formed principal, in which case it is refused. Author constants outside those namespaces may still start with `BOUNDED_`.
 - Local apps get the same treatment automatically: the local control plane derives from the local app id, so a local policy's `BOUNDED_TREASURY_PDA` is the local app's own treasury PDA.
   Policy-test fixtures may declare any `BOUNDED_*` value (the sandbox is the mock lane); real deploys recompute and reject a mismatch.
 
-## defs — reusable rule fragments
+## defs - reusable rule fragments
 
 ```json
 {
@@ -110,19 +109,19 @@ Rules:
 
 > **Identity vs. wallet in these fragments.** The runtime `user` object is
 > `{ id: string, address: string | null, email: string | null, isAnonymous: boolean }`:
-> - `@user.id` — the **universal stable identity**, always present for an
+> - `@user.id` - the **universal stable identity**, always present for an
 >   authenticated user (equals the wallet address for wallet logins; the account
 >   identity for email/social logins). **Use this for ownership / membership /
->   admin / auth-guard checks** — the `isOwner` / `isAdmin` defs above.
-> - `@user.address` — a **real onchain wallet address**; present for wallet
+>   admin / auth-guard checks** - the `isOwner` / `isAdmin` defs above.
+> - `@user.address` - a **real onchain wallet address**; present for wallet
 >   logins and, by default, for supported email/social logins too (an eagerly
 >   provisioned embedded Turnkey wallet), and **null** for phone-only sessions,
 >   `auth.wallets: false` apps, and the legacy lazy `authMode: "bounded"` path.
 >   Use it for onchain / wallet semantics. In `onchain: true` collections, `@user.id` and `@user.email` are
->   forbidden — only `@user.address` is allowed there.
-> - `@user.email` — the verified, lowercased email (email logins only; null for
+>   forbidden - only `@user.address` is allowed there.
+> - `@user.email` - the verified, lowercased email (email logins only; null for
 >   wallet). Use it for email-gating.
-> - `@user.isAnonymous` — true only for a browser guest; offchain-only.
+> - `@user.isAnonymous` - true only for a browser guest; offchain-only.
 >
 > So an offchain `ADMIN` constant holds a `@user.id` value (e.g. `acct_...`),
 > and `owner` fields that store identity should be `String` (not `Address`).
@@ -134,7 +133,7 @@ policy.json ──► (deploy) ──► resolvePolicyMacros ──► validate 
                                        @const / @def inlined          literals only
 ```
 
-- Runs **before** validation and bytecode compilation — so runtime
+- Runs **before** validation and bytecode compilation - so runtime
   enforcement only sees literals. Macros add **no runtime cost** of their own,
   but each `@def` reference is a full copy: a def used five times is stored and
   evaluated five times, exactly as if pasted in. Total expanded macro output is
@@ -147,10 +146,10 @@ policy.json ──► (deploy) ──► resolvePolicyMacros ──► validate 
   - `cyclic @def reference involving "x"`
   - `constants.X must be a string, number, or boolean`
 
-## `ctx.constants` — policy constants at runtime
+## `ctx.constants` - policy constants at runtime
 
 Backend code gets the policy's `constants` block at runtime as a read-only,
-deep-frozen object — no more hardcoding values that already live in policy:
+deep-frozen object - no more hardcoding values that already live in policy:
 
 ```js
 // functions (every path: invoked, scheduled, queued, live-call effects)
@@ -164,32 +163,28 @@ export default async function settleMatch(args, ctx) {
   (tick `ctx.constants`, refreshed when the policy redeploys and preserved
   across room eviction).
 - `{}` when the policy has no `constants` block. Values are the exact scalars
-  `@const.NAME` resolves to in rules — one source of truth for rules AND code.
-- **Not yet available in backend-runtime agents** - agents get their config at
-  artifact-deploy time today; pass needed values via agent env/args until the
-  policy channel is wired.
+  `@const.NAME` resolves to in rules - one source of truth for rules AND code.
+- Not available in backend-runtime agents: pass needed values via agent env/args.
 
 ## `@const` in standalone `bounded functions deploy --auth`
 
 `@const.NAME` works in a function's `auth` rule when deploying the function
-standalone too — the server resolves macros against the app's **deployed
+standalone too - the server resolves macros against the app's **deployed
 policy** `constants` block before validating, exactly like a full policy
-deploy. (Older server builds rejected this with "not a valid special
-variable"; if you hit that, redeploy the policy with the function block
-instead, or upgrade.)
+deploy.
 
 The canonical service-identity pattern lines all three identities up from ONE
 constant:
 
 ```jsonc
 "constants": { "SETTLER": "5jEJ..." },
-"session":   { "live": { "runAs": "@const.SETTLER" } },
-"functions": { "settleMatch": { "auth": "@user.id == @const.SETTLER" } },
-"matchResults": { "$roomId": { "create": "@user.id == @const.SETTLER" } }
+"rooms/$roomId": { "session": { "live": { "runAs": "@const.SETTLER", ... } }, ... },
+"functions": { "settleMatch": { "auth": "@user.id == @const.SETTLER", ... } },
+"matchResults/$roomId": { "rules": { "create": "@user.id == @const.SETTLER", ... }, ... }
 ```
 
 The live room acts as `@const.SETTLER`, only that identity may invoke
-`settleMatch`, and only it may write settlement rows — change the wallet in
+`settleMatch`, and only it may write settlement rows - change the wallet in
 one place. See [live-runtime.md](live-runtime.md) §"Authorization and identity"
 for `runAs`/`actAs` precedence.
 
@@ -226,16 +221,16 @@ the production identity.
 
 | Token / flag | Source | Resolved | Use for |
 |---|---|---|---|
-| **`@const.NAME`** | the policy's `constants` block | server-side, compile time | the normal case — values that live with the policy |
-| `--constants NAME=value` (CLI flag) | command line | client-side, before send | one-off overrides / CI injection — **overrides `@const.NAME`** (overlaid onto the `constants` block, winning over any `environments` value; digit-only values become numbers) and also fills legacy `@constants.NAME` |
+| **`@const.NAME`** | the policy's `constants` block | server-side, compile time | the normal case - values that live with the policy |
+| `--constants NAME=value` (CLI flag) | command line | client-side, before send | one-off overrides / CI injection - **overrides `@const.NAME`** (overlaid onto the `constants` block, winning over any `environments` value; digit-only values become numbers) and also fills legacy `@constants.NAME` |
 | `@constants.NAME` (legacy) | `--constants` flags | client-side text substitution (write it **unquoted**: `"limit": @constants.CAP`) | pre-existing; prefer `@const` + a block |
 
 For values that differ per environment (preview vs prod admin address, caps),
-keep `@const.NAME` and supply the values from an `environments` block —
+keep `@const.NAME` and supply the values from an `environments` block -
 [environments.md](../../bounded-deploy/docs/environments.md).
 
 ## Related
-- [environments.md](../../bounded-deploy/docs/environments.md) — per-environment `@const` values and appId targeting, plus the other two axes an entry can vary: schedule cadence and which functions deploy
-- [roles.md](roles.md) — `@const.ADMIN` in role members
-- [invariants.md](invariants.md) — `@const` for caps/limits
-- [policy-reference.md](policy-reference.md) — all top-level blocks
+- [environments.md](../../bounded-deploy/docs/environments.md) - per-environment `@const` values and appId targeting, plus the other two axes an entry can vary: schedule cadence and which functions deploy
+- [roles.md](roles.md) - `@const.ADMIN` in role members
+- [invariants.md](invariants.md) - `@const` for caps/limits
+- [policy-reference.md](policy-reference.md) - all top-level blocks

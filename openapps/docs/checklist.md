@@ -13,28 +13,25 @@
 - Boundaries were written early and cover the app's money and state rules as declared invariants, not ad-hoc checks.
   They are the trust artifact buyers read alongside your source.
 - `bounded oapp preflight` is READY on the deployed app; every blocking finding it names is fixed at the source, not worked around.
-- The policy is marked `"oapp": true`, and its `boundaries.egress` carries `service:cap` and `service:x402` in a locked entry; the APO request refuses without both (`oapp_opening_capability_grants_missing`).
-- Every capability the app needs is native, a live catalog action, or callable through x402; anything else was filed with `bounded services request` and the app was built without it.
+- The policy is marked `"oapp": true`, and its `boundaries.egress` carries `service:cap` and `service:x402` in a locked entry; the preflight names a missing one (`oapp_opening_capability_grants_missing`).
+- Every capability the app needs is native, a live catalog action, or callable through x402; for anything else the app's agent got its own key, or the app does without it.
 - `policy.json` contains **no** rule, function, or egress that depends on a user-held credential, and `bounded deploy` accepts it.
 - `bounded secret list` shows no key a person set, preview values included, and `bounded secret list --agent` shows no key you put on the agent: only keys the app's agent obtained and donated itself may remain.
 - Functions use `ctx.ai` / `ctx.services` / `ctx.bounded` only, with no fetches to key-authenticated endpoints.
 - Every external egress is declared and either credential-free, native, or relay-eligible.
 - Source rides the deploy (`sourcePush: true` in `bounded.json`), and the synced tree is the real, complete project, including the policy file its `bounded.json` names.
+- Any outside site or backend passes an OpenApps review of who controls it: after the sale the app cannot depend on a vendor account, server or admin access a person holds.
 - If the public website is external, propose its visitor address so people can open it from OpenApps.
   Every `init({ appId })` literal names this app.
 - Every script the page runs ships inside the tree: dependencies come from npm and the build bundles them.
-  A `<script src="https://…">` or a URL import fails the Gauntlet's dependency audit during the sale (`dependency_remote_script`, `dependency_remote_module_import`), and the app's `script-src 'self'` floor refuses to load it anyway.
-- Every worker is a file: `new Worker(new URL("./worker.ts", import.meta.url))`, never `?worker&inline` or a Blob or `data:` worker, which fail the same audit (`dependency_inline_worker`) and cannot start under `worker-src 'self'`.
-- The request names the slug the app already serves (`oapp_opening_slug_mismatch`): the app keeps its address when it goes public.
 - Set the constitution's objectives if the app has a specific purpose.
   Otherwise the agent aims to acquire and retain users and earn sustainable revenue.
   Changes after launch require formal review.
-- The creator knows what the sale changes: from the moment an operator starts it, the platform holds the app, nobody but its agent can change it, and only a repair the Gauntlet asked for can ship until the sale ends.
+- The creator knows what the sale changes: from the moment an operator starts it, the platform holds the app and nobody can change it until the sale ends.
   A graduated sale makes the app publicly owned for good; a failed one hands it back.
 - Read the venue's actual sale minimum, order minimum, opening countdown and bidding duration.
-  The default countdown is one minute and bidding lasts 24 hours; the Gauntlet has a separate grace deadline.
-  OpenApps, not the creator or the agent, sets the backer-only first interval before Start; [the lifecycle](lifecycle.md#backing-before-the-sale) says how long it lasts.
-- Leave the app as it is while the request waits: a change to the app or to the agent's AI settings means the creator asks again before the sale can start.
+  The default countdown is one minute and bidding lasts 24 hours.
+- Leave the app as it is while the request waits: a change to the app means the creator asks again before the sale can start.
 - Running costs (AI spend, service calls, relayed calls + surcharge) are sane against the app's expected inflow: out of budget means frozen, and you should be able to say at what usage level that happens.
 - **No refresh timers in the frontend.** Collections are live, so poll loops buy nothing and bill the app's own buckets for every open tab, forever.
   A publicly owned app has no owner standing by to tune an interval later, so a `setInterval` that re-reads data is a permanent, unbounded drain.

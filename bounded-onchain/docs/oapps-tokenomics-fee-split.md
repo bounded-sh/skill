@@ -1,15 +1,17 @@
-# HISTORICAL worked example: the oApps 55/25/20 fee split
+# Worked example: a 55/25/20 fee split
 
-> **Current OpenApps venues.**
-> Use the sealed sale terms and the app's fee split for the 5% launch cut and designated position fees.
-> Additional treasury positions earn for the app.
-> See [launch economics](../../openapps/docs/launch-economics.md) for how each venue funds trading.
->
-> **Historical example below.**
-> The DBC policy below retains its retired 55% Treasury / 25% creator / 20% platform split.
-> Reuse its composition patterns only; its rates and DBC lifecycle are not the new CCA model.
-> See [Token-2022 fee collection](token-transfer-fees.md) for collection authority and accounting.
-> Source registration and local verification do not establish availability on a deployed network; check the target environment's plugin capabilities before submitting a policy.
+> The rates here are an example. For how OpenApps launches and their fees work, see
+> [launch economics](../../openapps/docs/launch-economics.md).
+> No live run on a real network has been recorded for this policy.
+
+**What's in here / when to read this:** you launch a token on Meteora (see
+[meteora-token-launch.md](meteora-token-launch.md)) and want to *route the trading fees
+to more than two parties*: here 55% treasury, 25% creator, 20% platform. Meteora splits
+a fee between two parties at most, so the split is written in Bounded policy. It also
+shows a **keeper** (schedule → function → onchain write) and a **build allowance** (a
+rolling spend cap).
+
+The full policy is [examples/oapps-tokenomics/policy.json](../examples/oapps-tokenomics/policy.json).
 
 <!-- toc:start -->
 ## Contents
@@ -18,117 +20,49 @@ Read only the line range you need.
 
 | Section | Subsections | Lines |
 |---|---|---|
-| [The shape of the split](#the-shape-of-the-split) | - | L48-L76 |
-| [Tier 1 - the native legs (`launch` + `pools`)](#tier-1---the-native-legs-launch--pools) | - | L78-L125 |
-| [Tier 2 - the atomic permissionless distribute (`claims` + `distributions`)](#tier-2---the-atomic-permissionless-distribute-claims--distributions) | - | L127-L157 |
-| [Phase asymmetry - post-migration is a full 3-way policy split](#phase-asymmetry---post-migration-is-a-full-3-way-policy-split) | - | L159-L195 |
-| [The keeper / offchain schedule → function → onchain write](#the-keeper--offchain-schedule--function--onchain-write) | - | L197-L253 |
-| [The fee-funded build allowance / an enforced rolling burn cap](#the-fee-funded-build-allowance--an-enforced-rolling-burn-cap) | - | L255-L283 |
-| [ENFORCED vs TRUSTED vs NEEDS LIVE PROOF](#enforced-vs-trusted-vs-needs-live-proof) | - | L285-L326 |
-| [Run it](#run-it) | - | L328-L337 |
+| [The shape of the split](#the-shape-of-the-split) | - | L32-L40 |
+| [The launch (`vaults`, `launch`, `pools`)](#the-launch-vaults-launch-pools) | - | L42-L63 |
+| [The permissionless distribute (`distributions` + `distributionsPost`)](#the-permissionless-distribute-distributions--distributionspost) | - | L65-L89 |
+| [The keeper / offchain schedule → function → onchain write](#the-keeper--offchain-schedule--function--onchain-write) | - | L91-L131 |
+| [The build allowance / an enforced rolling cap](#the-build-allowance--an-enforced-rolling-cap) | - | L133-L151 |
+| [ENFORCED vs TRUSTED vs NEEDS LIVE PROOF](#enforced-vs-trusted-vs-needs-live-proof) | - | L153-L164 |
+| [Run it](#run-it) | - | L166-L170 |
 <!-- toc:end -->
-
-**What's in here / when to read this:** you launched a token on Meteora (see
-[meteora-token-launch.md](meteora-token-launch.md)) and now you need to *route the
-trading fees to more than two parties*. This historical oApps model is **55%
-treasury / 25% creator-of-record / 20% Poof**. Meteora's config is only 2-party
-(creator vs partner), so the third leg and the exact bps are **composed in Bounded
-policy** and enforced on every write. This doc is the worked example that
-[meteora-token-launch.md → the fee-split reality](meteora-token-launch.md#the-fee-split-reality-honest)
-points at. It also covers the two patterns that make the split run unattended: the
-**keeper** (offchain schedule → function → onchain write) and the **fee-funded build
-allowance** (an enforced rolling burn cap).
-
-> Every collection below is copied from the reference policy at
-> [examples/oapps-tokenomics/policy.json](../examples/oapps-tokenomics/policy.json).
-> Signatures match `plugin-contracts.ts` exactly, which establishes source shape rather than live network availability. What the policy enforces vs what stays
-> trusted is stated honestly at the end - read that block before you quote any
-> guarantee.
 
 ## The shape of the split
 
-```
-                         each trade's fee
-                               │
-        ┌──────────────────────┴───────────────────────┐
-        │ TIER 1 - native 2-party leg (on the pool)     │
-        │                                                │
-   feeAccount="treasury"                    preMigratedCreatorFeePercentage=45
-   → 55% direct to the Treasury PDA         → the 45% "creator" leg accrues to
-     (the partner leg)                        the "feepool" PDA
-        │                                                │
-        ▼                                                ▼
-   done (55%)                        ┌──────────────────────────────────┐
-                                     │ TIER 2 - policy split of feepool │
-                                     │  atomic, permissionless          │
-                                     │  creator : Poof = 5556 : 4444 bps│
-                                     │  (= 25 : 20 of the whole)        │
-                                     └──────────────────────────────────┘
-```
+- The pool is created with the app's own `feepool` account as its **creator**, and the
+  config gives the creator 100% of the trading fee, so every fee can be claimed into
+  `feepool`. A partner share (`feeAccount`) would be stuck, because Bounded has no
+  partner-side claim.
+- A permissionless write claims into `feepool` and pays the three parties in one hook,
+  by **fixed bps literals in policy**: `5500 / 2500 / 2000`.
+- The same split runs before and after graduation; only the claim function changes.
 
-- **55% is native.** Point Meteora's `feeAccount` at the Treasury PDA and that leg is
-  paid by the pool directly - no Bounded write moves it.
-- **25% + 20% is composed.** The remaining 45% accrues to a shared `feepool` PDA;
-  a permissionless Bounded write claims it and splits it creator:Poof by **fixed
-  bps literals in policy**. `5556/4444` of the 45% pool is exactly `25/20` of the
-  whole.
-- **The seam is deliberate.** Both bps live in policy, so re-tuning creator≠Poof
-  later is a one-line policy change, not a plugin edit.
+## The launch (`vaults`, `launch`, `pools`)
 
-## Tier 1 - the native legs (`launch` + `pools`)
-
-The config sends 55% to `treasury` and routes the 45% creator leg to the pool
-authority. `preMigratedCreatorFeePercentage = 45` is the only split knob Meteora
-gives you; the partner (`feeAccount`) takes the remainder (55%).
+`vaults` creates the two app accounts once, idempotently:
 
 ```json
-"launch/$launchId": {
-  "onchain": true,
-  "fields": { "name": "String" },
-  "rules": { "read": "true", "create": "@user.address != null", "update": "false", "delete": "false" },
-  "hooks": {
-    "onchain": {
-      "create": "@DeFiPlugin.createMeteoraConfig(@const.CONFIG_ID, \"treasury\", 300, 45, 200, 50, 30, 85, 1000000000, 6, 0, \"treasury\", 5000, 300, 60, 300)"
-    }
-  }
-}
+"create": "@AccountPlugin.createAccount(\"treasury\") && @AccountPlugin.createAccount(\"feepool\")"
 ```
 
-That is the full 16-arg config: `feeAccount="treasury"` (the 55% partner leg),
-`preMigratedCreatorFeePercentage=45` (the creator leg), settled fee 3% / DAMM 2%,
-market caps 30→85, supply 1e9 @ 6 decimals, leftover 0 to `treasury`, and the
-anti-snipe decay **50% → 3% over 60 steps / 300 slots** (the 4 trailing params). For
-the per-arg meaning of every position see
+`launch` creates the config: creator share 100, settled fee 3%, DAMM fee 2%, market caps
+30→85, supply 1e9 at 6 decimals, and an anti-snipe decay from 50% to 3% over 300 slots.
+Every position is explained in
 [meteora-token-launch.md → createMeteoraConfig](meteora-token-launch.md#createmeteoraconfig--the-launch-config).
 
-The two PDAs are created once, idempotently, by the `vaults` collection:
-
 ```json
-"vaults/$vaultId": {
-  "onchain": true,
-  "fields": { "note": "String" },
-  "rules": { "read": "true", "create": "@user.address != null", "update": "false", "delete": "false" },
-  "hooks": {
-    "onchain": { "create": "@AccountPlugin.createAccount(\"treasury\") && @AccountPlugin.createAccount(\"feepool\")" }
-  },
-  "queries": {
-    "treasuryAddress": { "returnType": "Address", "query": "@AccountPlugin.getAccountAddress(\"treasury\")" },
-    "feepoolAddress": { "returnType": "Address", "query": "@AccountPlugin.getAccountAddress(\"feepool\")" }
-  }
-}
+"create": "@DeFiPlugin.createMeteoraConfig(@const.CONFIG_ID, \"treasury\", 300, 100, 200, 50, 30, 85, 1000000000, 6, 0, \"treasury\", 5000, 300, 60, 300)"
 ```
 
-`treasury` = the 55% partner leg; `feepool` = the shared creator+Poof split pool.
+`pools` mints the token and names `feepool` as the pool creator:
 
-Declare an address-returning query as `"returnType": "Address"`, not `"String"`.
-`Address` is the canonical declaration and matches the plugin contract's return sort.
-A `String` declaration also parses today (the result parser is variant-authoritative, and nothing validates declared query return types at deploy), so this is an alignment rule rather than a failure you will see.
+```json
+"create": "@DeFiPlugin.createMeteoraVirtualPool(@const.CONFIG_ID, $tokenId, @newData.name, @newData.symbol, @newData.uri, {creator: \"feepool\"})"
+```
 
-## Tier 2 - the atomic permissionless distribute (`claims` + `distributions`)
-
-Fees do not auto-sweep. A permissionless `claims` write pulls **both** native legs
-to their PDAs (treasury and feepool), and a permissionless `distributions` write
-claims the feepool leg and splits it in one atomic hook:
+## The permissionless distribute (`distributions` + `distributionsPost`)
 
 ```json
 "distributions/$distId": {
@@ -138,76 +72,35 @@ claims the feepool leg and splits it in one atomic hook:
   "rules": { "read": "true", "create": "@user.address != null", "update": "false", "delete": "false" },
   "hooks": {
     "onchain": {
-      "create": "@DeFiPlugin.claimMeteoraPoolFees(\"feepool\", @DeFiPlugin.getMeteoraVirtualPoolAddress(@const.OAPP_MINT, @const.CONFIG_ID)) && @TokenPlugin.transfer(\"feepool\", @const.CREATOR, @TokenPlugin.SOL, @MathPlugin.mulDivFloor(@newData.amount, 5556, 10000)) && @TokenPlugin.transfer(\"feepool\", @const.POOF, @TokenPlugin.SOL, @MathPlugin.mulDivFloor(@newData.amount, 4444, 10000))"
+      "create": "@DeFiPlugin.claimMeteoraPoolFees(\"feepool\", @DeFiPlugin.getMeteoraVirtualPoolAddress(@const.OAPP_MINT, @const.CONFIG_ID)) && @TokenPlugin.transfer(\"feepool\", \"treasury\", @TokenPlugin.SOL, @MathPlugin.mulDivFloor(@newData.amount, 5500, 10000)) && @TokenPlugin.transfer(\"feepool\", @const.CREATOR, @TokenPlugin.SOL, @MathPlugin.mulDivFloor(@newData.amount, 2500, 10000)) && @TokenPlugin.transfer(\"feepool\", @const.PLATFORM, @TokenPlugin.SOL, @MathPlugin.mulDivFloor(@newData.amount, 2000, 10000))"
     }
   }
 }
 ```
 
-- The recipients (`@const.CREATOR`, `@const.POOF`) and the bps (`5556`, `4444`) are
-  **fixed literals in policy** - a caller cannot redirect a leg or change a share.
-- Only `@newData.amount` (the claimed lamports snapshot for this cycle) is
-  caller-supplied. It sizes both legs via `@MathPlugin.mulDivFloor(amount, bps,
-  10000)`. Over-stating it just fails on-chain (insufficient PDA balance); see the
-  TRUSTED note below.
-- **Permissionless = reliability.** `create: "@user.address != null"` means any
-  authenticated wallet - trader, keeper, or a good samaritan - can turn the crank.
-  Nobody can steal from it because the routing is policy-fixed. (Literally-anonymous
-  `create:"true"` is rejected by the write-auth-consistency gate when update/delete
-  deny; every actor here has a wallet, so this is permissionless in practice.)
+- The recipients and the bps are fixed in policy: a caller cannot redirect a leg or
+  change a share.
+- Only `amount`, the lamports to split, comes from the caller. An amount above the
+  account's balance fails on chain.
+- Any signed-in wallet may run it, so a stalled keeper blocks nobody.
 
-## Phase asymmetry - post-migration is a full 3-way policy split
-
-**This is the subtle part.** At graduation the native partner leg zeroes: post-migration
-all DAMM v2 fees route to the creator-authority (`feepool`), not to `feeAccount`. So
-the Tier-1 native 55% *disappears* as a native leg. To keep the 55/25/20 invariant,
-post-migration does the **entire** split in policy - a 3-way distribute of the DAMM
-claim, `5500 / 2500 / 2000` bps:
-
-```json
-"dammClaims/$claimId": {
-  "onchain": true, "isPassthrough": true,
-  "fields": { "note": "String" },
-  "rules": { "read": "true", "create": "@user.address != null", "update": "false", "delete": "false" },
-  "hooks": { "onchain": {
-    "create": "@DeFiPlugin.claimDammV2PoolFees(\"feepool\", @DeFiPlugin.getDammV2PoolAddress(@const.OAPP_MINT)) && @DeFiPlugin.withdrawLeftover(@DeFiPlugin.getMeteoraVirtualPoolAddress(@const.OAPP_MINT, @const.CONFIG_ID))"
-  } }
-},
-"distributionsPost/$distId": {
-  "onchain": true, "isPassthrough": true,
-  "fields": { "amount": "UInt" },
-  "rules": { "read": "true", "create": "@user.address != null", "update": "false", "delete": "false" },
-  "hooks": { "onchain": {
-    "create": "@DeFiPlugin.claimDammV2PoolFees(\"feepool\", @DeFiPlugin.getDammV2PoolAddress(@const.OAPP_MINT)) && @TokenPlugin.transfer(\"feepool\", \"treasury\", @TokenPlugin.SOL, @MathPlugin.mulDivFloor(@newData.amount, 5500, 10000)) && @TokenPlugin.transfer(\"feepool\", @const.CREATOR, @TokenPlugin.SOL, @MathPlugin.mulDivFloor(@newData.amount, 2500, 10000)) && @TokenPlugin.transfer(\"feepool\", @const.POOF, @TokenPlugin.SOL, @MathPlugin.mulDivFloor(@newData.amount, 2000, 10000))"
-  } }
-}
-```
-
-| | Pre-migration (bonding curve) | Post-migration (DAMM v2) |
-|---|---|---|
-| Treasury 55% | **native** partner leg (`feeAccount`) | **policy** leg `5500` bps |
-| Creator 25% | policy `5556` bps of the 45% pool | policy `2500` bps |
-| Poof 20% | policy `4444` bps of the 45% pool | policy `2000` bps |
-| Claim from | `claimMeteoraPoolFees` | `claimDammV2PoolFees` (+ `withdrawLeftover`) |
-
-Same 55/25/20 outcome on both sides of graduation, reached two different ways. The
-policy constrains both distribute hooks the same way: fixed recipients, fixed bps,
-caller-supplied `amount` only.
+`distributionsPost` is the same write for the graduated pool: it claims with
+`claimDammV2PoolFees("feepool", getDammV2PoolAddress(mint))` instead. `dammClaims`
+also sweeps the reserved leftover with `withdrawLeftover`.
 
 ## The keeper / offchain schedule → function → onchain write
 
-Because fees do not auto-sweep, something has to fire `claims` / `distributions` /
-`dammClaims` on a cadence. **A schedule cannot run directly on an onchain
+Because fees do not auto-sweep, something has to fire `distributions` on a
+cadence. **A schedule cannot run directly on an onchain
 collection** - a scheduled mutation needs a server signer, which an onchain
 collection lacks, and the validator rejects `schedule` on `"onchain": true` (see
-[hooks-scheduled-webhooks.md](../../bounded-backend/docs/hooks-scheduled-webhooks.md#hooksscheduled--schedule--recurring-jobs)).
+[hooks-scheduled-webhooks.md](../../bounded-backend/docs/hooks-scheduled-webhooks.md#hooksscheduled--schedule---recurring-jobs)).
 So the keeper is **offchain heartbeat → Bounded function (`actAs` a signer) →
 onchain write**:
 
 ```json
 "heartbeat/$id": {
   "fields": { "lastTick": "UInt", "note": "String" },
-  "tier": "durable",
   "rules": { "read": "true", "create": "@user.id != null", "update": "@user.id != null && get(/admins/@user.id) != null", "delete": "false" },
   "schedule": { "every": "5m", "run": "keeper" }
 },
@@ -220,48 +113,30 @@ onchain write**:
 }
 ```
 
-The scheduled function writes rows *into* the permissionless collections through
-`ctx.bounded`, so every write it makes still passes that collection's rules and
-invariants:
+The function writes rows into the permissionless collections, so every write still
+passes their rules:
 
 ```js
 export default async function keeper(_args, ctx) {
-  // ctx.bounded exposes get/set/setMany/delete/runQuery - there is no `add`.
-  const cycleId = `cycle-${Date.now()}`;
-  // 1) claim accrued fees to the treasury (55%) + split-pool (45%) PDAs
-  await ctx.bounded.set(`claims/${cycleId}`, { note: 'keeper' });
-  // 2) distribute the split-pool leg creator:Poof = 5556:4444 bps
-  //    (amount = keeper-computed claimed lamports for this cycle)
-  // await ctx.bounded.set(`distributions/${cycleId}`, { amount });
+  await ctx.bounded.set(`claims/cycle-${Date.now()}`, { note: 'keeper' });
   return true;
 }
 ```
 
-- **Reliability-only, not trust.** Every collection the keeper touches is
-  permissionless, so if the keeper stalls, anyone can claim/distribute manually and
-  get the identical policy-fixed routing. The keeper is a convenience crank, not a
-  privileged party.
-  What the policy *does* guarantee about it: its `actAs` signer is admin-gated (`auth: get(/admins/@user.id) != null`), and the `admins/$userId` role is bootstrap-safe rather than self-enrollable.
-  Admin `create` is gated on a founder-genesis / existing-admin clause (`get(/admins/@user.id) != null || @user.id == @const.FOUNDER`), so the set only grows through the founder or an existing admin.
-  Because the role is a closed set, a random caller cannot enroll themselves and so cannot invoke the keeper as the signer by direct call.
-- **Honest gap - the reference keeper only claims today.** The stub above fires only
-  step 1 (`claims`). Steps 2–4 are commented out because `distributions.amount` must
-  be the **claimed lamports for this cycle**, and the keeper has to *compute* that
-  (read claimable before the claim, or diff the PDA balance) to wire the distribute
-  leg. That computation is app logic left to the implementer; the policy proves the
-  distribute is safe *for whatever amount is asserted*, not that the keeper computed
-  it correctly. See `amount` in the TRUSTED block.
+- **This write lands on Poofnet only.** On devnet and mainnet `ctx.bounded` holds no key,
+  so the function must sign with a service keypair kept in a function secret
+  ([game settlement](onchain.md#1-server-signed---composable-today)).
+- The example only claims. Your keeper computes `amount` and writes `distributions`.
+- The function's `auth` admits only `admins/$userId`, and only the founder or an existing
+  admin can add to that list.
 
-## The fee-funded build allowance / an enforced rolling burn cap
+## The build allowance / an enforced rolling cap
 
-oApps fund their own AI build spend from the fees they earn. Model it as an
-**append-only spend log** with a `rollingSum` invariant capping spend over a rolling
-window - distinct from the fixed platform trial allowance (that is a flat quota;
-this is a *self-refilling* budget backed by real claimed fees):
+To cap what the app spends on builds, keep an **append-only spend log** with a
+`rollingSum` invariant:
 
 ```json
 "builds/$buildId": {
-  "tier": "durable",
   "fields": { "amount": "UInt" },
   "rules": { "read": "@user.id != null", "create": "@user.id != null", "update": "false", "delete": "false" },
   "invariants": [
@@ -270,68 +145,26 @@ this is a *self-refilling* budget backed by real claimed fees):
 }
 ```
 
-- **Append-only.** `update`/`delete` deny, so the log cannot be rewritten to hide
-  spend. Each build appends one row carrying its `amount`.
-- **`rollingSum` is an enforced cap.** For *every sequence of
-  appends*, the sum of `amount` over any trailing `windowSeconds` (86400 = 24h)
-  never exceeds `@const.BUILD_ALLOWANCE`. There is no sequence of writes that
-  overspends the day's budget. See
+- `update` and `delete` deny, so the log cannot be rewritten to hide spend.
+- The sum of `amount` over any trailing 24 hours never exceeds `@const.BUILD_ALLOWANCE`.
+  Fees do not raise it: set the constant yourself. See
   [invariants.md](../../bounded-backend/docs/invariants.md).
-- **Credited by fees.** Claimed on-chain fees raise the effective budget (set
-  `BUILD_ALLOWANCE`, or a per-app constant, from realized treasury inflow); the cap
-  is what makes "spend up to what the app earned" an *enforced* boundary rather than a
-  hope.
 
 ## ENFORCED vs TRUSTED vs NEEDS LIVE PROOF
 
-- **ENFORCED (policy, every write):**
-  - **who may trigger** each write - the `rules.create`/`update` rules (permissionless
-    = any authenticated wallet; the keeper's `actAs` signer is admin-gated, and the
-    `admins/$userId` set is closed by its create rule).
-  - **the split bps are fixed literals in policy** - `5556/4444` pre-migration and
-    `5500/2500/2000` post-migration are not caller-supplied; a caller cannot move a
-    leg or change a share.
-  - **the build-allowance rolling burn cap** - `rollingSum` holds for every sequence
-    of appends; the 24h budget cannot be overspent.
-- **TRUSTED (in-plugin, outside the policy - intentional, per design):**
-  - the Meteora / token plugin bodies that build and server-sign the txns, and that a
-    `transfer` of `mulDivFloor(amount, bps, 10000)` moves exactly that many lamports.
-  - the **`amount` snapshot** on `distributions` / `distributionsPost` - the claimed
-    lamports for the cycle is a caller/keeper-asserted write field. This historical
-    policy has **no `conserve` invariant** on the treasury. Its split amounts are
-    trusted-in-plugin while the policy enforces *who-may-trigger + bps validity + the
-    allowance cap*. This limitation does not describe the current shipped model.
-    Its treasury transitions are enforced at the rule layer, and distribution is a
-    permissionless update. Over-stating `amount` fails on-chain (insufficient PDA
-    balance), so the failure mode is a reverted tx, not a drained pool.
-- **NOT DERIVABLE today (state it as unavailable, do not compute it):**
-  - **a fee-attributed total per recipient.** No current primitive yields a per-mint
-    claimed amount: the claims return `Bool(true)` even when nothing was claimed and
-    discard the balance delta, Bounded exposes no partner-side claim at all, and
-    `getClaimableMeteoraPoolFees` sums two different mints into one `UInt` and returns
-    `0` for a non-creator source. Report "unavailable" rather than deriving a number
-    from those. See
-    [meteora-token-launch.md → what the fee surface cannot tell you yet](meteora-token-launch.md#what-the-fee-surface-cannot-tell-you-yet-read-before-building-fee-accounting).
-- **NEEDS LIVE PROOF:**
-  - the **creator-leg (45%) recipient binding.** `createMeteoraVirtualPool(configId,
-    tokenId, name, symbol, uri, initialSolBuy?)` has **no source/creator param**
-    (confirmed vs `plugin-contracts.ts`), so the creator leg follows the
-    pool-creation signer, not a policy-chosen PDA. The policy claims
-    `source:"feepool"` on both `claims` and `distributions`, but *that the 45%
-    actually accrues to `feepool`* must be confirmed on a live devnet pool (or by
-    extending Bounded so `createMeteoraVirtualPool` takes an explicit creator/source).
-  - that a live curve trade under the decay schedule charges the expected fee, that
-    migration triggers at `migrationMarketCap`, and that `withdrawLeftover` releases
-    exactly `leftover` - all live-fill residuals, same as in
-    [meteora-token-launch.md](meteora-token-launch.md#what-is-enforced-vs-what-is-trusted-state-it-honestly).
+- **ENFORCED (policy, every write):** who may trigger each write, the recipients and bps
+  of the split, and the rolling build allowance.
+- **TRUSTED:** the plugin bodies that build the transactions, and the caller's `amount`:
+  the policy has no `conserve` invariant on the treasury.
+- **NOT DERIVABLE:** a fee-attributed total per recipient. The claims return `true` even
+  when nothing was claimed. See
+  [meteora-token-launch.md → what the fee surface cannot tell you yet](meteora-token-launch.md#what-the-fee-surface-cannot-tell-you-yet-read-before-building-fee-accounting).
+- **NEEDS LIVE PROOF:** that a live trade charges the expected fee, that migration
+  triggers at `migrationMarketCap`, and that `withdrawLeftover` releases exactly
+  `leftover`.
 
 ## Run it
 
-The full reference policy (all 11 collections + constants + `functions.keeper`) is at
+The full reference policy is at
 [examples/oapps-tokenomics/](../examples/oapps-tokenomics/) with a README. It is
-reference-only (no `appId`, deploys nothing). `bounded verify --experimental` from
-that directory produces its proof report if you want one
-([formal verification](../../bounded-backend/docs/formal-verification.md)); a
-green report does not show that the Meteora integration works on devnet, which
-still needs a retained live run.
-See the example README for the source-verification residual.
+reference-only: no `appId`, and it deploys nothing.

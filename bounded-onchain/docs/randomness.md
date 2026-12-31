@@ -23,12 +23,12 @@ Read only the line range you need.
 | Section | Subsections | Lines |
 |---|---|---|
 | [1. The request/reveal pair](#1-the-requestreveal-pair) | The reveal collection's shape is mandatory | L34-L99 |
-| [2. Reading the roll](#2-reading-the-roll) | - | L101-L121 |
-| [3. THE ROLL IS READABLE BEFORE IT IS USED](#3-the-roll-is-readable-before-it-is-used) | - | L123-L158 |
-| [4. Making the DRAW provable, not just the number](#4-making-the-draw-provable-not-just-the-number) | Why the obvious fix is impossible, The fix: keep the answer ready, don't search for it, Four facts you need, all worth knowing before you design around them, Freeze the resolution basis before the roll is readable, NEVER split one roll into two picks, Bind everything the caller could otherwise choose | L160-L279 |
-| [5. Liveness: a queue that cannot drain is worse than a slow one](#5-liveness-a-queue-that-cannot-drain-is-worse-than-a-slow-one) | - | L281-L310 |
-| [6. What is still trusted](#6-what-is-still-trusted) | - | L312-L320 |
-| [Related](#related) | - | L322-L326 |
+| [2. Reading the roll](#2-reading-the-roll) | - | L101-L119 |
+| [3. THE ROLL IS READABLE BEFORE IT IS USED](#3-the-roll-is-readable-before-it-is-used) | - | L121-L149 |
+| [4. Making the DRAW provable, not just the number](#4-making-the-draw-provable-not-just-the-number) | Why the obvious fix is impossible, The fix: keep the answer ready, don't search for it, Four facts you need, all worth knowing before you design around them, Freeze the resolution basis before the roll is readable, NEVER split one roll into two picks, Bind everything the caller could otherwise choose | L151-L269 |
+| [5. Liveness: a queue that cannot drain is worse than a slow one](#5-liveness-a-queue-that-cannot-drain-is-worse-than-a-slow-one) | - | L271-L300 |
+| [6. What is still trusted](#6-what-is-still-trusted) | - | L302-L310 |
+| [Related](#related) | - | L312-L316 |
 <!-- toc:end -->
 
 ## 1. The request/reveal pair
@@ -106,9 +106,7 @@ const roll = await client.runQuery(`draws/${id}`, 'roll', {});
 
 `getRandomNumber(id, min, max)` returns a uniform value in `[min, max)`. The
 range is yours to choose at request time - see §3 for why you may want it large.
-Anonymous live chain named-query execution is admitted when the reveal path's read rule authorizes the caller and the query is identity-independent; a query reading `@user.address` requires that identity.
-On Solana mainnet a signed-out chain query currently fails, so require a signed-in wallet there until the platform's query payer fix ships.
-The anonymous surface is the browser SDK - the CLI always needs a keypair session.
+A signed-out visitor can run this query too, as long as the path's read rule allows it and the query does not read `@user.address`.
 
 Fulfilment is asynchronous and an immediate read is not acceptance evidence.
 Give the attempt a unique run ID.
@@ -124,7 +122,7 @@ A toast, returned signature, simulation, or one stale mirror read is insufficien
 
 Read this before designing anything. `getRandomNumber` returns a value through
 the query **the moment the oracle fulfils**, which is *before* anyone submits
-the write that acts on it. So the attacker's move is not to guess the roll — it
+the write that acts on it. So the attacker's move is not to guess the roll - it
 is to see their own roll and then change whatever the outcome resolves against
 until it points somewhere better.
 
@@ -149,13 +147,6 @@ request and the resolution.** Two rules and one kindness:
    crank clears everyone's backlog. Stamp any per-item accounting (a fee-share
    debt, a join timestamp) at FLUSH, or the item collects rewards from before it
    joined.
-
-Watch for this shape yourself: when a mutating rule both resolves VRF
-randomness (a `getRandomNumber` call, or a read of a reveal collection) and
-reads ANOTHER collection's mutable state via `get()`/`getAfter()`, the outcome
-resolves against state a caller may be able to move. Reads of your own document
-and of write-once snapshot collections (update and delete `"false"`) are safe;
-everything else is on you to justify with the rules above.
 
 ## 4. Making the DRAW provable, not just the number
 
@@ -204,7 +195,7 @@ The check is then two comparisons and a remainder:
 |---|---|
 | a **rule** may call `@OraclePlugin.getRandomNumber` | **yes**, and it rejects a wrong value |
 | it may name the draw **indirectly** through a field | **yes** - `getRandomNumber(@newData.drawRef, 0, get(/draws/@newData.drawRef).span)` |
-| there is a modulo operator | **NO** - spell `a % b` as `a - (a // b) * b` |
+| there is a modulo operator | **yes** - `a % b`; the result takes the sign of `a` |
 | a rule can bind an intermediate value | **NO** - see below |
 
 That last one has a real cost: an expression mentioning the roll a dozen times
@@ -229,9 +220,8 @@ Reads of the resolving collection itself, reveal collections, reserved identity 
 
 ### NEVER split one roll into two picks
 
-An earlier version of this document recommended requesting a range of
-`totalWeight * SLOT_SPAN` and splitting it — remainder for the band, quotient
-for the slot. **That is biased and you must not do it.** The quotient has only
+Do not request a range of `totalWeight * SLOT_SPAN` and split it, remainder for the
+band and quotient for the slot: that is biased. The quotient has only
 `SLOT_SPAN` distinct values, so `quotient % count` is uniform only when
 `count` divides `SLOT_SPAN`. Measured at `SLOT_SPAN = 4096`:
 
@@ -239,7 +229,7 @@ for the slot. **That is biased and you must not do it.** The quotient has only
 |---|---|
 | 3,000 | slots 0–1095 are drawn **twice as often** as the rest |
 | 4,095 | slot 0 is drawn twice as often as every other slot |
-| 5,000 | **904 items are UNREACHABLE** — never drawn, ever |
+| 5,000 | **904 items are UNREACHABLE** - never drawn, ever |
 
 An unreachable item is worse than unfair: in a pool that pays holders, it sits
 collecting rewards while being impossible to win. Multiplying the range also
@@ -264,11 +254,11 @@ Each of these was a real hole:
 
 - **The VRF range must be derived, not supplied.** If the caller creates the
   request document with its own range, `span = 1` makes `getRandomNumber`
-  return 0 every time — a pinned outcome. Bind it to the paid request:
+  return 0 every time - a pinned outcome. Bind it to the paid request:
   `@newData.span == getAfter(/orders/$drawId).span`.
 - **The request must ride the SAME batch as the payment.** Split in two, the
   payment lands and the randomness request fails on read-after-write lag,
-  stranding a paid draw with no roll — which, under one-at-a-time draws, holds
+  stranding a paid draw with no roll - which, under one-at-a-time draws, holds
   the queue until it expires. Observed in practice.
 - **Any timestamp that drives expiry must be bound to `@time.now`.** A
   caller-supplied one can be dated far ahead so the draw can never be retired,
@@ -289,13 +279,13 @@ every exit has to be guaranteed, not likely.
   motivated to clear the queue is whoever is holding it.
 - **Distribute NOTHING at payment.** Hand out revenue shares on RESOLUTION, so
   an unresolved draw has paid nobody and can be refunded whole. Freeze
-  reward claims while a draw is outstanding — that is what makes the refund
+  reward claims while a draw is outstanding - that is what makes the refund
   provably reversible, because those funds demonstrably have not left.
 - **A retired draw must refund.** Forfeiting a paid draw because randomness was
   slow is a bug, not a policy.
 - **RECORD any aggregate delta you may need to reverse; never recompute it.**
   Recomputing from a live count means that if that count has moved, the reversal
-  will not match and the write is refused **forever** — the draw becomes
+  will not match and the write is refused **forever** - the draw becomes
   unexpirable and the queue wedges. This bricked a live pool: both advance and
   retire returned access-denied and nobody could act. Store the delta on the
   request when you apply it, and reverse exactly that number.
@@ -306,7 +296,7 @@ every exit has to be guaranteed, not likely.
 - **An exclusive choice needs a deadline.** If a winner picks between outcomes
   that are rival claims on one escrow, their inaction freezes the *depositor's*
   asset and funds indefinitely. Give the winner an exclusive window, then let
-  anyone finalise the DEFAULT — with all value still flowing to the rightful
+  anyone finalise the DEFAULT - with all value still flowing to the rightful
   parties, so the finaliser is a janitor and not a beneficiary.
 
 ## 6. What is still trusted
@@ -316,7 +306,7 @@ Say these plainly in your own docs rather than implying they are guaranteed:
 - **A clean deploy does not mean the draw is fair.** The rules enforce what you
   *declared*; nothing can know that a selection should be unsteerable or that
   odds should be unbiased. Every bug on this page deploys cleanly.
-- **Slot compaction** is checked, not assumed — the mover names its replacement
+- **Slot compaction** is checked, not assumed - the mover names its replacement
   and shows it was last.
 
 ## Related

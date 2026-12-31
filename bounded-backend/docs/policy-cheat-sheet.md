@@ -9,7 +9,6 @@ One screen of the things every policy uses. Full semantics: [policy reference](p
   "constants": { "ADMIN": "8f...Yk" },
   "tenants/$tenantId/invoices/$invoiceId": {
     "description": "what this collection is",
-    "tier": "durable",
     "fields": { "owner": "Address!", "amount": "UInt!", "paid": "Bool" },
     "rules": { "read": "...", "create": "...", "update": "...", "delete": "..." },
     "invariants": [],
@@ -51,10 +50,6 @@ Exactly `String`, `Int`, `UInt`, `Bool` (never `Boolean`), `Float` (offchain onl
 
 `&&` `||`, `==` `!=` `<` `<=` `>` `>=`, `+ - * ** //` (integer division; plain `/` is for paths only). No ternary, no string concatenation: branch with `(cond && A) || (!cond && B)`; embed variables in paths directly (`get(/teams/@newData.teamId/members/@user.address)`).
 
-## Tiers
-
-`durable` (committed before success; required for `rollingSum` and materialized/sharded conservation) - `checkpointed` (interval-batched) - `ephemeral` (in-memory). See [policy reference](policy-reference.md#tiers).
-
 ## Where logic goes
 
 | You want | Plane |
@@ -77,7 +72,6 @@ Before writing `policy.json`, check every lever below so you don't default away 
 - **Hybrid onchain vs offchain:** keep UI state, drafts, notes, and offchain-plugin queries `onchain: false`; mark value, custody, and proof-gated collections `onchain: true` ([onchain](../../bounded-onchain/docs/onchain.md)). Never mix onchain and offchain paths in one `setMany`.
 - **`isPassthrough: true` vs stored + `delete` rent:** use `isPassthrough: true` on action/event rows nothing on chain reads again (0 rent, mirrored offchain, create-only, no later `get()`); stored rows refund rent to `funder` ONLY on `delete` (`delete: "false"` locks rent forever; `keepRecordOnDelete: true` reclaims onchain rent while keeping rows readable offchain with `_deletedAt`; [passthrough & rent](../../bounded-onchain/docs/onchain.md#passthrough-collections-ispassthrough-true-vs-stored-docs-and-rent)).
 - **Field modifiers & updates:** mark set-once fields `!` (onchain updates MUST omit `!` fields or Anchor rejects `FieldReadOnly`, even if unchanged), optional fields `?` (null-guard in rules), and raw binary/proofs `Bytes` ([fields](policy-reference.md#fields)).
-- **`tier`:** `"durable"` (committed; required for `rollingSum` and materialized/sharded `conserve`), `"checkpointed"` (batched), `"ephemeral"` (in-memory for presence/typing/high-churn; [tiers](policy-reference.md#tiers)).
 - **Atomic batches:** declare `requiresInBatch` to block hostile subset writes ([data plane](data-plane.md#require-companion-writes-with-requiresinbatch)); use `getAfter()` to read staged same-batch state (falls back to committed; literal path segments allow only `[A-Za-z0-9_]`).
 - **Reuse & roles:** factor shared values/predicates into `constants` (`@const.X`) and `defs` (`@def.x`; [constants & defs](constants-and-defs.md)); use top-level `roles` for scoped data grants ([roles](roles.md)) and `access` for control-plane roles ([access control](access-control.md)).
 - **Invariants:** pick `conserve`, `rollingSum`, `windowSum`, `flowBound`, `tenantTag`, `tenantEdge`, or `bound` - onchain invariants require explicit `"onchain": "onchainSupported"` ([invariants](invariants.md#onchain-coverage)).
