@@ -48,7 +48,7 @@ Exactly `String`, `Int`, `UInt`, `Bool` (never `Boolean`), `Float` (offchain onl
 
 ## Operators
 
-`&&` `||`, `==` `!=` `<` `<=` `>` `>=`, `+ - * ** //` (integer division; plain `/` is for paths only). No ternary, no string concatenation: branch with `(cond && A) || (!cond && B)`; embed variables in paths directly (`get(/teams/@newData.teamId/members/@user.address)`).
+`&&` `||`, `==` `!=` `<` `<=` `>` `>=`, `+ - * ** //` (integer division; plain `/` is for paths only). No ternary, no string concatenation: branch with `(cond && A) || (!cond && B)`; embed variables in paths directly (`get(/teams/@newData.teamId/members/@user.id)`).
 
 ## Where logic goes
 

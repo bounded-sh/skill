@@ -163,8 +163,8 @@ false rule rejects with `403` + a trace. **An omitted rule defaults to deny.**
 "rules": {
   "read":   "@user.id != null && @data.ownerId == @user.id",
   "create": "@user.id != null && @newData.ownerId == @user.id",
-  "update": "@data.ownerId == @user.id && @newData.ownerId == @data.ownerId",
-  "delete": "@data.ownerId == @user.id"
+  "update": "@user.id != null && @data.ownerId == @user.id && @newData.ownerId == @data.ownerId",
+  "delete": "@user.id != null && @data.ownerId == @user.id"
 }
 ```
 
@@ -250,7 +250,7 @@ bind `openTv7fbpYSseNHYmCZFZ1CZgj4r8D9fKNgEz1qo6F` as the string argument instea
 - **No ternary, no switch, and `+` is arithmetic only.** Branch with
   `(cond && A) || (!cond && B)` chained. Join strings with
   `@StringUtils.concat(a, b, ...)`. Build paths by embedding variables
-  directly: `get(/teams/@newData.teamId/members/@user.address)`.
+  directly: `get(/teams/@newData.teamId/members/@user.id)`.
 
 ### Plugin functions in rules
 

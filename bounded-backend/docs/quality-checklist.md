@@ -13,10 +13,10 @@ Read only the line range you need.
 
 | Section | Subsections | Lines |
 |---|---|---|
-| [The self-check](#the-self-check) | Auth - every collection, every action, No trivial, dead, or unsatisfiable rules, Boundaries covered by invariants, Types match intent, Onchain only where needed, Extras are warranted, Tests pass clean | L22-L135 |
-| [The two failures that hide in green policies](#the-two-failures-that-hide-in-green-policies) | - | L137-L144 |
-| [Is the product real? (don't ship a stub)](#is-the-product-real-dont-ship-a-stub) | - | L146-L167 |
-| [Related](#related) | - | L169-L172 |
+| [The self-check](#the-self-check) | Auth - every collection, every action, No trivial, dead, or unsatisfiable rules, Boundaries covered by invariants, Types match intent, Onchain only where needed, Extras are warranted, Tests pass clean | L22-L136 |
+| [The two failures that hide in green policies](#the-two-failures-that-hide-in-green-policies) | - | L138-L145 |
+| [Is the product real? (don't ship a stub)](#is-the-product-real-dont-ship-a-stub) | - | L147-L168 |
+| [Related](#related) | - | L170-L173 |
 <!-- toc:end -->
 
 ## The self-check
@@ -27,8 +27,9 @@ Read only the line range you need.
   `delete`.** Omitted = deny, but write it out so "deny" is a decision, not an
   oversight.
 - [ ] **Every write rule leads with `@user.id != null`** (unless the write is
-  genuinely public). Without it, `@newData.owner == @user.id` is satisfied by
-  an unauthenticated caller writing `owner: null`.
+  genuinely public). Null equals null, so without it a signed-out caller
+  passes `@newData.owner == @user.id` or `@data.owner == @user.id` wherever the
+  record can have no owner (an optional `owner`, or a record the runtime created).
 - [ ] **Ownership / role is actually checked**, not just referenced. "Only the
   owner updates" → `@data.owner == @user.id`. "Only an admin" →
   `get(/.../members/@user.id).role == "admin"`.

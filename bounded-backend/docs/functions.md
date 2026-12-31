@@ -31,11 +31,11 @@ Read only the line range you need.
 | [Worked example - sync a Stripe subscription, then write](#worked-example---sync-a-stripe-subscription-then-write) | - | L457-L518 |
 | [Scheduled functions (run a function on a cadence)](#scheduled-functions-run-a-function-on-a-cadence) | - | L520-L596 |
 | [Invoked by a live game tick (the `call` path)](#invoked-by-a-live-game-tick-the-call-path) | - | L598-L648 |
-| [Gas sponsorship functions](#gas-sponsorship-functions) | - | L650-L727 |
-| [Secrets](#secrets) | - | L729-L743 |
-| [Limits](#limits) | - | L745-L755 |
-| [What's enforced vs not](#whats-enforced-vs-not) | - | L757-L769 |
-| [Related](#related) | - | L771-L785 |
+| [Gas sponsorship functions](#gas-sponsorship-functions) | - | L650-L729 |
+| [Secrets](#secrets) | - | L731-L745 |
+| [Limits](#limits) | - | L747-L757 |
+| [What's enforced vs not](#whats-enforced-vs-not) | - | L759-L771 |
+| [Related](#related) | - | L773-L787 |
 <!-- toc:end -->
 
 ## Why functions are still safe (the policy boundary)
@@ -659,6 +659,8 @@ bearer; the body is exactly `{ mode, function?, receipt?, allowUnauthenticated? 
 | `never` | the signer, from their own wallet (the default) |
 | `always` | Bounded's sponsor, charged to the app's credits at cost plus our markup (authenticated-only) |
 | `function` | the app decides per write: the platform asks the function named in `function`; optional `allowUnauthenticated: true` admits sign-in-free / ephemeral-signer writes (such as 0-rent `isPassthrough: true` Privacy Rings writes) under per-app and per-IP hold caps |
+
+On a publicly owned app nobody owns that setting, so only Bounded staff can turn sponsorship on or off there.
 
 In `function` mode the platform invokes that function **after the write's trial
 simulation and before transaction bytes are released**, with `@origin.kind == 'sponsorship'`,
