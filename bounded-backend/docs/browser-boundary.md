@@ -85,4 +85,4 @@ The deploy-time validator catches this first: a declaration whose compiled lengt
 An oApp's promise is that it can only do what it publicly declared, so both planes should be declared, not just the server one.
 `boundaries.egress` is where that promise is load-bearing and fail-closed; `boundaries.browser` is what stops a page from quietly beaconing somewhere the declaration never mentioned.
 
-See the [oApp launch gate](../../openapps/docs/launch-gate.md) for the server plane and the checks applied before an app opens.
+See the [openapps skill](../../openapps/SKILL.md) for the server plane and the checks applied before an app opens.

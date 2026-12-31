@@ -1,7 +1,7 @@
 # Worked example: a 55/25/20 fee split
 
 > The rates here are an example. For how OpenApps launches and their fees work, see
-> [launch economics](../../openapps/docs/launch-economics.md).
+> the [openapps skill](../../openapps/SKILL.md).
 > No live run on a real network has been recorded for this policy.
 
 **What's in here / when to read this:** you launch a token on Meteora (see

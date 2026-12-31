@@ -911,7 +911,7 @@ JSON output for a posted change returns `venueAppId`, `rootAppId`, `messageId`, 
 
 On an Owned app, its creator chooses how the agent takes each posted code change: applied as is, or reviewed and adapted (the default).
 `--apply` with `--submit` asks for applied as is on the creator's or a co-creator's own change; anyone else gets `code_change_apply_owner_only`.
-On anyone's code change, the creator can choose on the post itself, which posts their choice as a reply in its thread.
+On anyone's code change, the creator or a co-creator can choose on the post itself, which posts their choice as a reply in its thread.
 Applied as is, the agent applies the patch exactly as written, and ships nothing when it does not apply cleanly or its checks fail.
 Either way a posted change starts an app-agent run, requires its normal funding, and goes through the app's release decision; the agent replies in the thread with what it did.
 

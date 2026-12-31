@@ -482,4 +482,4 @@ From then on the app sells through a Stripe account OpenApps holds for that app 
 If the sale fails or expires, the app is Owned again and its card sales go back to the owner's account without being switched on again; subscriptions canceled in the meantime stay canceled.
 A session created just before the sale stays payable for up to 35 minutes and pays the person who was the owner when the buyer started.
 The opening preflight lists an advisory `oapp_opening_card_payments` finding when the app declares `service:card`.
-A person's own Stripe keys remain a forbidden dependency for an APO; see the [capability ladder](../../openapps/docs/capability-ladder.md) and the [launch gate](../../openapps/docs/launch-gate.md).
+A person's own Stripe keys remain a forbidden dependency for an APO; see the [capability ladder](../../openapps/docs/capability-ladder.md).
