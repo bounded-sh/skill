@@ -137,9 +137,11 @@ and never re-runs the provider: a lost poll re-reads the same job.
   arrays, accessors, cycles, class instances, `Date`, `Map`, or `Set`.
 - **Replay/conflict:** service operation keys are app-global AND PERMANENT. The
   operation id is derived from the app id and your `idempotencyKey` alone, so a
-  hard-coded key names ONE charge for the life of the app. The same key,
-  normalized tool, effective entity, account, and exact snapshotted args replay
-  one stored response. Changed tool/args/entity returns `409
+  hard-coded key names ONE charge for the life of the app.
+  A repeat of a finished call (same key, normalized tool, effective entity, account, and exact snapshotted args) does not run and is not charged: `invoke` throws `409 invocation_replayed` with `replayed: true`, `canonicalStatus` (the first call's status), and `chargedMicroUsd` or `jobId`.
+  The first answer is given once and is not kept, so write what you need from it to a document before you return.
+  A key is therefore not a cache: a time-bucket key such as `price:${fiveSecondBucket}` throws on its second use; read the value you stored instead.
+  Changed tool/args/entity returns `409
   service_invoke_operation_conflict`; an in-flight duplicate returns retryable
   `503 service_invoke_in_flight`. Provider/charge/result-persistence ambiguity
   becomes permanent `503 service_invoke_outcome_unknown` and never calls the
@@ -152,8 +154,7 @@ and never re-runs the provider: a lost poll re-reads the same job.
   `free_services_exhausted`, `subscription_inactive`,
   `billing_attention_required`) is not stored as the
   answer for that key: once the payer is funded, the same operation charges for
-  real. Every other terminal answer still replays. A replayed one says
-  `replayed: true`, and the error carries `detail` - the ledger's own refusal
+  real. A funding refusal's error carries `detail` - the ledger's own refusal
   code behind the folded `services_credit_exhausted`, which is how you tell "no
   credit" from "no allocation" - plus `remainingMicroUsd` and
   `attemptedMicroUsd`.
@@ -171,9 +172,8 @@ and never re-runs the provider: a lost poll re-reads the same job.
   fail-closed pool/cap rules as `ctx.ai` apply.
 - **Refunds:** tool/auth/admission failures happen before charge. After charge,
   confirmed non-OK transport/provider failures refund through their own
-  idempotent operation. A lost refund confirmation is queued for retry and the
-  persisted terminal response is replayed; caller retries never invoke or
-  refund twice. A successful provider result that cannot be durably persisted
+  idempotent operation. A lost refund confirmation is queued for retry; caller
+  retries never invoke or refund twice. A successful provider result that cannot be durably persisted
   is outcome-unknown, not permission to replay paid work.
   `X402_FETCH` is the exception: when a charged call fails, `refunded` in the thrown error's `body` says whether the charge was returned; a return that fails is not retried, and once the payment could have been sent the charge is final.
 - **Provider key UX:** if Bounded has not configured an upstream provider key for

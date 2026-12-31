@@ -192,7 +192,7 @@ schedule's `run` must name a declared `hooks.scheduled.<name>`.
 > primitive — use it to reset a quota, roll a counter, advance a clock.
 >
 > **Running a Bounded *function* on a schedule is available now.** A `schedule.run`
-> (or `dueRows.run`) that names a `functions.<name>` **fires on the cadence** — and unlike an in-boundary hook,
+> that names a `functions.<name>` **fires on the cadence** (`dueRows.run` takes a hook only) - and unlike an in-boundary hook,
 > a function can leave the boundary (pull FX rates, call an LLM via `ctx.ai.run`) and
 > write through your rules + invariants with `ctx.bounded`. Add `"actAs": "<addr>"`
 > to the function so it runs as a real identity. **Deploy-ordering:** the function
@@ -247,7 +247,7 @@ Schemaless collections (no `fields`) are unconstrained.
 
 | Key | Required | Meaning |
 |---|---|---|
-| `run` | yes | a declared `hooks.scheduled.<run>` hook (naming a `functions.<run>` is accepted by the validator but does not fire yet — see the schedule note above) |
+| `run` | yes | a declared `hooks.scheduled.<run>` hook on the same collection (naming a `functions.<run>` is rejected at deploy; use `schedule` to run a function on a cadence) |
 | `onComplete` | no | `"delete"` (default-ish) or `"markDone"` |
 | `doneField` | no | the `Bool` field flipped when `onComplete: "markDone"`; on a schemaful collection this field must be declared as `Bool`/`Bool?` or the deploy is rejected |
 
@@ -389,7 +389,7 @@ separate concerns — keep them in their own keys.
 ## Related
 
 - [policy-reference.md](policy-reference.md) — the `hooks` key and expression language
-- [functions.md](functions.md) — naming a function in `schedule.run` / `dueRows.run`
+- [functions.md](functions.md) - naming a function in `schedule.run`
 - [realtime-and-games.md](realtime-and-games.md) — `hooks.tick` + `session`
 - [hooks-and-anti-cheat.md](hooks-and-anti-cheat.md) — the trust-boundary deep dive
 - [invariants.md](invariants.md) — the postconditions hooks can't break

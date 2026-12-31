@@ -76,3 +76,15 @@ activity feeds, portfolio lookups, log scans, token metadata.
 Rule of thumb: if a policy decision or invariant depends on the value, model it
 as a collection/view; if a UI panel, agent summary, or one-off analysis needs
 it, the proxy is the right tool.
+
+## Crediting an in-app balance from an incoming transfer
+
+Prefer [accept-crypto](accept-crypto.md): the payer's transaction is verified and settled for you, and no key or address watching is needed.
+If the app must watch its own address with `getSignaturesForAddress`, these rules keep one user's money out of another user's balance:
+
+- **Credit once per signature.** Keep one record per transaction signature under a create-only rule (`update: false`, `delete: false`), and write it in the same `setMany` as the balance `increment`. A second scan then cannot credit it again.
+- **Match on a reference the app issued before the payment** (a memo, or a unique amount reserved for one user with its time). Honor a reserved amount only when it was reserved before the transfer's block time.
+- **Never bind a sender address to an account.** Exchange withdrawals come from shared wallets, so the next customer of that exchange would credit the first one. A sender address proves an account only when it is that user's own signed-in wallet (`ctx.user.address`).
+- **Leave an unmatched transfer unmatched** for an admin to resolve. Do not retry old unmatched transfers against newly issued references.
+- **Derive the watched address in the function**, never from an argument the client sends.
+- **Keep the scan cheap and unbreakable.** Read all signature records with one `ctx.bounded.getMany`, skip a transaction the provider cannot return instead of aborting the scan, give every `ctx.services.invoke` its own key per attempt, and scan when the user says they paid, with a slow backoff, not on a short timer.

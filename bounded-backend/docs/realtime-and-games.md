@@ -24,15 +24,15 @@ Read only the line range you need.
 
 | Section | Subsections | Lines |
 |---|---|---|
-| [Subscriptions & live queries](#subscriptions--live-queries) | React: `useQuery` (recommended - no callback to get wrong), Imperative: `subscribe` | L38-L139 |
-| [Tiers for realtime](#tiers-for-realtime) | - | L141-L152 |
-| [Sessions - rooms with a server loop](#sessions--rooms-with-a-server-loop) | - | L154-L198 |
-| [Server-authoritative state (no forged ticks)](#server-authoritative-state-no-forged-ticks) | - | L200-L213 |
-| [Intents + enforced rate caps](#intents--enforced-rate-caps) | - | L215-L251 |
-| [Fog-of-war via per-player view collections](#fog-of-war-via-per-player-view-collections) | - | L253-L269 |
-| [The agar.io example (full)](#the-agario-example-full) | - | L271-L280 |
-| [The honest anti-cheat boundary](#the-honest-anti-cheat-boundary) | - | L282-L298 |
-| [Related](#related) | - | L300-L308 |
+| [Subscriptions & live queries](#subscriptions--live-queries) | React: `useQuery` (recommended - no callback to get wrong), Imperative: `subscribe` | L38-L138 |
+| [Tiers for realtime](#tiers-for-realtime) | - | L140-L151 |
+| [Sessions - rooms with a server loop](#sessions--rooms-with-a-server-loop) | - | L153-L197 |
+| [Server-authoritative state (no forged ticks)](#server-authoritative-state-no-forged-ticks) | - | L199-L212 |
+| [Intents + enforced rate caps](#intents--enforced-rate-caps) | - | L214-L250 |
+| [Fog-of-war via per-player view collections](#fog-of-war-via-per-player-view-collections) | - | L252-L268 |
+| [The agar.io example (full)](#the-agario-example-full) | - | L270-L279 |
+| [The honest anti-cheat boundary](#the-honest-anti-cheat-boundary) | - | L281-L297 |
+| [Related](#related) | - | L299-L307 |
 <!-- toc:end -->
 
 ## Subscriptions & live queries
@@ -132,9 +132,8 @@ not `get`'s paged envelope:
 > directly (`onData: (rows) => …`), **not** `onData: ({ data }) => …` — the
 > latter yields `undefined`.
 
-`SubscribeOptions`: `filter`, `shape`, `limit`, `cursor`, `prompt`, `onData`,
-`onError`. (No `sort` — a live feed is event-ordered, not sorted; sort the array
-client-side, or use `get` for a sorted snapshot.) Read access is enforced per
+`SubscribeOptions`: `filter`, `sort`, `shape`, `limit`, `cursor`, `prompt`, `onData`,
+`onError`. (`sort` works as in `get`: the server sorts every delivered array.) Read access is enforced per
 delivered document — a player's subscription to `view/$playerId` only ever
 delivers their own view, and a `shape` expansion the caller can't read is omitted.
 
