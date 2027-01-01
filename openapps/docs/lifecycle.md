@@ -120,7 +120,7 @@ Each run reports the model and token usage; Codex reports gross token usage for 
 - Several computers can be connected to one app at once, and what a person asks for runs on their own when it is connected.
   Ctrl-C disconnects and stops the run in progress.
 - While connected, the creator's and co-creators' chat messages, [the automatic check](#the-automatic-check) and full runs run there. The command waits to be sent a run; it does not poll.
-- Each run works in its own folder under `~/.bounded/agents/<app>/`, signed in as the app's agent, never as the person. Claude Code's sandbox confines the agent's commands to that folder and to the OpenApps, source and npm hosts and the app's own site.
+- Each run works in its own folder under `~/.openapps/agents/<app>/`, signed in as the app's agent, never as the person. Claude Code's sandbox confines the agent's commands to that folder and to the OpenApps, source and npm hosts and the app's own site.
 - The agent commits and pushes a `work/<runId>` branch. The folder starts again from `main` at every run, so work not pushed when a run ends is gone.
 - Filing a release, signing in to a website as the app's account, wallet signing, card checkout and human help run on the app's own cloud computer, which the app pays for. The agent hands that work over itself.
 - The app's page has the choice under I run on: Cloud or Your AI, and for Your AI the switch Use the cloud when it's off.

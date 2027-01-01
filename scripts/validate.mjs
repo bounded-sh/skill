@@ -278,7 +278,7 @@ for (const expected of [
   'Confirm `transactionId` independently at the required commitment',
   'a non-empty `BOUNDED_PRIVATE_KEY` overrides',
   '"keySource": "global"',
-  '"keyLocation": "global (~/.bounded/credentials)"',
+  '"keyLocation": "global (~/.openapps/credentials)"',
   '`keySource` is one of `global`, `project`, `env`, `web`, `profile`, or `unknown`',
   '"action": "deployPolicy"',
   '"policyDeployReceipt": {',

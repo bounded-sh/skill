@@ -71,7 +71,7 @@ hold the grant:
 
 - their **email** (web login, e.g. `you@example.com`),
 - their **wallet**,
-- their **CLI keypair** (`~/.bounded/credentials`).
+- their **CLI keypair** (`~/.openapps/credentials`).
 
 If the owner shared the app **with an email**, the **email identity** is the
 member - **not necessarily the CLI keypair** you happen to be signed in as. A
@@ -105,7 +105,7 @@ carried by a login to the linked email. So:
 ```bash
 bounded access --app-id <id> --json      # shows the owner identity (often a wallet)
 bounded whoami --json                     # who you are now; `linkedAccount` names the linked account
-cat ~/.bounded/account.json               # what the owner wallet is linked to
+cat ~/.openapps/account.json               # what the owner wallet is linked to
 bounded login                             # signed in as the LINKED email, you carry its owner rights (no browser: login --device)
 bounded share <email> --role viewer --app-id <id>
 ```
@@ -179,7 +179,7 @@ For a human login, a `401` under a web source often means the session lapsed.
 Re-establish it, then re-run the check:
 
 ```bash
-bounded login    # refresh ~/.bounded/web-session.json; with no browser, login --device
+bounded login    # refresh ~/.openapps/web-session.json; with no browser, login --device
 bounded access --app-id <id>
 ```
 

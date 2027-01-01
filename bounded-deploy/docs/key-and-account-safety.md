@@ -5,11 +5,11 @@ wallet signing, a named key profile, `BOUNDED_PRIVATE_KEY` for CI, or recovery o
 an existing key-owned app. Normal projects use the web account selected by
 `bounded init`; see [accounts.md](accounts.md).
 
-> **TL;DR.** In wallet/keypair mode, `~/.bounded/credentials`, a profile key, a
+> **TL;DR.** In wallet/keypair mode, `~/.openapps/credentials`, a profile key, a
 > project key, or `BOUNDED_PRIVATE_KEY` owns the apps created with it. Treat that
 > key like an SSH private key: back it up, run `bounded link` on day one, or share
 > a backup owner. In web account mode, run `bounded login`; the CLI opens the
-> hosted sign-in page and uses `~/.bounded/web-session.json` instead
+> hosted sign-in page and uses `~/.openapps/web-session.json` instead
 > of a local key. Public `bounded.json` and `.bounded/app.json` are safe to commit;
 > credentials and web-session files are not.
 
@@ -41,10 +41,10 @@ When you first run a command that needs auth (e.g. `bounded whoami` or
 `bounded deploy --create`) under a wallet/keypair source, the CLI creates or loads
 a keypair with **zero ceremony**:
 
-- `~/.bounded/credentials` - the global wallet key, one base58-encoded **64-byte
+- `~/.openapps/credentials` - the global wallet key, one base58-encoded **64-byte
   Solana ed25519 secret key** (32-byte seed + 32-byte pubkey). File mode `0600`,
-  directory `~/.bounded` mode `0700`.
-- `~/.bounded/accounts/<profile>/credentials` - a named wallet profile.
+  directory `~/.openapps` mode `0700`.
+- `~/.openapps/accounts/<profile>/credentials` - a named wallet profile.
 - `<project>/.bounded/credentials` - a repo-local wallet key, gitignored.
 - `BOUNDED_PRIVATE_KEY` - an env-provided wallet key for CI/automation.
 - It is **auto-generated on first use**, the address is printed once to stderr, and
@@ -62,7 +62,7 @@ don't paste it anywhere, and set up a recovery path (`bounded link`) *before* yo
 have anything to lose.
 
 If the project uses `account.keySource:"web"`, the CLI does not use a local wallet
-key for control-plane auth. It uses `~/.bounded/web-session.json`, created by
+key for control-plane auth. It uses `~/.openapps/web-session.json`, created by
 `bounded login` through hosted browser sign-in, and refreshes the session when
 possible.
 With no browser on the machine, `bounded login --device` signs in with a link and a code the person approves in any browser; see [accounts](accounts.md#sign-in-with-no-browser).
@@ -78,7 +78,7 @@ This is intentional for CI, but it can silently select a different owner if the 
 Before a sensitive deploy that must use a particular stored key, run `bounded whoami --json` and require the expected `keySource` and public address, or fail closed when `BOUNDED_PRIVATE_KEY` is present.
 An explicit `account.keySource:"web"` continues to use the web session for control-plane commands.
 In JSON output, `keySource` is the stable enum `global`, `project`, `env`, `web`, `profile`, or `unknown`.
-The separate `keyLocation` field carries the descriptive source such as `global (~/.bounded/credentials)`.
+The separate `keyLocation` field carries the descriptive source such as `global (~/.openapps/credentials)`.
 Automation must compare the enum instead of parsing the descriptive label.
 
 - It is a **secret**. Never commit it, never log it, never echo it. Store it in your
@@ -94,11 +94,11 @@ The public `bounded.json` can select `global`, `project`, `profile`, `env`, or
 
 | Config | Auth material |
 |---|---|
-| `{"keySource":"web"}` | `~/.bounded/web-session.json` (Bounded Auth session; run `bounded login`) |
+| `{"keySource":"web"}` | `~/.openapps/web-session.json` (Bounded Auth session; run `bounded login`) |
 | `{"keySource":"env"}` | `BOUNDED_PRIVATE_KEY` |
-| `{"keySource":"profile","profile":"client-a"}` | `~/.bounded/accounts/client-a/credentials` |
+| `{"keySource":"profile","profile":"client-a"}` | `~/.openapps/accounts/client-a/credentials` |
 | `{"keySource":"project","keyPath":".bounded/credentials"}` | `<project>/.bounded/credentials` |
-| `{"keySource":"global"}` | `~/.bounded/credentials` |
+| `{"keySource":"global"}` | `~/.openapps/credentials` |
 
 When `keySource` is `web`, control-plane commands use the web session. Commands
 that require a local wallet signer fail with a clear message and ask you to pick
@@ -122,7 +122,7 @@ captures a new project. Select global, project, profile, or env signing first
 with `bounded account use ...` only when that is deliberately required.
 
 For one project under another account, run `bounded account use client-a`; the
-next auth command creates/uses `~/.bounded/accounts/client-a/credentials`. For a
+next auth command creates/uses `~/.openapps/accounts/client-a/credentials`. For a
 repo-local isolated key, run `bounded account use --project`; the key lives at
 `<project>/.bounded/credentials` and is gitignored. For a web account, run
 `bounded login`. It opens hosted email/social sign-in and selects `web` in an
@@ -139,11 +139,11 @@ switch was only for one command - or run the one command from a throwaway dir
 It sends no reusable CLI secret to the browser.
 With no browser on the machine, such as a coding agent's shell, use `bounded login --device`: the person approves its link and code in any browser ([accounts](accounts.md#sign-in-with-no-browser)).
 `bounded login --email you@example.com` sends a 6-digit code to that inbox and waits for it on stdin, in `--json` mode too (without printing a prompt), so it is for a person typing in their own terminal; don't script around that prompt.
-The session lands in `~/.bounded/web-session.json` and refreshes itself.
+The session lands in `~/.openapps/web-session.json` and refreshes itself.
 That file holds the most recent login; each account keeps its own saved session, see [accounts](accounts.md).
 
-**Naming trap:** `keySource: "global"` (the `~/.bounded/credentials` keypair)
-and `account.profile: "global"` (`~/.bounded/accounts/global/credentials`) are
+**Naming trap:** `keySource: "global"` (the `~/.openapps/credentials` keypair)
+and `account.profile: "global"` (`~/.openapps/accounts/global/credentials`) are
 DIFFERENT keypairs that both read as "global". `bounded whoami` prints the
 resolved path - trust the path, not the word.
 
@@ -169,7 +169,7 @@ needs against what the account holds. Run `bounded billing status`, add credit w
 Cycling accounts cannot mint credit, so never read a 402 as an identity signal.
 
 This is the trap: you can be logged in to two accounts at once - a wallet key at
-`~/.bounded/credentials` **and** a web login at `~/.bounded/web-session.json` - and
+`~/.openapps/credentials` **and** a web login at `~/.openapps/web-session.json` - and
 still get a hard 403, because the deploy only tried the one the config selected.
 One of them may own the app while the other does not. **A 403 is a signal to switch
 identity, not a dead end.** Before you conclude "owner-gated, needs someone else,"
@@ -177,7 +177,7 @@ try the identities you already have:
 
 ```bash
 # What's signed in locally:
-ls ~/.bounded/credentials ~/.bounded/web-session.json 2>/dev/null
+ls ~/.openapps/credentials ~/.openapps/web-session.json 2>/dev/null
 bounded account --json                 # which source THIS project uses
 # web session identity (if present): the email that owns it
 python3 -c "import json;d=json.load(open('$HOME/.bounded/web-session.json'));print(d['email'],'exp',d['expiresAt'])"
@@ -254,7 +254,7 @@ Keep emails out of it: the file is shared with everyone who downloads the projec
   "env": "production",
   "protocol": "realtime_offchain",
   "owner": "GFdiGThC8DJ5oMdDYj1xgyQJjWkje6EbzH2jdUMcuWBt",
-  "ownerKeySource": "global (~/.bounded/credentials)",
+  "ownerKeySource": "global (~/.openapps/credentials)",
   "linkedAccount": "you@example.com",
   "createdAt": "2026-06-21T18:00:00Z"
 }
@@ -263,13 +263,13 @@ Keep emails out of it: the file is shared with everyone who downloads the projec
 | Field | Meaning |
 |---|---|
 | `owner` | the public owner identity recorded at create time: a wallet address in wallet/keypair mode, or a Bounded Auth user id in web mode |
-| `ownerKeySource` | the account source - `global (~/.bounded/credentials)`, `project (.bounded/credentials)`, `profile "<name>" (~/.bounded/accounts/<name>/credentials)`, `env (BOUNDED_PRIVATE_KEY)`, or `web (Bounded Auth)`. Never a key or token. |
+| `ownerKeySource` | the account source - `global (~/.openapps/credentials)`, `project (.bounded/credentials)`, `profile "<name>" (~/.openapps/accounts/<name>/credentials)`, `env (BOUNDED_PRIVATE_KEY)`, or `web (Bounded Auth)`. Never a key or token. |
 | `linkedAccount` | the linked or logged-in account hint when known, blank if none: an email for an email-approved link or web login, the approving **wallet address** for a wallet-approved link |
 
 `account.keySource` / `ownerKeySource` answer "which account source does this app
 use?" without ever embedding a secret. If it says `global`, the key is in
-`~/.bounded/credentials` on the machine that created the app. If it says `web`,
-the active session is `~/.bounded/web-session.json`.
+`~/.openapps/credentials` on the machine that created the app. If it says `web`,
+the active session is `~/.openapps/web-session.json`.
 
 ## 5. The managed `.gitignore` block
 
@@ -293,7 +293,7 @@ raw secret and **keeps the public marker committable**:
   NOT ignored** - commit them.
 - A project key, any dropped keypair file, and a `.env` holding `BOUNDED_PRIVATE_KEY`
   are all ignored so you can't accidentally commit a secret. The web-session file
-  lives in `~/.bounded/web-session.json`; do not copy it into a repo.
+  lives in `~/.openapps/web-session.json`; do not copy it into a repo.
 - `!.env.example` keeps a checked-in example env file allowed.
 
 ## 6. `bounded link` - wallet-mode anti-loss
@@ -397,7 +397,7 @@ When you (an AI agent) operate Bounded on a human's behalf:
    key to back up.
 5. **Never echo, print, or commit secrets.** Rely on public `bounded.json` /
    `.bounded/app.json` for provenance. Credentials files, `BOUNDED_PRIVATE_KEY`,
-   and `~/.bounded/web-session.json` are secrets - keep them out of logs, chat,
+   and `~/.openapps/web-session.json` are secrets - keep them out of logs, chat,
    and the repo.
 6. **On a new machine, do not silently spawn a second wallet identity.** Reuse the
    same wallet key, link both wallet keys to one web account, or switch the project
@@ -431,8 +431,8 @@ can't see apps created elsewhere. Instead, do one of:
 
 ```bash
 # Option A - reuse the same global key (copy it securely from the old machine)
-#   scp old-machine:~/.bounded/credentials ~/.bounded/credentials   # then chmod 600
-chmod 600 ~/.bounded/credentials
+#   scp old-machine:~/.openapps/credentials ~/.openapps/credentials   # then chmod 600
+chmod 600 ~/.openapps/credentials
 bounded whoami        # confirm the address matches your apps' owner
 
 # Option B - link this machine's key to the same web account

@@ -37,8 +37,8 @@ Read only the line range you need.
 ## The end-to-end flow
 
 ```bash
-# 1. Identity - created automatically at ~/.bounded/credentials; isolate it per agent
-export HOME="$AGENT_HOME"                               # per-agent dir → its own ~/.bounded/credentials
+# 1. Identity - created automatically at ~/.openapps/credentials; isolate it per agent
+export HOME="$AGENT_HOME"                               # per-agent dir → its own ~/.openapps/credentials
 # …or supply the key directly (base58 ed25519), no file needed:
 # export BOUNDED_PRIVATE_KEY="<base58-secret>"
 bounded whoami                                          # prints the agent's address

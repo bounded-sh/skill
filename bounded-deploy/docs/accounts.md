@@ -13,8 +13,8 @@ bounded init
 ```
 
 The CLI reuses or refreshes the stored web session. Sessions are kept per
-(environment, platform app, account) under `~/.bounded/web-sessions/`, with
-`~/.bounded/web-session.json` holding the most recent login - so switching
+(environment, platform app, account) under `~/.openapps/web-sessions/`, with
+`~/.openapps/web-session.json` holding the most recent login - so switching
 between environments (staging vs production) or accounts does not evict the
 other scope's session or force a fresh login. If no usable session exists for
 the scope, the CLI opens `https://auth.bounded.sh` in the browser with a
@@ -47,7 +47,7 @@ The saved session refreshes automatically when possible.
 `bounded.json` records `account.keySource: "web"`.
 Keep emails out of it: the file is shared with everyone who downloads the project.
 It never stores access tokens or refresh tokens.
-Commit `bounded.json`; never commit `~/.bounded/web-session.json`.
+Commit `bounded.json`; never commit `~/.openapps/web-session.json`.
 
 Before a sensitive release, confirm both identity and authorization:
 

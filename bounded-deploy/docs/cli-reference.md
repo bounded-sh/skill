@@ -63,19 +63,19 @@ signing in with no browser, but is not required before init.
 The CLI also supports advanced local-signing sources:
 
 - **Wallet/keypair sources** (advanced): `global`, `project`, `profile`, and `env`. These use
-  a local ed25519 keypair (`~/.bounded/credentials`, a profile/project credentials
+  a local ed25519 keypair (`~/.openapps/credentials`, a profile/project credentials
   file, or `BOUNDED_PRIVATE_KEY`). The keypair owns apps created with it and signs
   data-plane writes. See [auth.md](../../bounded-frontend/docs/auth.md).
 - **Web account source** (default): `web`. Init opens the hosted Bounded
   sign-in page for email or social login. The CLI uses Authorization Code + PKCE,
-  stores the refreshable session in `~/.bounded/web-session.json`, and selects
+  stores the refreshable session in `~/.openapps/web-session.json`, and selects
   `web` for the current project when one exists. It does not create or link a
   local key. When a browser is unavailable, use `bounded login --device`
   ([accounts](accounts.md#sign-in-with-no-browser)).
 
 Outside a project, control-plane commands with an explicit `--app-id` also use
 the saved web session by default. They do not silently select or create
-`~/.bounded/credentials`. `BOUNDED_PRIVATE_KEY` or an explicit project account
+`~/.openapps/credentials`. `BOUNDED_PRIVATE_KEY` or an explicit project account
 source remains an intentional wallet-mode selection.
 
 > **Advanced wallet warning.** If you deliberately choose a wallet source and lose its credentials file
@@ -87,13 +87,13 @@ source remains an intentional wallet-mode selection.
 > **Never commit a key.** `BOUNDED_PRIVATE_KEY` and the raw `privateKey` are
 > secrets - never commit or log them. `deploy --create` writes a managed
 > `.gitignore` secrets block for you (see below), but you are still responsible
-> for keys you drop in a repo by hand. `~/.bounded/web-session.json` is also a
+> for keys you drop in a repo by hand. `~/.openapps/web-session.json` is also a
 > local secret and should not be copied into a repo.
 
 > **Running another identity:** use `bounded account use <profile>`,
 > `bounded account use --project`, `bounded account use --env`, or
 > `bounded account use --web` in the project, then `bounded whoami`. Profile keys
-> live at `~/.bounded/accounts/<profile>/credentials`, so one project can use your
+> live at `~/.openapps/accounts/<profile>/credentials`, so one project can use your
 > default account and another can use a client/team account without committing
 > secrets. Use `bounded login` (`--device` with no browser) for web mode and `BOUNDED_PRIVATE_KEY`
 > for wallet-mode CI.
@@ -103,7 +103,7 @@ source remains an intentional wallet-mode selection.
 | `version` | Print which CLI build you're on (version/commit/date). Same info via `bounded --version` / `-v`. Use after rebuilding the bundle to confirm you picked up the latest. No network/key. `--json` for fields. | `bounded version` |
 | `update` | Update this release build to the latest CLI from its configured HTTPS release host. Downloads the immutable binary for this OS/architecture, verifies the version-bound release signature against the public key compiled into the CLI, then checks the SHA-256 checksum and Go build metadata, and atomically replaces the running executable. Reads no project config, account, or credentials. Builds before `0.0.99` have no trust anchor and must reinstall with the curl installer. A CLI installed from npm (`@bounded-sh/cli`, the project dev dependency) is updated by npm instead: `update` prints `npm install -D @bounded-sh/cli@latest` and changes nothing. | `bounded update` |
 | `whoami` | Show the active CLI identity: wallet address or web user id, environment, account source, login/link hint if any, and this folder's app marker if present. In JSON, `linkedAccount` names the linked account: the email for an email-approved link, the approving **wallet** for a wallet-approved one, `""` when this key is not linked; read it rather than `email` to decide whether a device still needs `bounded link`. Wallet mode may create the selected key on first run. | `bounded whoami` |
-| `login` | Log the CLI into your Bounded **web account** (the canonical identity; no key involved). By default it opens the hosted sign-in page, completes Authorization Code + PKCE through a temporary loopback callback, stores refreshable credentials in `~/.bounded/web-session.json`, and selects `account.keySource:"web"` for the current project unless `BOUNDED_ACCOUNT_FILE` supplies the process account. With no browser, `--device` prints a link and code the person approves in their own browser ([sign in with no browser](accounts.md#sign-in-with-no-browser)); `--email <addr>` or `--no-browser` uses terminal OTP instead. Never ask for or embed a reusable credential. | `bounded login` |
+| `login` | Log the CLI into your Bounded **web account** (the canonical identity; no key involved). By default it opens the hosted sign-in page, completes Authorization Code + PKCE through a temporary loopback callback, stores refreshable credentials in `~/.openapps/web-session.json`, and selects `account.keySource:"web"` for the current project unless `BOUNDED_ACCOUNT_FILE` supplies the process account. With no browser, `--device` prints a link and code the person approves in their own browser ([sign in with no browser](accounts.md#sign-in-with-no-browser)); `--email <addr>` or `--no-browser` uses terminal OTP instead. Never ask for or embed a reusable credential. | `bounded login` |
 | `link` | **Wallet-mode anti-loss.** Explicitly attach THIS device's local wallet keypair to your Bounded account via an **OAuth device flow** (device code + fingerprint approval at the dashboard `/link` page - agents should print the URL the CLI reports for their user), or use `--email` for headless OTP approval. On that page the human signs in with email/social **or a Solana wallet**; a wallet approval keys the linked account by that wallet address, so the link records no email. The link is one explicit wallet-key <-> account pair; `bounded login` does not create it. The keypair keeps signing - linking only adds an account association, it never rolls or replaces the key. Linking is **refused** if it would merge two unlinked accounts that both already own projects. Not used for `account.keySource:"web"`. | `bounded link --email you@example.com` |
 | `account` / `account use` | Show the effective account or set this project's account source in `bounded.json`: global, project, profile, env, or web. A process-only `BOUNDED_ACCOUNT_FILE` override is reported by `account --json`; unset it before `account use`. See [accounts.md](accounts.md#process-account-selection-for-automation). | `bounded account use --web` |
 | `account transfer-to-web` | Move ownership of this key's apps to your web account (run after `bounded login`; linking is NOT required, the CLI proves key possession automatically; `--yes` to confirm, `--app <appId>` repeatable for a subset). Makes the web account the owner-of-record so the key becomes a fully detachable signing credential. Works even when `bounded link` is refused because both sides already own projects. | `bounded account transfer-to-web --yes` |
@@ -270,21 +270,21 @@ Resolution rules:
 
 | Config | Auth material |
 |---|---|
-| `{"keySource":"web"}` | Bounded Auth session at `~/.bounded/web-session.json`; no local private key |
-| `{"keySource":"global"}` | `~/.bounded/credentials` |
+| `{"keySource":"web"}` | Bounded Auth session at `~/.openapps/web-session.json`; no local private key |
+| `{"keySource":"global"}` | `~/.openapps/credentials` |
 | `{"keySource":"project","keyPath":".bounded/credentials"}` | `<project>/.bounded/credentials` |
-| `{"keySource":"profile","profile":"client-a"}` | `~/.bounded/accounts/client-a/credentials` |
+| `{"keySource":"profile","profile":"client-a"}` | `~/.openapps/accounts/client-a/credentials` |
 | `{"keySource":"env"}` | `BOUNDED_PRIVATE_KEY` |
 
 Useful commands:
 
 ```bash
 bounded account                 # show this project's account source
-bounded account use personal    # use ~/.bounded/accounts/personal/credentials
+bounded account use personal    # use ~/.openapps/accounts/personal/credentials
 bounded account use --project   # use <project>/.bounded/credentials
-bounded account use --global    # use ~/.bounded/credentials
+bounded account use --global    # use ~/.openapps/credentials
 bounded account use --env       # require BOUNDED_PRIVATE_KEY
-bounded account use --web       # use ~/.bounded/web-session.json
+bounded account use --web       # use ~/.openapps/web-session.json
 bounded login                   # browser sign-in; with no browser: bounded login --device
 ```
 
@@ -305,7 +305,7 @@ Older projects with only `.bounded/app.json` still work; the CLI falls back to t
 {
   "authSource": "wallet",
   "keySource": "global",
-  "keyLocation": "global (~/.bounded/credentials)",
+  "keyLocation": "global (~/.openapps/credentials)",
   "environment": "staging",
   "address": "<public-wallet-address>"
 }
@@ -365,7 +365,7 @@ folder maps to:
   "env": "production",
   "protocol": "realtime_offchain",
   "owner": "GFdiGThC8DJ5oMdDYj1xgyQJjWkje6EbzH2jdUMcuWBt",
-  "ownerKeySource": "global (~/.bounded/credentials)",
+  "ownerKeySource": "global (~/.openapps/credentials)",
   "linkedAccount": "you@example.com",
   "createdAt": "2026-06-21T18:00:00Z"
 }
@@ -374,8 +374,8 @@ folder maps to:
 - `owner` - the public owner identity recorded at create time: a wallet address
   in wallet/keypair mode, or a Bounded Auth user id in web mode.
 - `ownerKeySource` - the account source (never a key or token): one of
-  `global (~/.bounded/credentials)`, `project (.bounded/credentials)`,
-  `profile "<name>" (~/.bounded/accounts/<name>/credentials)`,
+  `global (~/.openapps/credentials)`, `project (.bounded/credentials)`,
+  `profile "<name>" (~/.openapps/accounts/<name>/credentials)`,
   `env (BOUNDED_PRIVATE_KEY)`, or `web (Bounded Auth)`. Answers "which account
   source does this app use?"
 - `sitePrivate` - true when the hosted static site was created behind the
@@ -1156,7 +1156,7 @@ state.
 
 `bounded subscribe <path> --app-id <id>` opens a realtime subscription (same
 `ws/v2` protocol and auth as the SDK, under the selected account - a web login
-on cloud apps, or your `~/.bounded/credentials` keypair; see the account
+on cloud apps, or your `~/.openapps/credentials` keypair; see the account
 section above)
 and prints each update as one JSON line. The first line is
 `{"type":"subscribed","data":[...]}` (the initial snapshot); every later change

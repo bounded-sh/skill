@@ -19,8 +19,8 @@ The Bounded web SDK (`@bounded-sh/client`) persists its session in **two
 | `bounded_last_auth_method` | which provider restores it on reload - use `"email"` (see note) |
 
 The `bounded` CLI already mints a **real SIWS session** for any app, signed by
-your local keypair (`~/.bounded/credentials`, or `$BOUNDED_PRIVATE_KEY`), and
-caches it at **`~/.bounded/sessions.json`** keyed by `"<appId>:<address>"` with
+your local keypair (`~/.openapps/credentials`, or `$BOUNDED_PRIVATE_KEY`), and
+caches it at **`~/.openapps/sessions.json`** keyed by `"<appId>:<address>"` with
 fields `{ id_token, access_token, refresh_token, wallet, expires_at }`.
 
 > **This recipe is the KEYPAIR lane.** Data commands also run under a web login
@@ -46,9 +46,9 @@ browser injects them before page load → app restores a logged-in keypair user.
 Any read forces the CLI to sign in and cache the session for that app:
 
 ```bash
-# uses ~/.bounded/credentials, or export BOUNDED_PRIVATE_KEY=<bs58 secret> first
+# uses ~/.openapps/credentials, or export BOUNDED_PRIVATE_KEY=<bs58 secret> first
 bounded data get --app-id <APP_ID> --path __login_probe__ --limit 1 --json >/dev/null
-# session now cached at ~/.bounded/sessions.json under "<APP_ID>:<address>"
+# session now cached at ~/.openapps/sessions.json under "<APP_ID>:<address>"
 ```
 
 To test as a *fresh, non-privileged* user, generate a throwaway keypair and pass

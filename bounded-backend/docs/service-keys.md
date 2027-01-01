@@ -194,7 +194,7 @@ just a data-plane write). In that case:
   Supplying `--act-as` or `--secret` replaces the corresponding declaration.
   The secret value itself remains in the app-scoped secret store until it is explicitly changed or removed.
 - If you mint the keypair locally, keep the private key in
-  `~/.bounded/keys/<name>.json` with `0600` perms (machine-local, never
+  `~/.openapps/keys/<name>.json` with `0600` perms (machine-local, never
   committed) until you set it as the secret, then you can delete the local copy.
   The **public address** is the only half that goes in the policy
   (`constants` + `actAs`).
@@ -202,7 +202,7 @@ just a data-plane write). In that case:
 | You need… | Private key? | Where it lives |
 | --- | --- | --- |
 | Write/read app data as a backend identity | **No** | nothing stored - just the address in policy |
-| Sign an on-chain Solana tx as the identity | Yes | function **secret** (server-side); local mint → `~/.bounded/keys/` `0600` |
+| Sign an on-chain Solana tx as the identity | Yes | function **secret** (server-side); local mint → `~/.openapps/keys/` `0600` |
 
 ## `actAs` cannot log in - that is what the SERVICE USER is for
 

@@ -146,7 +146,7 @@ export function withOpenAppsPassages(source, text) {
 
 // rewrite turns Bounded wording into OpenApps wording. Each rule is narrow on
 // purpose: identifiers the runtime still reads (@bounded-sh/client, BOUNDED_*,
-// ~/.bounded, ctx.bounded, bounded_ seeds, *.bounded.sh hosts) never match, and
+// ~/.openapps, ctx.bounded, bounded_ seeds, *.bounded.sh hosts) never match, and
 // neither does the English adjective. bounded.json becomes openapps.json, the
 // name the openapps CLI reads first, except where a line names an older project's file.
 export function rewrite(text) {
