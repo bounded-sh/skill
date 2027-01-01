@@ -1,7 +1,7 @@
 # Log an agent into a Bounded app for end-to-end testing
 
 **Goal:** drive a deployed, *authenticated* Bounded app (Playwright / Puppeteer /
-any headless browser) as a **real signed-in keypair user** — not anonymous — so
+any headless browser) as a **real signed-in keypair user** - not anonymous - so
 your test exercises policy-enforced reads and writes exactly like a human would.
 
 You do **not** click through a login UI. You mint a real session with a keypair
@@ -16,11 +16,11 @@ The Bounded web SDK (`@bounded-sh/client`) persists its session in **two
 | key | value |
 |---|---|
 | `bounded_session_storage` | `{"address","accessToken","idToken","refreshToken","appId","issuer"}` |
-| `bounded_last_auth_method` | which provider restores it on reload — use `"email"` (see note) |
+| `bounded_last_auth_method` | which provider restores it on reload - use `"email"` (see note) |
 
 The `bounded` CLI already mints a **real SIWS session** for any app, signed by
-your local keypair (`~/.bounded/credentials`, or `$BOUNDED_PRIVATE_KEY`), and
-caches it at **`~/.bounded/sessions.json`** keyed by `"<appId>:<address>"` with
+your local keypair (`~/.openapps/credentials`, or `$BOUNDED_PRIVATE_KEY`), and
+caches it at **`~/.openapps/sessions.json`** keyed by `"<appId>:<address>"` with
 fields `{ id_token, access_token, refresh_token, wallet, expires_at }`.
 
 > **This recipe is the KEYPAIR lane.** Data commands also run under a web login
@@ -41,20 +41,20 @@ browser injects them before page load → app restores a logged-in keypair user.
 > The `phantom` provider's restore needs `window.phantom` and won't restore in a
 > bare headless browser.
 
-## Step 1 — mint + cache a session (CLI)
+## Step 1 - mint + cache a session (CLI)
 
 Any read forces the CLI to sign in and cache the session for that app:
 
 ```bash
-# uses ~/.bounded/credentials, or export BOUNDED_PRIVATE_KEY=<bs58 secret> first
+# uses ~/.openapps/credentials, or export BOUNDED_PRIVATE_KEY=<bs58 secret> first
 bounded data get --app-id <APP_ID> --path __login_probe__ --limit 1 --json >/dev/null
-# session now cached at ~/.bounded/sessions.json under "<APP_ID>:<address>"
+# session now cached at ~/.openapps/sessions.json under "<APP_ID>:<address>"
 ```
 
 To test as a *fresh, non-privileged* user, generate a throwaway keypair and pass
 its bs58 secret as `BOUNDED_PRIVATE_KEY` before the read.
 
-## Step 2 — inject and drive (Playwright)
+## Step 2 - inject and drive (Playwright)
 
 ```js
 import { chromium } from 'playwright';
@@ -73,7 +73,7 @@ function boundedSession(appId, { env = 'production', privateKey } = {}) {
   // leftover admin session cached for the same app would silently be picked,
   // seeding the browser as the wrong (more powerful) user and masking a broken
   // access-control test.
-  const acct = JSON.parse(execFileSync('bounded', ['account', '--json'], { env: e }).toString());
+  const acct = JSON.parse(execFileSync('bounded', ['whoami', '--json'], { env: e }).toString());
   const all = JSON.parse(readFileSync(join(homedir(), '.bounded', 'sessions.json'), 'utf8'));
   const k = `${appId}:${acct.address}`;
   const s = all[k];
@@ -90,6 +90,7 @@ function boundedSession(appId, { env = 'production', privateKey } = {}) {
 }
 
 const APP = '<APP_ID>';
+const SITE = 'https://<slug>.bounded.page';
 const ls = boundedSession(APP);                          // mint
 const browser = await chromium.launch();
 const ctx = await browser.newContext();
@@ -98,7 +99,7 @@ await ctx.addInitScript(([k1, k2]) => {                  // seed BEFORE app JS r
   localStorage.setItem('bounded_last_auth_method', k2);
 }, [ls.bounded_session_storage, ls.bounded_last_auth_method]);
 const page = await ctx.newPage();
-await page.goto(`https://${APP}.bounded.page`);          // loads already logged in
+await page.goto(SITE);                                   // loads already logged in
 ```
 
 The page now restores the keypair session: `getCurrentUser()` returns the user,
@@ -107,12 +108,11 @@ identity. Keep the stored auth fields together so silent refresh works for long 
 
 ## Caveats
 
-- **Wallet / guest apps**: fully headless — the keypair signs, no human step.
+- **Wallet / guest apps**: fully headless - the keypair signs, no human step.
   This is the recommended setup for testable apps.
-- **Email login** uses hosted `loginWithRedirect` / `loginWithPopup`; the current
-  client does not export app-origin OTP helpers. An agent cannot read the OTP
+- **Email login** uses hosted `loginWithRedirect` / `loginWithPopup`. An agent cannot read the OTP
   email or drive the hosted page headlessly. Give the app a wallet/guest auth
-  method for test builds — that's the recommended path.
+  method for test builds - that's the recommended path.
 - Agents running **in Node** use `@bounded-sh/server`'s explicit `createWalletClient({ keypair })` and call that client's methods.
   This page is specifically for driving a **browser** as a signed-in user.
 

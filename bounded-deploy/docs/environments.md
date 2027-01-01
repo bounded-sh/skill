@@ -1,6 +1,6 @@
-# Environments — one policy file, many deploys
+# Environments - one policy file, many deploys
 
-**What's in here:** the `environments` block — a **client-side** (CLI-only)
+**What's in here:** the `environments` block - a **client-side** (CLI-only)
 construct that lets one `policy.json` drive several apps (preview, production, …),
 each with its own `appId`, its own constant values, its own schedule cadence, and
 its own subset of the policy's functions. The CLI resolves it and
@@ -15,12 +15,12 @@ Read only the line range you need.
 | Section | Subsections | Lines |
 |---|---|---|
 | [Shape](#shape) | - | L26-L73 |
-| [Usage](#usage) | - | L75-L106 |
-| [Staging + production, end to end](#staging--production-end-to-end) | - | L108-L162 |
-| [Per-environment schedule cadence](#per-environment-schedule-cadence) | - | L164-L209 |
-| [Environment-scoped functions](#environment-scoped-functions) | - | L211-L251 |
-| [Notes](#notes) | - | L253-L264 |
-| [Related](#related) | - | L266-L271 |
+| [Usage](#usage) | - | L75-L107 |
+| [Staging + production, end to end](#staging--production-end-to-end) | - | L109-L163 |
+| [Per-environment schedule cadence](#per-environment-schedule-cadence) | - | L165-L210 |
+| [Environment-scoped functions](#environment-scoped-functions) | - | L212-L246 |
+| [Notes](#notes) | - | L248-L256 |
+| [Related](#related) | - | L258-L263 |
 <!-- toc:end -->
 
 ## Shape
@@ -35,23 +35,23 @@ Read only the line range you need.
   "roles": { "admin": { "members": ["@const.ADMIN"], "read": "*" } },
   "spend/$id": {
     "rules": { "read": "@user.id != null", "create": "@user.id != null", "update": "false", "delete": "false" },
-    "fields": { "amount": "UInt" }, "tier": "durable",
+    "fields": { "amount": "UInt" },
     "invariants": [ { "type": "rollingSum", "name": "cap", "field": "amount", "windowSeconds": 86400, "limit": "@const.DAILY_CAP" } ]
   }
 }
 ```
 
 Each environment entry has:
-- `appId` — **required.** The bounded app this environment targets. An entry with
+- `appId` - **required.** The bounded app this environment targets. An entry with
   a missing or empty `appId` is refused before anything is overlaid, so a
   mistyped entry can never deploy env constants to a fallback app.
-- `constants` — values overlaid onto the top-level `constants` block (env wins;
+- `constants` - values overlaid onto the top-level `constants` block (env wins;
   unspecified keys keep the top-level default).
-- `schedules` — optional per-environment `schedule.every` overrides, see
+- `schedules` - optional per-environment `schedule.every` overrides, see
   [§ Per-environment schedule cadence](#per-environment-schedule-cadence).
 
 A function can also scope *itself* to a set of environments from the other side,
-with its own `environments` allowlist — see
+with its own `environments` allowlist - see
 [§ Environment-scoped functions](#environment-scoped-functions).
 
 The top-level `constants` block, and the collections' own `schedule.every`
@@ -87,12 +87,13 @@ What the CLI does for `--environment <name>`:
 3. **Drops** every function whose own `environments` allowlist excludes
    `<name>`, and removes that `environments` key from the functions it keeps.
 4. **Targets** `environments.<name>.appId` (an explicit `--app-id` still wins).
-5. **Strips** the `environments` block, then ships a NORMAL policy — server-side
+5. **Strips** the `environments` block, then ships a NORMAL policy - server-side
    `@const`/`@def` resolution ([constants-and-defs.md](../../bounded-backend/docs/constants-and-defs.md))
    inlines the now env-specific values.
 
-`bounded deploy`, `bounded tests run`, and `bounded functions deploy --all` run
-the same resolution, so what you test is what you ship.
+`bounded deploy` and `bounded functions deploy --all` run the same resolution.
+`bounded tests run` has no `--environment`: it tests the base constants with
+every function included.
 
 So one file gives preview and production **different admin members and different
 caps** with no flags and no copy-paste. Per-env `appId`s keep the two apps
@@ -190,10 +191,10 @@ Keys are collection keys, or the literal `"*"`:
 
 - `"*"` applies to **every** scheduled collection in the policy.
 - An **exact collection key wins** over `"*"`, so on staging the block above
-  leaves `sweeps/$id` at `5m` and moves `quotas/$quotaId` — every *other*
-  scheduled collection — to `15m`.
+  leaves `sweeps/$id` at `5m` and moves `quotas/$quotaId` - every *other*
+  scheduled collection - to `15m`.
 - `every` is the **only** field that can vary per environment. `run`, and any
-  other schedule field, is refused — an environment retunes a schedule, it never
+  other schedule field, is refused - an environment retunes a schedule, it never
   repoints one.
 
 The base policy's own `schedule.every` values stay untouched and remain what a
@@ -203,7 +204,7 @@ This is fail-closed on every axis, because a silently-ignored override would
 leave the base cadence running in an environment the author believed they had
 retuned:
 
-- a key matching **no** scheduled collection is an error, not a no-op — that is
+- a key matching **no** scheduled collection is an error, not a no-op - that is
   what catches a typo'd collection key;
 - `"*"` in a policy with **no** scheduled collections at all is an error;
 - a missing or empty `every` is an error.
@@ -238,17 +239,11 @@ so each way of losing it refuses instead:
 - a `schedule.run` naming a function that this environment stripped refuses,
   naming both the collection and the function, rather than shipping a dangling
   reference for the server to reject;
-- a **new** environment excludes the function until it is added to the list —
+- a **new** environment excludes the function until it is added to the list -
   the allowlist is the whole grant, there is no inherited default;
-- and `deploy` or `functions deploy --all` run **without**
-  `--environment` refuses outright as soon as any function carries an
-  `environments` key, naming the scoped functions. An env-blind deploy has no
-  environment to filter against, so rather than guess it makes you pick.
-
-That last rule is the one to remember when a previously-fine bare
-`bounded deploy ./policy.json` starts refusing: adding the first
-`environments` allowlist anywhere in the policy makes `--environment`
-mandatory for the whole file.
+- a run **without** `--environment` takes the entry whose `appId` is the target
+  app; when no entry names that app, the scoped functions are dropped, and with
+  no target app at all (`deploy --create`) the run refuses, naming them.
 
 ## Notes
 
@@ -256,16 +251,13 @@ mandatory for the whole file.
   constants, schedule cadence, and function set). Deploys target the normal
   Bounded API by default; you don't need any other flag to pick an endpoint.
 - The `environments` block is a CLI authoring convenience and never reaches the
-  API. Deploying without `--environment` strips it too — but see
-  [§ Environment-scoped functions](#environment-scoped-functions): a policy that
-  scopes any function refuses an env-blind deploy rather than stripping its way
-  past the question.
+  API.
 - Combine with `--constants NAME=value` for one-off CI overrides on top of the
   selected environment.
 
 ## Related
-- [constants-and-defs.md](../../bounded-backend/docs/constants-and-defs.md) — `@const`/`@def` resolution (the server-side half)
-- [roles.md](../../bounded-backend/docs/roles.md) — per-env admin via `@const.ADMIN`
-- [hooks-scheduled-webhooks.md](../../bounded-backend/docs/hooks-scheduled-webhooks.md) — the `schedule` block a `schedules` override retunes
-- [functions.md](../../bounded-backend/docs/functions.md) — the function spec an `environments` allowlist rides on
-- [cli-reference.md](cli-reference.md) — every flag on `deploy`
+- [constants-and-defs.md](../../bounded-backend/docs/constants-and-defs.md) - `@const`/`@def` resolution (the server-side half)
+- [roles.md](../../bounded-backend/docs/roles.md) - per-env admin via `@const.ADMIN`
+- [hooks-scheduled-webhooks.md](../../bounded-backend/docs/hooks-scheduled-webhooks.md) - the `schedule` block a `schedules` override retunes
+- [functions.md](../../bounded-backend/docs/functions.md) - the function spec an `environments` allowlist rides on
+- [cli-reference.md](cli-reference.md) - every flag on `deploy`

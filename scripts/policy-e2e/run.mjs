@@ -78,7 +78,7 @@ if (blocked) {
   process.exit(0)
 }
 
-// The CLI caches its keypair session in ~/.bounded/tokens.json with an optimistic
+// The CLI caches its keypair session in ~/.openapps/tokens.json with an optimistic
 // TTL that can outlive the real JWT expiry; a stale cache surfaces as
 // "dev-api 401: Error verifying auth token" on every request. Clearing the cache
 // makes the CLI re-mint non-interactively from the keypair credentials, so retry

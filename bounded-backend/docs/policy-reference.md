@@ -1,7 +1,7 @@
-# Policy Reference — `policy.json`
+# Policy Reference - `policy.json`
 
-**What's in here / when to read this:** the `policy.json` syntax reference —
-path templates, field types, the rule expression language, tiers, and every
+**What's in here / when to read this:** the `policy.json` syntax reference -
+path templates, field types, the rule expression language, and every
 config key. (Invariants: [invariants.md](invariants.md).)
 
 One JSON file defines the backend: collections, types, auth rules, side-effect
@@ -21,12 +21,12 @@ Read only the line range you need.
 | [Collections & path templates](#collections--path-templates) | - | L32-L54 |
 | [Fields](#fields) | `!` is enforced by the runtime | L56-L125 |
 | [Ownership fields](#ownership-fields) | - | L127-L155 |
-| [Rules & the expression language](#rules--the-expression-language) | Variables, Operators & literals, Plugin functions in rules, Semantic constraints the validator enforces | L157-L269 |
-| [Tiers](#tiers) | - | L271-L280 |
-| [Hooks](#hooks) | - | L282-L321 |
-| [Every accepted config key](#every-accepted-config-key) | Top-level blocks (alongside the collection keys), oApp mode and closed egress | L323-L441 |
-| [Error disclosure](#error-disclosure) | - | L443-L481 |
-| [Related](#related) | - | L483-L487 |
+| [Rules & the expression language](#rules--the-expression-language) | Variables, Operators & literals, Plugin functions in rules, Semantic constraints the validator enforces | L157-L267 |
+| [Tiers](#tiers) | - | L269-L272 |
+| [Hooks](#hooks) | - | L274-L312 |
+| [Every accepted config key](#every-accepted-config-key) | Top-level blocks (alongside the collection keys), oApp mode and closed egress | L314-L431 |
+| [Error disclosure](#error-disclosure) | - | L433-L471 |
+| [Related](#related) | - | L473-L477 |
 <!-- toc:end -->
 
 ## Collections & path templates
@@ -46,18 +46,18 @@ Segments alternate between a collection name and a `$variable` (the document id)
 ```
 
 - Collection names: letters and digits, starting with a letter.
-- Id segments: `$camelCase` (alphanumeric after `$`) — they become **path
+- Id segments: `$camelCase` (alphanumeric after `$`) - they become **path
   variables** usable in rules and invariants (`$tenantId == @user.address`).
 - Nesting encodes ownership: a write to `tenants/t1/invoices/i9` binds
   `$tenantId = "t1"` for every rule on that template.
-- Two templates may not collide modulo variable names — `users/$a` and `users/$b`
+- Two templates may not collide modulo variable names - `users/$a` and `users/$b`
   together is a deploy error.
 
 ## Fields
 
 `fields` maps names to types. Names start with a letter and contain only
 alphanumerics and underscores; `id`, `pathId`, and the entire
-**leading-underscore (`_*`) namespace** are reserved for system fields — `_id`,
+**leading-underscore (`_*`) namespace** are reserved for system fields - `_id`,
 the timestamps `_createdAt` / `_updatedAt` / `_createdBy`, and on-chain
 transaction metadata stamped on confirmation (`_transaction_hash`,
 `_block_number`, `_modified_date`, …). You can read these but never declare or
@@ -79,15 +79,15 @@ at deploy.
 
 > **`Bool`, not `Boolean`.** `deploy` rejects `"Boolean"` with
 > `unrecognized data type "Boolean"`. There is no `Number`, `Timestamp`, or
-> `Date` scalar — model timestamps as `UInt` (Unix seconds) and lists as
+> `Date` scalar - model timestamps as `UInt` (Unix seconds) and lists as
 > sub-collections.
 
 Suffixes compose with every base type:
 
-- `?` — optional (`String?`)
-- `!` — **readonly after create** (`String!`) — a create sets the field once and
+- `?` - optional (`String?`)
+- `!` - **readonly after create** (`String!`) - a create sets the field once and
   the runtime rejects any later update that changes it (see below).
-- `!?` — both (`String!?`)
+- `!?` - both (`String!?`)
 
 There are **no array or object field types**. Model a list as a sub-collection.
 
@@ -112,7 +112,7 @@ this, though one is harmless:
 
 Fields that typically want `!`: identity/ownership (`owner`, `author`,
 `creator`), creation timestamps (`createdAt`), and any set-once key. Note: a
-tenant-tag field bound by a `tenantTag` invariant does **not** need `!` — the
+tenant-tag field bound by a `tenantTag` invariant does **not** need `!` - the
 invariant rebinds it on every write.
 
 Onchain update payloads are patches.
@@ -163,8 +163,8 @@ false rule rejects with `403` + a trace. **An omitted rule defaults to deny.**
 "rules": {
   "read":   "@user.id != null && @data.ownerId == @user.id",
   "create": "@user.id != null && @newData.ownerId == @user.id",
-  "update": "@data.ownerId == @user.id && @newData.ownerId == @data.ownerId",
-  "delete": "@data.ownerId == @user.id"
+  "update": "@user.id != null && @data.ownerId == @user.id && @newData.ownerId == @data.ownerId",
+  "delete": "@user.id != null && @data.ownerId == @user.id"
 }
 ```
 
@@ -172,17 +172,17 @@ false rule rejects with `403` + a trace. **An omitted rule defaults to deny.**
 
 | Variable | Meaning | Restrictions |
 |---|---|---|
-| `@user.id` | **Universal principal** — always present for any authenticated user (JWT `custom:userId`, falling back to the wallet address). Use for ownership, membership, roles, identity-sets. `null` when unauthenticated. | offchain only |
-| `@user.address` | A **real wallet**. Present for wallet logins and, **by default, for supported email/social logins too** - Bounded eagerly provisions an embedded Turnkey wallet on first login and stamps its address into the session token. `null` only for a phone/text-only session (no verified email claim), an `auth.wallets: false` app, the legacy lazy `authMode: "bounded"` path before a wallet exists, and when the wallet-config lookup fails. Use for onchain/wallet semantics. | — |
+| `@user.id` | **Universal principal** - always present for any authenticated user (JWT `custom:userId`, falling back to the wallet address). Use for ownership, membership, roles, identity-sets. `null` when unauthenticated. | offchain only |
+| `@user.address` | A **real wallet**. Present for wallet logins and, **by default, for supported email/social logins too** - Bounded eagerly provisions an embedded Turnkey wallet on first login and stamps its address into the session token. `null` only for a phone/text-only session (no verified email claim), an `auth.wallets: false` app, the legacy lazy `authMode: "bounded"` path before a wallet exists, and when the wallet-config lookup fails. Use for onchain/wallet semantics. | - |
 | `@user.email` | Verified, lowercased email; `null` for wallet/guest logins. | offchain only |
 | `@user.isAnonymous` | Strict boolean; `true` only for guest tokens. Gate with `== false` (no unary `!` on special vars). | offchain only |
 | `@origin.kind` | **Platform-set call provenance**, unforgeable and never supplied by the client. **Always set.** Common values include `'live'` for a live tick and `'user'` for a direct end-user/SDK call. | offchain only |
 | `@origin.path` / `@origin.module` / `@origin.room` / `@origin.tick` | The live/dispatch source detail; **`null` when not applicable** (e.g. all null for `kind:'user'`). Gate `@origin.module` together with `@origin.kind == 'live'`. | offchain only |
 | `@data.field` | Existing document | **not** in `create` rules |
 | `@newData.field` | Incoming document | **not** in `delete` rules |
-| `@time.now` | Server time (seconds) | — |
+| `@time.now` | Server time (seconds) | - |
 | `@contract.address` | The deployed Bounded Solana program-ID sentinel; supported built-in plugins may resolve it to the app escrow PDA | Solana/Poofnet |
-| `$pathVariable` | Any variable from the path template | — |
+| `$pathVariable` | Any variable from the path template | - |
 | `get(/path)` | Read another doc, **pre-transaction** state | unquoted path, leading `/`; literal segments use letters, digits, or `_` |
 | `getAfter(/path)` | Read another doc, **post-batch (staged)** state | not in `read` rules |
 
@@ -190,16 +190,15 @@ false rule rejects with `403` + a trace. **An omitted rule defaults to deny.**
 Never write a client-computed "now" (`Date.now()/1000`) into a field a rule
 compares against `@time.now`: with `field <= @time.now` an ACCURATE client
 clock stamps a value the rule clock has not reached yet and the write is
-DENIED — intermittently, per second-boundary alignment, worst on a session's
-first writes (measured live 2026-07-29; retries mask it and users see decline
-noise). `field == @time.now` only ever passes when both clocks share a second.
+DENIED - intermittently, per second-boundary alignment, worst on a session's
+first writes. `field == @time.now` only ever passes when both clocks share a second.
 The fix is always `serverTimestamp()` (exported from `@bounded-sh/client`,
 `/server`, and `/core`): the platform stamps the field in seconds, so it agrees
 with `@time.now` by construction and cannot be forged. Keep a rule bound like
-`@newData.at <= @time.now && @newData.at + 60 >= @time.now` anyway — it
+`@newData.at <= @time.now && @newData.at + 60 >= @time.now` anyway - it
 constrains a modified client that writes a literal instead of the sentinel.
 
-`get(/users/$userId).role` — property access chains off the call. `@data` /
+`get(/users/$userId).role` - property access chains off the call. `@data` /
 `@newData` must reference a specific field (`@data.foo`, never bare `@data`).
 Literal `get()` and `getAfter()` path segments are expression tokens, not quoted document-key strings.
 Use only ASCII letters, digits, and `_` for a literal segment.
@@ -209,15 +208,14 @@ There is no documented quoted-segment escape for these expression paths.
 
 `@contract.address` does not directly expose the app escrow PDA.
 A direct policy query returns the deployed Bounded program ID.
-The `@AccountPlugin.getAccountAddress(@contract.address)` composition is unsupported on the current deployed Devnet runtime.
-For the current Devnet program, bind `openTv7fbpYSseNHYmCZFZ1CZgj4r8D9fKNgEz1qo6F` as the string argument instead, and see [policy-primitives.md](../../bounded-onchain/docs/policy-primitives.md#contractaddress-is-a-sentinel-not-the-escrow-address) before using the result in a raw CPI account meta.
+The `@AccountPlugin.getAccountAddress(@contract.address)` composition is unsupported on Devnet:
+bind `openTv7fbpYSseNHYmCZFZ1CZgj4r8D9fKNgEz1qo6F` as the string argument instead, and see [policy-primitives.md](../../bounded-onchain/docs/policy-primitives.md#contractaddress-is-a-sentinel-not-the-escrow-address) before using the result in a raw CPI account meta.
 
 > **Identity: use `@user.id` for ownership, `@user.address` for wallets.**
 > `@user.id` is the universal principal and is present for every authenticated
 > user, on every protocol, which is why it is the right key for ownership and
 > membership. `@user.address` is a wallet: an email/social login does get one by
-> default (an eagerly provisioned embedded Turnkey wallet), so an ownership rule
-> keyed on it is no longer an automatic lockout of email users - but it is still
+> default (an eagerly provisioned embedded Turnkey wallet), but it is
 > `null` for a phone-only session, an `auth.wallets: false` app, the legacy lazy
 > `authMode: "bounded"` path, and on a wallet-config lookup failure. Guard
 > auth-required offchain rules with `@user.id != null`; inside `onchain: true`
@@ -229,7 +227,7 @@ For the current Devnet program, bind `openTv7fbpYSseNHYmCZFZ1CZgj4r8D9fKNgEz1qo6
 > supported. See [constants-and-defs.md](constants-and-defs.md) and
 > [roles.md](roles.md).
 
-> **`@origin.*` is offchain-only — forbidden in `onchain:true` rules**, same as
+> **`@origin.*` is offchain-only - forbidden in `onchain:true` rules**, same as
 > `@user.id`. It's platform-set provenance for live ticks and dispatch, so a function
 > can gate to *only its own game's tick*:
 > `"auth": "@origin.kind == 'live' && @origin.module == 'arena'"`. See
@@ -240,7 +238,7 @@ For the current Devnet program, bind `openTv7fbpYSseNHYmCZFZ1CZgj4r8D9fKNgEz1qo6
 
 - Logic: `&&`, `||`; comparisons `==` `!=` `<` `<=` `>` `>=`.
 - Arithmetic: `+` `-` `*` `//` (integer division) `**`. **Plain `/` is reserved
-  for paths — using it for division is a validation error.**
+  for paths - using it for division is a validation error.**
 - Literals: numbers (decimals only on offchain collections), quoted strings
   (`"..."` or `'...'`), `true`, `false`, `null`.
   Backticks are not a string form - the runtime grammar cannot parse one, so a
@@ -252,7 +250,7 @@ For the current Devnet program, bind `openTv7fbpYSseNHYmCZFZ1CZgj4r8D9fKNgEz1qo6
 - **No ternary, no switch, and `+` is arithmetic only.** Branch with
   `(cond && A) || (!cond && B)` chained. Join strings with
   `@StringUtils.concat(a, b, ...)`. Build paths by embedding variables
-  directly: `get(/teams/@newData.teamId/members/@user.address)`.
+  directly: `get(/teams/@newData.teamId/members/@user.id)`.
 
 ### Plugin functions in rules
 
@@ -264,25 +262,19 @@ depend on the deployment; the validator rejects unknown identifiers.
 
 - `@data` cannot appear in `create` rules (nothing exists yet); `@newData` cannot
   appear in `delete` rules (nothing is being written).
-- Collections declared `"onchain": true` must use `"read": "true"` — onchain data
+- Collections declared `"onchain": true` must use `"read": "true"` - onchain data
   is public and the validator rejects pretending otherwise.
 - Onchain rules cannot `get()` an offchain collection.
 
 ## Tiers
 
-| Tier | Semantics | Use for |
-|---|---|---|
-| `durable` | Committed before the caller sees success. **Required** for `rollingSum` and materialized/sharded conservation. | money, ledgers, anything an invariant protects |
-| `checkpointed` | Interval-batched to storage; bounded loss window on hard failure. | high-write app state, presence, counters |
-| `ephemeral` | In-memory only; gone on restart; fastest. | game ticks, cursors, transient rooms |
-
-Declaring `rollingSum` (or `materialized`/`sharded` conservation) on a non-durable
-collection is a **deploy error**, never a silent downgrade.
+`tier` accepts `"durable"`, `"checkpointed"` or `"ephemeral"`. All three mean the same: the
+write is committed before the caller sees success.
 
 ## Hooks
 
 `hooks.offchain` / `hooks.onchain` attach side effects to `create`/`update`/`delete`.
-Offchain hooks call **offchain** plugins — chiefly `@DocumentPlugin`:
+Offchain hooks call **offchain** plugins - chiefly `@DocumentPlugin`:
 
 ```json
 "hooks": {
@@ -300,12 +292,11 @@ Offchain hooks call **offchain** plugins — chiefly `@DocumentPlugin`:
 Onchain hooks (on `"onchain": true` collections) call onchain plugins like
 `@TokenPlugin.transfer(...)`. **An onchain plugin in an offchain hook is rejected.**
 
-Hooks also include `tick` and `scheduled` groups, plus an `enforceRules` flag —
+Hooks also include a `scheduled` group, plus an `enforceRules` flag -
 full treatment in [hooks-scheduled-webhooks.md](hooks-scheduled-webhooks.md):
 
 ```json
 "hooks": {
-  "tick":      { "advance": "@DocumentPlugin.updateField(\"rooms/sys\", \"tick\", \"1\")" },
   "scheduled": { "resetQuota": "@DocumentPlugin.updateField(\"quotas/g\", \"used\", \"0\")" },
   "enforceRules": false
 }
@@ -322,7 +313,7 @@ expression aborts the whole Solana write atomically (see
 
 ## Every accepted config key
 
-The validator accepts exactly these keys on a collection (anything else is
+Keys a collection accepts (an unknown key is
 rejected):
 
 | Key | Shape | Doc |
@@ -330,26 +321,25 @@ rejected):
 | `fields` | `{ name: Type }` | this doc |
 | `rules` | `{ read, create, update, delete }` | this doc |
 | `requiresInBatch` | `["other/doc"]` for every mutation, or `{ create?, update?, delete? }` arrays of required companion document paths. Enforced on client data-plane batches with `403 incomplete_batch`; path variables must be bound by this collection's template | [data-plane.md](data-plane.md#require-companion-writes-with-requiresinbatch) |
-| `tier` | `"durable" \| "checkpointed" \| "ephemeral"` | this doc |
-| `errorDisclosure` | `"full" \| "minimal"` — how much of a rejection reason reaches the client | [§ Error disclosure](#error-disclosure) |
+| `tier` | `"durable" \| "checkpointed" \| "ephemeral"` (no effect) | this doc |
+| `errorDisclosure` | `"full" \| "minimal"` - how much of a rejection reason reaches the client | [§ Error disclosure](#error-disclosure) |
 | `invariants` | array of invariant objects | [invariants.md](invariants.md) |
 | `onchain` | boolean | [invariants.md](invariants.md#onchain-coverage) |
-| `hooks` | `{ offchain, onchain, tick, scheduled, enforceRules }` | [hooks-scheduled-webhooks.md](hooks-scheduled-webhooks.md) |
+| `hooks` | `{ offchain, onchain, scheduled, enforceRules }` | [hooks-scheduled-webhooks.md](hooks-scheduled-webhooks.md) |
 | `enforceRules` | boolean (collection-level) | [hooks-scheduled-webhooks.md](hooks-scheduled-webhooks.md) |
 | `schedule` | `{ every, run }` or an array of them. `every` (never `run`) can be retuned per environment | [hooks-scheduled-webhooks.md](hooks-scheduled-webhooks.md), [environments.md](../../bounded-deploy/docs/environments.md) |
 | `dueRows` | `{ run, onComplete?, doneField? }` | [hooks-scheduled-webhooks.md](hooks-scheduled-webhooks.md) |
 | `webhooks` | `[{ url, on: [...] }]` | [hooks-scheduled-webhooks.md](hooks-scheduled-webhooks.md) |
-| `indexes` | `["field", ["f1","f2"], [["score",-1]]]` — pre-build ranked-query indexes at deploy (auto-indexing covers undeclared ones lazily) | [trending-feeds.md](trending-feeds.md) |
+| `indexes` | `["field", ["f1","f2"], [["score",-1]]]` - pre-build ranked-query indexes at deploy (auto-indexing covers undeclared ones lazily) | [trending-feeds.md](trending-feeds.md) |
 | `search` | `{ fields: [...] }` | [files-and-search.md](files-and-search.md) |
 | `queries` | `{ name: { returnType, query } }` | [queries.md](queries.md) |
-| `session` | `{ settleTo, settleFrom, settleRule, checkpointSeconds, tick }` | [realtime-and-games.md](realtime-and-games.md) |
+| `session` | `{ live, intentRule, settleTo, settleFrom, settleRule, checkpointSeconds }` | [live-runtime.md](live-runtime.md) |
 | `relationships` | `{ name: { type, collection, ... } }` | [queries.md](queries.md) |
-| `type` | `"llm" \| "api" \| "storage"` | [files-and-search.md](files-and-search.md) |
-| `service` / `model` / `prompt` | strings (for `type:"api"`/`"llm"`) | [files-and-search.md](files-and-search.md) |
+| `type` | `"storage"` | [files-and-search.md](files-and-search.md) |
 | `isPassthrough` | boolean (onchain). Pays **0 document rent** (no Document PDA stored on chain), still runs all onchain `rules` and `hooks`, and is mirrored offchain. **Every write is a `create`** (no onchain update/delete) and later onchain rules/hooks **cannot `get()`** it (only same-tx `getAfter()` sees it). Use for action/event rows; for stored docs whose rent returns to `funder` on `delete` while keeping history, see `keepRecordOnDelete` | [onchain.md](../../bounded-onchain/docs/onchain.md#passthrough-collections-ispassthrough-true-vs-stored-docs-and-rent) |
 | `isRevealPath` | boolean (onchain). **Pins the collection's whole shape** - onchain, EMPTY fields, and a create rule that is exactly `@OraclePlugin.getRandomNumber($id, 0, 1) == 0`; `create: "false"` and a declared `randomness` field are both rejected at deploy | [../../bounded-onchain/docs/randomness.md](../../bounded-onchain/docs/randomness.md) |
-| `keepRecordOnDelete` | boolean. A deleted document stays readable: a single-document read returns its newest deleted version stamped `_deletedAt`, while rules, lists and subscriptions see it as absent. Not allowed with `tier: "ephemeral"`; removing it discards the kept versions on deploy | [data-plane.md](data-plane.md#keep-deleted-records-with-keeprecordondelete) |
-| `description` / `operationDetails` / `functionDescription` | docstrings | — |
+| `keepRecordOnDelete` | boolean. A deleted document stays readable: a single-document read returns its newest deleted version stamped `_deletedAt`, while rules, lists and subscriptions see it as absent. Removing it discards the kept versions on deploy | [data-plane.md](data-plane.md#keep-deleted-records-with-keeprecordondelete) |
+| `description` / `operationDetails` / `functionDescription` | docstrings | - |
 
 ### Top-level blocks (alongside the collection keys)
 
@@ -364,12 +354,12 @@ never treated as path templates:
 | `oapp` | Optional literal `true` only. Enables the v1 oApp static restrictions from the first deploy; omit the key for a regular app. | [openapps](../../openapps/SKILL.md) |
 | `boundaries` | `{ egress?, browser? }` - `boundaries.egress` declares locked server/function egress allow-lists; `boundaries.browser` declares browser CSP restricting what the app's own pages may reach. | [§ oApp mode and closed egress](#oapp-mode-and-closed-egress), [browser-boundary.md](browser-boundary.md) |
 | `governance` | `{ upgrade }` - onchain policy upgrade governance (immutable or controller-governed policy, manifest root; runtime v3). | [onchain.md](../../bounded-onchain/docs/onchain.md#policy-upgrade-governance-runtime-v3) |
-| `access` | Control-plane roles and permissions (collaborators, custom/external roles, reserved sets `__owners__`, `__admins__`, `__developers__`, `__viewers__`). | [access-control.md](access-control.md) |
+| `access` | Control-plane roles and permissions (collaborators, custom roles, reserved sets `__owners__`, `__admins__`, `__developers__`, `__viewers__`). | [access-control.md](access-control.md) |
 | `roles` | `{ name: { members, read?, write? } }` - strictly scoped cross-collection data-plane grants | [roles.md](roles.md) |
-| `constants` | `{ NAME: string\|number\|bool }` — values for `@const.NAME` | [constants-and-defs.md](constants-and-defs.md) |
-| `defs` | `{ name: "rule fragment" }` — reusable `@def.name` fragments | [constants-and-defs.md](constants-and-defs.md) |
-| `errorDisclosure` | `"full" \| "minimal"` — policy-global default for rejection-reason detail (per-collection wins) | [§ Error disclosure](#error-disclosure) |
-| `environments` | `{ name: { appId, constants, schedules } }` — **CLI-only**, resolved client-side | [environments.md](../../bounded-deploy/docs/environments.md) |
+| `constants` | `{ NAME: string\|number\|bool }` - values for `@const.NAME` | [constants-and-defs.md](constants-and-defs.md) |
+| `defs` | `{ name: "rule fragment" }` - reusable `@def.name` fragments | [constants-and-defs.md](constants-and-defs.md) |
+| `errorDisclosure` | `"full" \| "minimal"` - policy-global default for rejection-reason detail (per-collection wins) | [§ Error disclosure](#error-disclosure) |
+| `environments` | `{ name: { appId, constants, schedules } }` - **CLI-only**, resolved client-side | [environments.md](../../bounded-deploy/docs/environments.md) |
 
 `constants`/`defs` are resolved at compile time (deploy) so rules carry
 only literals; the top-level `environments` block and each function's own
@@ -405,7 +395,7 @@ External egress is fully closed when every declared entry has an empty `allow` a
 Each egress entry accepts `id`, optional `title` and `description`, an `allow` array, and literal `"mode": "locked"`.
 Nonempty `allow` values are exact hostnames, `*.suffix` wildcards, or `service:<name>` integration ids.
 A `service:<name>` id is a capability grant, not a host: it enables `ctx.services` and never widens raw `fetch` or `ctx.browser`.
-On an oApp, an allow list that carries only `service:` grants (the starter shape: `service:cap` and `service:x402`) is therefore closed for hosts exactly like an empty allow list, and the runtime refuses every outside destination; on a regular app a service-only list leaves raw `fetch` unrestricted, as before.
+On an oApp, an allow list that carries only `service:` grants (the starter shape: `service:cap` and `service:x402`) is therefore closed for hosts exactly like an empty allow list, and the runtime refuses every outside destination; on a regular app a service-only list leaves raw `fetch` unrestricted.
 
 #### Per-function egress
 
@@ -424,7 +414,7 @@ may reach:
 
 `boundaries.egress` is a **ceiling**, not a default a function may exceed. A
 function can only ever narrow it: the app-wide list is the app's published promise
-about where it can reach — on an oApp it is rendered in the constitution — so a
+about where it can reach - on an oApp it is rendered in the constitution - so a
 function naming a host the app never declared would make that promise false. That
 policy is **refused at deploy**, and the offending host is named in the error; the
 dispatcher additionally drops it at runtime, fail-closed.
@@ -438,7 +428,7 @@ share one allow-list, and with a single app-wide list they necessarily do.
 oApp mode is sticky.
 Once an app's deployed policy carries `"oapp": true`, every later policy deploy inherits the flag automatically when the incoming policy omits the key, and the oApp checks run against the incoming policy (a deploy that drops the egress boundary is rejected with an `oapp mode:` error).
 There is deliberately no removal path in v1.
-Apps provisioned through the create flow with `oapp: true` start in oApp mode, and commissioned build children (create and fork runs) inherit oApp mode from the commissioning source app's deployed policy.
+Apps created with `oapp: true` start in oApp mode.
 
 ## Error disclosure
 
@@ -455,9 +445,9 @@ client**. It never changes enforcement, and never hides anything from the owner.
   `decline.boundary.cause` when present. The formula, numeric limit, raw message,
   failed-rule trace, and rule expression are **not** sent.
 
-**Resolution — most specific wins:** per-collection `errorDisclosure` > policy-global
+**Resolution - most specific wins:** per-collection `errorDisclosure` > policy-global
 `errorDisclosure` > **env default**. The env default is **`minimal` in production**
-and **`full` everywhere else** (local/dev) — so you debug freely locally and prod
+and **`full` everywhere else** (local/dev) - so you debug freely locally and prod
 is locked down with zero config.
 
 **The full reason always stays in the decision log**, regardless of disclosure
@@ -482,6 +472,6 @@ category clients can branch on **even in minimal mode**:
 
 ## Related
 
-- [policy-generation-guide.md](policy-generation-guide.md) — turning a description into a policy
-- [invariants.md](invariants.md) — declaring the boundaries
-- [data-plane.md](data-plane.md) — writing against the deployed policy
+- [policy-generation-guide.md](policy-generation-guide.md) - turning a description into a policy
+- [invariants.md](invariants.md) - declaring the boundaries
+- [data-plane.md](data-plane.md) - writing against the deployed policy

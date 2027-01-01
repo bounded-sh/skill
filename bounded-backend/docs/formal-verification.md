@@ -10,26 +10,15 @@ Without `--experimental` the command refuses and points back to `bounded tests r
 ## What it checks
 
 - **Rule properties** per collection: each write rule is satisfiable, requires an authenticated caller (no `null == null` ownership match), is not trivially true, preserves `!` fields, and read rules use no `getAfter()`.
-- **Invariant algebra**: `conserve`, `rollingSum` (including per-partition and onchain epoch-bucket forms), `tenantTag`, `tenantEdge`, and scalar `bound`.
-  `flowBound`, `windowSum`, and `.values`-map `bound` declarations are reported as runtime-enforced advisories with proof status `UNKNOWN`; they are never counted as proved.
 - **Function auth**: a function that declares `actAs` must have an `auth` rule that implies an admin gate (`get(/__admins__/@user.id) != null`, `get(/__owners__/@user.id) != null`, or an app-data `admins/$userId` membership).
-- **Onchain transaction size** for the protocol named by `--protocol`, the same estimate deploy validation applies.
-- **Attestations and public-read declarations** under the `proofs` key (below).
+- **Transfer-authority and public-read declarations** under the `proofs` key (below).
 
 ## Reading a report
 
-Verdicts per obligation:
-
-- `PROVED`: holds over every input the model admits.
-- `DISPROVED`: a concrete counterexample exists and the report prints the assignment.
-- `UNKNOWN`: structurally valid, runtime-enforced, no SMT obligation discharged.
-- `UNSUPPORTED`: the engine cannot prove that obligation.
-
-In `--json` (schema version 4) each check carries `blocking`, independent of `proofStatus`.
-`passed` and `safeToDeploy` report the verify run's result (deploy does not read them); `status` (`PROVEN`, `DISPROVED`, `INVALID`, `UNPROVEN`) reports completeness.
-A `DISPROVED` with `blocking: false` is an advisory, not a correction.
-Advisories never fail the run: literal `false` rules (the intentional deny idiom), public `read: "true"` rules, the strict-ownership check on a rule that admits another participant, runtime-only invariants, and bare-string attestations.
-Rerunning unchanged policy cannot resolve an advisory.
+`--json` (schema version 5) reports `status` (`PASSED`, `FAILED`, or `INVALID` when the policy itself does not validate), `passed`, `counts`, and one entry per check in `details`.
+`passed` and `safeToDeploy` report the verify run's result; deploy does not read them.
+A failed check carries `blocking: true`; a check the search could not decide counts as failed.
+A check with `blocking: false` is a note, not a correction, and rerunning unchanged policy cannot resolve it.
 
 The two counterexamples you will meet most:
 
@@ -78,7 +67,7 @@ Name a collection here when a conditional read is intentionally public for a sub
   "proofs": { "publicReads": ["launches/$slug"] },
   "launches/$slug": {
     "fields": { "visibility": "String", "owner": "String" },
-    "rules": { "read": "@doc.visibility == 'public' || @doc.owner == @user.id" }
+    "rules": { "read": "@data.visibility == 'public' || @data.owner == @user.id" }
   }
 }
 ```
@@ -87,51 +76,9 @@ Use exact declared collection paths, each once; do not list a literal `true` or 
 The runtime read rule still decides what is visible.
 An oApp's APO request also reads this list as declared intent when its privacy classification meets a conditional read surface it cannot classify from the rule alone.
 
-### `proofs.attestations`
+## Flags
 
-Global, policy-wide claims with a human `claim` and a machine `kind`:
-
-| `kind` | Claim | Params |
-|---|---|---|
-| `roleGatedRead` | only the declared role or typed actors can read `scope` or `field` | exactly one of flat `role` or typed `actors`, plus `scope` or `field` |
-| `authorityClosure` | membership of `roleScope` only grows through gated additions | `roleScope` (flat `<collection>/$docId` only), optional `initialMember` |
-| `rollingSum` | a windowed cap holds globally | `scope`, `field`, `windowSeconds`, `limit`, optional `scopeVariable` |
-
-```json
-{
-  "proofs": {
-    "attestations": [
-      { "claim": "the admin set only grows through existing admins", "kind": "authorityClosure", "roleScope": "admins/$userId", "initialMember": "@const.FOUNDER" },
-      { "claim": "only members of an org can read that org's tasks", "kind": "roleGatedRead", "scope": "tenants/$tenantId/tasks/$taskId",
-        "actors": [{ "kind": "role", "scope": "tenants/$tenantId/members/$memberId", "principal": "id", "field": "active" }] }
-    ]
-  }
-}
-```
-
-A bare string (`"attestations": ["no agent can exceed its daily spend cap"]`) is a visible TODO reported as `UNSUPPORTED`; it proves nothing.
-`authorityClosure` accepts only a flat role scope; a nested `tenants/$tenantId/members/$memberId` is rejected, so keep a flat `admins/$userId` registry when you want that claim.
-Hook, function, tick, and scheduled outputs stay outside a `roleGatedRead` proof, and an `onchain: true` scope is public-chain storage that no read rule can make private.
-
-## `--operation`
-
-The default `verifyForDeploy` proves the whole policy (the name is historical; deploy does not run it). The others probe one expression:
-
-| `--operation` | Needs | Proves |
-|---|---|---|
-| `checkTautology` | `--expression` | the expression is always true |
-| `checkContradiction` | `--expression` | the expression is always false |
-| `checkSatisfiability` | `--expression` | the expression can be true |
-| `checkImplication` | `--rule` + `--property` | the rule implies the property |
-
-```bash
-bounded verify --experimental ./policy.json --app-id <id> \
-  --operation checkImplication \
-  --rule '@user.id != null && @newData.amount <= 100' \
-  --property '@newData.amount <= 100'
-```
-
-`--verbose` prints every obligation; `--constants` and `--environment` resolve the policy exactly as deploy does.
+`--verbose` prints every check; `--constants NAME=value` and `--environment` resolve the policy exactly as deploy does.
 
 ## Related
 

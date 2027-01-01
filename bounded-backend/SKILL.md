@@ -27,10 +27,10 @@ Building one of the five most common app shapes? Take the [quick path](docs/quic
 
 | Task or term | Read |
 |---|---|
-| One-screen syntax & policy design checklist: field types, tiers, variables, operators, top-level blocks, `isPassthrough`, where logic goes | [policy cheat sheet](docs/policy-cheat-sheet.md) |
+| Writing or changing a policy: shape, field types, variables, operators, `isPassthrough`, onchain or offchain, live-policy changes, local tests, refusals | [policy cheat sheet](docs/policy-cheat-sheet.md) |
 | Generate or repair a policy from an app description | [policy generation](docs/policy-generation-guide.md) |
 | Complete policy examples by intent (marketplace, escrow, vaults, staking, tokens) | [examples index](docs/examples.md) |
-| Worked multi-collection policies (team SaaS, marketplace, realtime game) | [examples](docs/policy-examples.md) |
+| Worked multi-collection policies (team SaaS, marketplace) | [examples](docs/policy-examples.md) |
 | Rule recipes: owner-only, admin-or-owner, membership, time windows, validation, immutable fields, atomic batches | [access patterns](docs/access-patterns.md) |
 | Rules, fields, expressions, `@user`, `@data`, `@newData`, `@time`, `get()`, `getAfter()`, ownership | [policy reference](docs/policy-reference.md) |
 | Caps, balances, supply, tenant isolation, bounds; `rollingSum`, `windowSum`, `flowBound`, `conserve`, `tenantTag`, `tenantEdge`, `bound` | [invariants](docs/invariants.md) |
@@ -52,7 +52,6 @@ Building one of the five most common app shapes? Take the [quick path](docs/quic
 | Card payments, `service:card`, `CARD_CHECKOUT`, `CARD_MANAGE`, Stripe Connect, subscriptions, refunds, disputes | [card payments](docs/card-payments.md) |
 | `ctx.browser`, headless browser from a function, `@const.AGENT` | [ctx.browser](docs/functions-ctx-browser.md) |
 | `ctx.enqueue`, background jobs, queues, replay identity | [ctx.enqueue](docs/functions-ctx-enqueue.md) |
-| `ctx.build`, governed app/image/video builds, `mediaSlots` | [ctx.build](docs/functions-ctx-build.md) |
 | Start simple and graduate to functions | [function graduation](docs/functions-graduation.md) |
 | User-owned provider API keys | [secrets](docs/secrets.md) |
 | Schedules, `dueRows`, hooks, webhooks, `verifyWebhook` | [scheduled hooks and webhooks](docs/hooks-scheduled-webhooks.md) |
@@ -69,7 +68,7 @@ Building one of the five most common app shapes? Take the [quick path](docs/quic
 | Keeping deleted records readable, `keepRecordOnDelete`, `_deletedAt`, `delete` rent reclaim, `isPassthrough` | [data plane](docs/data-plane.md#keep-deleted-records-with-keeprecordondelete) · [passthrough & rent](../bounded-onchain/docs/onchain.md#passthrough-collections-ispassthrough-true-vs-stored-docs-and-rent) |
 | Queries, pagination, `queryAggregate`, `count`, filters, missing vs `null`, `$exists`, sort, cursor | [queries](docs/queries.md) |
 | Files, `setFile`, storage, full-text search | [files and search](docs/files-and-search.md) |
-| Realtime rooms; `session.tick`, `settleTo`, `settleFrom`, fog-of-war views | [realtime and games](docs/realtime-and-games.md) |
+| Realtime rooms; `settleTo`, `settleFrom`, fog-of-war views | [realtime and games](docs/realtime-and-games.md) |
 | Native live modules; `session.live`, `tick`, `views`, `@effect`, `live.intent` | [live runtime](docs/live-runtime.md) |
 | Input cadence, interpolation, prediction | [realtime netcode](docs/realtime-netcode.md) |
 | AI NPCs / AI players | [AI NPCs](docs/ai-npcs.md) |
@@ -80,7 +79,7 @@ Building one of the five most common app shapes? Take the [quick path](docs/quic
 |---|---|
 | Owners, collaborators, scoped admins | [admin and ownership](docs/admin-and-ownership.md) |
 | Top-level `roles`, `members`, `read:"*"`, read/write scopes | [roles](docs/roles.md) |
-| `access`, custom/external roles, `__owners__`, `__admins__`, `__developers__`, `__viewers__` | [access control](docs/access-control.md) · [identity and logs](docs/identity-and-logs.md) |
+| `access`, custom roles, `__owners__`, `__admins__`, `__developers__`, `__viewers__` | [access control](docs/access-control.md) · [identity and logs](docs/identity-and-logs.md) |
 | Service keys, payout bots, backend identities, `runAs`, `actAs`, `@origin`, `ctx.origin` | [service keys](docs/service-keys.md) · [principals and origins](docs/principals-and-origins.md) |
 | Concrete allow/deny tests; `policy-tests/*.json`, `bounded tests run/push/list/pull` | [policy tests](docs/policy-tests.md) |
 | End-to-end tests for authenticated apps | [testing authed apps](docs/testing-authed-apps.md) |
@@ -94,12 +93,12 @@ Building one of the five most common app shapes? Take the [quick path](docs/quic
 | `500 rule_evaluation_failed` | Rule could not be evaluated - nothing read/written; not a denial or retryable conflict. Inspect `bounded decisions` (`decision: error`). |
 | `409` + invariant name | Transaction would violate an invariant. Fix state or policy. |
 | `403 incomplete_batch` | Missing companion paths declared in `requiresInBatch`. Submit the complete `setMany`. |
-| Deploy validation error | Policy rejected before changes; fix syntax, types, tier/invariant pairing, constants, or expressions as named. |
+| Deploy validation error | Policy rejected before changes; fix syntax, types, constants, or expressions as named. |
 
 ## Rules Of Thumb
 
 - Use `@user.id` for ownership/membership; `@user.address` only for wallet/onchain semantics.
-- Denied reads return empty `200`. `get()` inside policy-test `expect` skips read rules, so prove denied reads with a second real session; use `shouldFail` for writes/deletes.
+- Denied reads return empty `200`. `get()` inside policy-test `expect` skips read rules, so prove denied reads with a `read` step; `shouldFail` marks the expected denial.
 - Use `conserve` for fixed totals, `rollingSum` for windowed caps, `flowBound` for cumulative outflow <= inflow, atomic `set-many` for multi-write correctness, and `requiresInBatch` to block partial-subset writes.
 - Know the acting principal before writing a rule (`runAs`/`actAs` and `@origin` decide `@user`). Put provider API keys in Bounded secrets, never frontend code.
 - For authenticated actions, use SDK `functions.invoke` + function `auth` + `ctx.user` (never pass session tokens in args or verify JWTs in a public HTTP function). Keep public data in a separate public function without user-state access.

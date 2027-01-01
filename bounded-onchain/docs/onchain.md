@@ -5,7 +5,7 @@ changes when a write is a real chain transaction your wallet signs, the
 `--protocol` choices, the rules that are legal onchain, confirmed-transaction
 mirror synchronization, the `0xbc4` deploy gotcha + `--skip-preflight`,
 policy upgrade governance, and game settlement with server-signed
-transactions. Client-signed game handoff is not currently supported.
+transactions.
 
 This is the home for everything onchain. [data-plane.md](../../bounded-backend/docs/data-plane.md) and
 [invariants.md](../../bounded-backend/docs/invariants.md#onchain-coverage) summarize and point here.
@@ -18,20 +18,20 @@ Read only the line range you need.
 | Section | Subsections | Lines |
 |---|---|---|
 | [Default is off-chain / opt in deliberately](#default-is-off-chain--opt-in-deliberately) | `--protocol` | L37-L60 |
-| [Mainnet apps are owned by your wallet, immutably](#mainnet-apps-are-owned-by-your-wallet-immutably) | - | L62-L139 |
-| [Check capability status before building](#check-capability-status-before-building) | - | L141-L178 |
-| [What changes when a collection is onchain](#what-changes-when-a-collection-is-onchain) | Passthrough collections (`isPassthrough: true`) vs stored docs and rent, Onchain updates are patches, Gas sponsorship and unauthenticated function mode | L180-L235 |
-| [Onchain rules: `@user.address` only](#onchain-rules-useraddress-only) | - | L237-L253 |
-| [Guests cannot write to an onchain collection](#guests-cannot-write-to-an-onchain-collection) | - | L255-L299 |
-| [Mirror synchronization and confirmed receipts](#mirror-synchronization-and-confirmed-receipts) | - | L301-L344 |
-| [Onchain and offchain collections coexist (and the `0xbc4` gotcha)](#onchain-and-offchain-collections-coexist-and-the-0xbc4-gotcha) | Diagnose custom errors by the live Anchor log name | L346-L382 |
-| [Poofnet: onchain simulation on `realtime_offchain`](#poofnet-onchain-simulation-on-realtime_offchain) | Mirror completeness, `--skip-preflight` | L384-L498 |
-| [Shared prices and counters under load](#shared-prices-and-counters-under-load) | - | L500-L550 |
-| [Transaction-size limit: one hook = one Solana transaction](#transaction-size-limit-one-hook--one-solana-transaction) | When deploy rejects a hook for size - how to fix it, in order | L552-L643 |
-| [Policy upgrade governance (runtime v3)](#policy-upgrade-governance-runtime-v3) | - | L645-L671 |
-| [Invariant coverage onchain](#invariant-coverage-onchain) | - | L673-L682 |
-| [Game settlement: the two directions](#game-settlement-the-two-directions) | 1. Server-signed - composable today, 2. Client-signed handoff - not currently supported | L684-L770 |
-| [Related](#related) | - | L772-L782 |
+| [Mainnet apps are owned by your wallet, immutably](#mainnet-apps-are-owned-by-your-wallet-immutably) | - | L62-L134 |
+| [Check capability status before building](#check-capability-status-before-building) | - | L136-L169 |
+| [What changes when a collection is onchain](#what-changes-when-a-collection-is-onchain) | Passthrough collections (`isPassthrough: true`) vs stored docs and rent, Onchain updates are patches, Gas sponsorship and unauthenticated function mode | L171-L226 |
+| [Onchain rules: `@user.address` only](#onchain-rules-useraddress-only) | - | L228-L244 |
+| [Guests cannot write to an onchain collection](#guests-cannot-write-to-an-onchain-collection) | - | L246-L290 |
+| [Mirror synchronization and confirmed receipts](#mirror-synchronization-and-confirmed-receipts) | - | L292-L331 |
+| [Onchain and offchain collections coexist (and the `0xbc4` gotcha)](#onchain-and-offchain-collections-coexist-and-the-0xbc4-gotcha) | Diagnose custom errors by the live Anchor log name | L333-L369 |
+| [Poofnet: onchain simulation on `realtime_offchain`](#poofnet-onchain-simulation-on-realtime_offchain) | Mirror completeness, `--skip-preflight` | L371-L478 |
+| [Shared prices and counters under load](#shared-prices-and-counters-under-load) | - | L480-L530 |
+| [Transaction-size limit: one hook = one Solana transaction](#transaction-size-limit-one-hook--one-solana-transaction) | When deploy rejects a hook for size - how to fix it, in order | L532-L591 |
+| [Policy upgrade governance (runtime v3)](#policy-upgrade-governance-runtime-v3) | - | L593-L616 |
+| [Invariant coverage onchain](#invariant-coverage-onchain) | - | L618-L627 |
+| [Game settlement](#game-settlement) | 1. Server-signed - composable today | L629-L676 |
+| [Related](#related) | - | L678-L688 |
 <!-- toc:end -->
 
 ## Default is off-chain / opt in deliberately
@@ -85,7 +85,7 @@ What follows from that:
   `bounded deploy --create --protocol realtime_mainnet` resolves the owner from
   how you are signed in, and the server refuses any wallet you have not proven
   you control.
-  On a CLI keypair, the owner is your local CLI wallet, exactly as before.
+  On a CLI keypair, the owner is your local CLI wallet.
   On a **web login** (`bounded login`; email, social, or wallet sign-in), the
   owner is your Bounded account's own wallet - the embedded wallet for
   email/social accounts, or the wallet you signed in with - and because that
@@ -98,9 +98,6 @@ What follows from that:
 - **A mainnet app cannot be ownership-transferred or ejected.** The Bounded-side
   transfer would move the database record while the on-chain owner stayed put,
   leaving the recipient an app they could never deploy to. Both are refused.
-- **`--starter-policy` is not available on mainnet.** A mainnet app's first
-  policy must be authorized by its owner like every later one. Create the app,
-  then deploy your policy.
 - **Deploying from a CLI keypair is one command.** The CLI checks whether a
   permit is needed, has the server mint one bound to the exact policy you are
   deploying, verifies it locally, signs it, and deploys - no extra step. Your
@@ -117,12 +114,10 @@ What follows from that:
   one deploy - the next deploy asks again. Rejecting, closing the page, or
   letting the request expire fails the deploy cleanly; re-run it to start over.
   No private key ever reaches the CLI or the control plane.
-- **Mainnet creation needs a paid account.** Creating a mainnet app spends real
-  rent on an account that is immutable once it exists, so it is granted by your
-  account's plan (`pro`/`enterprise`). There is no API key or shared secret to
-  obtain; if your plan does not include it you get a `mainnet_not_entitled`
-  refusal telling you to upgrade. Devnet needs no entitlement, and devnet and
-  offchain deploys from a web login stay keyless and approval-free.
+- **Mainnet creation needs credits you bought.** Creating a mainnet app costs real
+  rent, so an account that has never bought credits is refused with
+  `mainnet_not_entitled`; the free credit grant does not count. Devnet and offchain
+  apps need no bought credits, and their deploys from a web login need no approval.
 
 ```bash
 # onchain on mainnet - owned by your local CLI wallet (keypair lane)
@@ -144,14 +139,10 @@ Protocol selection does not make every discovered plugin usable on that network.
 Run `bounded plugins list --json` for the CLI's offline callable projection, then `bounded plugins describe <plugin.function> --json` for the exact arguments, proof sorts, signer roles, and return contract.
 These commands need no account or network connection.
 An invalid `--protocol` is rejected locally before any network request.
-The deployed program is recorded as runtime v11 on both clusters as of 2026-11-04 UTC (first active on devnet at slot 518401017 and on mainnet-beta at slot 465441987), but the runtime version does not prove that an external protocol is deployed or configured.
-Program readiness does not establish hosted app acceptance for the scaled-price API.
+The deployed program is runtime v12 on devnet and mainnet, but the runtime version does not prove that an external protocol is deployed or configured.
 Jupiter, Phoenix, and DFlow are unavailable on devnet.
 `DeFiPlugin.swap` and `getSwapQuote` instead use direct Meteora DAMM v2 pools on devnet.
 Kamino's KLend program IS deployed and executable on devnet at its mainnet address; what is unestablished there is a usable market and reserve set.
-SPL stake pool, Raydium CPMM, Meteora DLMM, and most Kamino calls additionally need Solana runtime v4 as a minimum; both clusters meet that requirement, so they are no longer refused at deploy time for runtime reasons.
-Meteora is **not** blocked.
-The replacement DAMM v2 config `BQS7mc9ouPRb29BKMkZj3pA5yP4Yu6AKHL4MaaYG5YTG` was adopted on 2026-07-29 and the deployed runtime targets it, so nothing about the Meteora flows is externally blocked.
 
 ```json
 {
@@ -300,10 +291,6 @@ Gate that UI on `user.isAnonymous` so the prompt appears before the write, not a
 
 ## Mirror synchronization and confirmed receipts
 
-**Availability:** Automatic signature synchronization is introduced in the `0.0.117-sync.0` SDK prerelease and requires a Bounded environment upgraded to support confirmed-signature synchronization.
-Stable SDK `0.0.116` does not include it, and upgrading the SDK alone does not upgrade the environment.
-With an older SDK or environment, keep using transaction confirmation followed by bounded polling or subscriptions for the expected mirror state.
-
 The read path is a **mirror** of onchain state.
 For a normal Solana SDK write, `set` and `setMany` confirm the transaction, then automatically synchronize its exact signature into that mirror before returning.
 This synchronization indexes the transaction's native document changes, including documents changed by hooks that were not listed in the original batch.
@@ -392,14 +379,15 @@ It does not prove external devnet program availability, replacement configuratio
 
 - **Writes are signed as on a real chain.** An `onchain: true` write returns
   `202` and is stored only once the required wallet signs; the SDK and server
-  SDK handle this. Exception: email/Turnkey sign-ins commit directly. A
-  function's `ctx.bounded.set` cannot sign, so its onchain writes never land.
+  SDK handle this. Two exceptions commit directly: email/Turnkey sign-ins, and
+  a function that declares `actAs`. A function acting as its caller cannot sign,
+  so its onchain writes never land. On devnet and mainnet `ctx.bounded` holds no
+  key either way: sign with a service keypair, as in [game settlement](#1-server-signed---composable-today).
   Mixed onchain/offchain batches (`422`) and offchain hooks writing onchain rows
   are refused, as on mainnet.
 - **Auto-faucet.** The first mutating action by a wallet grants it a one-time
   **10 SOL + 1,000 USDC** (simulated). No funding step; the USDC is the on-ramp
   into perps collateral (`emberDeposit`) and stable-quoted pools.
-  This simulated Poofnet balance does not make the mainnet-only `@TokenPlugin.USDC` constant usable on devnet.
 - **Explicit developer funding.** An app owner, admin, or developer can add
   simulated SOL, USDC, or any mint to any wallet inside that app's Poofnet
   ledger with `bounded wallet fund <wallet> --app-id <appId> --mint <SOL|USDC|mint> --amount <amount>`.
@@ -453,18 +441,16 @@ It does not prove external devnet program availability, replacement configuratio
   Deploy validation rejects offchain-only functions (for example `@PhoenixPerpsPlugin.getPositionSize` and `@DeFiPlugin.getMeteoraSwapQuote`) inside `onchain: true` collections.
   On an `onchain: false` path the runtime evaluates the query and resolves each chain read in the program, so an offchain quote collection works on Solana apps.
 - **Query errors are explicit.** A failed or undeclared named query returns a
-  per-row `error` alongside `result: null` - `runQuery` (client ≥0.0.42) throws
-  it; the CLI (≥0.0.56) prints it verbatim.
+  per-row `error` alongside `result: null` - `runQuery` throws
+  it; the CLI prints it verbatim.
 - **Where chain-backed named queries run.** A query that calls no plugin runs in the runtime on any path. A plugin-calling query on an `onchain: true` path runs in the program against the collection's uploaded rules; on an `onchain: false` path it runs whole in the program only when it calls only chain-capable plugins, reads no offchain documents, and its path's read rule is document-independent, and otherwise in the runtime.
   They never sign or submit. Anonymous execution IS admitted for identity-independent queries whose owning path's read rule authorizes the caller, and in the program that read rule must itself be document-independent.
-  On Solana mainnet a signed-out chain query currently fails, so require a signed-in wallet there until the platform's query payer fix ships.
   A query whose bytecode reads `@user.address`/`@user.evmAddress` requires that chain identity; in the program a query may read its OWN document, while other-document and cross-app reads are refused; a runtime-evaluated query may read other documents, each checked against its own read rule.
-  The anonymous surface is the browser SDK - the CLI always needs a keypair session.
+  The anonymous surface is the browser SDK - the CLI always needs a signed-in session.
   `queryArgs` are staged into `@newData` for the query expression.
   Preserve the same result/error shape on Poofnet and Solana, subject to mirror finality.
-- **Extended mutation primitives are capability-gated.** Runtime-v2 source adds
-  `@CPI`, `@Solana`, `@Bytes`, and `@App`; arbitrary CPI and cross-app mutation
-  must have a real Poofnet state model or fail closed. See
+- **Extended mutation primitives.** A `@CPI`, `@Solana`, `@Bytes`, or `@App` call that
+  Poofnet does not model fails closed. See
   [policy-primitives.md](policy-primitives.md) before using them.
 
 ### Mirror completeness
@@ -477,14 +463,8 @@ on-chain signature independently at the required commitment, then poll or
 subscribe until the exact expected state appears. A fast mirror read is not
 confirmation, and a stale first read is not evidence the transaction failed.
 
-App builders do **not** create Helius webhooks or supply provider secrets. The raw
-program webhook (one per environment/network, never one per app), its provider and
-recovery secrets, the ingest queue and dead-letter handling with its paging
-thresholds, delivery recovery/reconciliation, and the end-to-end mirror
-release-proof checklist are **Bounded-operated infrastructure**. They live in the
-monorepo's internal runbooks, not in this public skill: as an app builder you never
-register an ingress route or hold an ingest/recovery secret. You rely on the mirror
-and confirm on-chain truth independently, as above.
+App builders do **not** create Helius webhooks or supply provider secrets: Bounded
+operates the mirror for every app.
 
 An absent Document PDA is a normal `null` read. Wrong owner/discriminator,
 malformed account data, RPC failure, or an integer outside JavaScript's safe
@@ -492,7 +472,7 @@ range is an unavailable/error result, never a fabricated miss or rounded value.
 
 ### `--skip-preflight`
 
-On `set` / `set-many`, an **onchain-only** flag: skip RPC preflight simulation so
+On `data set` / `data set-many` / `data delete`, an **onchain-only** flag: skip RPC preflight simulation so
 failing txs still land on-chain (useful when simulation is flaky or you want the
 on-chain error rather than a client-side preflight reject). No effect on the
 realtime data plane. See [cli-reference.md](../../bounded-deploy/docs/cli-reference.md#--skip-preflight).
@@ -528,7 +508,7 @@ may trigger a trade that spends a shared pot, restrict who writes it
 (`@user.address == @const.KEEPER`) and let that writer set its own floor.
 
 The buy from the [prediction market](examples/prediction-market-amm.md), with a
-minimum added and the quote in a [def](../../bounded-backend/docs/constants-and-defs.md#defs--reusable-rule-fragments):
+minimum added and the quote in a [def](../../bounded-backend/docs/constants-and-defs.md#defs---reusable-rule-fragments):
 
 ```jsonc
 "defs": {
@@ -551,56 +531,32 @@ not race, so exact matches on them are unaffected.
 
 ## Transaction-size limit: one hook = one Solana transaction
 
-Each onchain hook builds **one Solana transaction per write**, and a Solana
-transaction has a hard **1232-byte packet limit** (effective ~1182 after
-signatures). A hook that packs too much into one write - a single big instruction,
-or several actions `&&`-chained, or a large `setMany` bundle - produces a
-transaction that **won't fit and fails with "Transaction too large"**.
+Each write builds **one Solana transaction**: every onchain hook and document in it,
+including a whole `setMany`, must fit. The size it must fit in depends on who signs:
 
-The runtime automatically compresses an over-limit transaction against the
-**standard platform lookup table** (framework programs, sysvars, plugin
-authorities, WSOL move from 32-byte keys to 1-byte indexes), so hooks whose bulk
-is *fixed well-known accounts* land even past ~1182 uncompressed - e.g. the
-Meteora `createAccount + createMeteoraConfig` launch-config hook (~1225B raw,
-~1104B compressed) deploys and lands. What compression can NOT save: **per-write
-accounts** (fresh mints, ATAs, per-doc PDAs, user wallets) and **instruction
-data** (your argument bytes). If a hook is too big because of those, only
-restructuring fixes it.
+- **4,096 bytes (transaction v1)** for a signer that declares it: email/OAuth (Turnkey)
+  wallets, `@bounded-sh/server` keypairs, the CLI, and browser or mobile wallets that
+  advertise version 1 over Wallet Standard. A custom `AuthProvider` opts in by
+  implementing `signTransactionV1` and listing `1` in `supportedTransactionVersions()`.
+- **1,232 bytes (transaction v0)** for every other signer. The builder shortens an
+  over-limit v0 transaction with lookup tables: the platform's own (framework programs,
+  sysvars, plugin authorities, WSOL) and one your app may name in the policy constant
+  `LOOKUP_TABLE`. A write that still does not fit fails with "Transaction too large".
 
-**Transaction v1 lifts the cap to 4096 bytes with no lookup table**, and the
-runtime builds v1 whenever the signer declares it: email/OAuth (Turnkey) wallets,
-`@bounded-sh/server` keypairs, the CLI, and browser or mobile wallets that
-advertise version 1 over Wallet Standard. Every other signer gets the 1232-byte
-v0 path above; a custom `AuthProvider` opts in by implementing
-`signTransactionV1` and listing `1` in `supportedTransactionVersions()`.
+Both kinds also stop at 64 accounts and 1,400,000 compute units.
 
-Bounded surfaces the limit at two points so you don't discover it when a user's
-write fails on-chain:
+Bounded checks the v1 size before a user's write fails on chain:
 
-- **`bounded deploy` (compile-time).** The validator estimates
-  each `onchain: true` collection's single-document hook transaction **after
-  standard-LUT compression**. If it still exceeds the limit, deploy is **rejected**
-  with a message naming the collection, the hook, the actions, the sizes and the
-  fix. This gate runs for **every** Solana protocol - devnet, mainnet, mainnet-
-  preview **and poofnet** (`realtime_offchain`). Poofnet enforcing it is
-  deliberate: a policy validated on poofnet is expected to move to mainnet unchanged,
-  so an unfittable hook must fail the poofnet deploy TODAY, not the mainnet deploy
-  months later (sim == mainnet parity). **Never work around this gate by deploying
-  poofnet-only and hoping** - the same write is rejected by poofnet's runtime
-  guard anyway. The gate blocks only on the **confident, devnet-measured** size -
-  a hook built purely from not-yet-calibrated plugin calls is never false-blocked
-  at deploy; the runtime guard still checks the live estimate.
-- **Runtime (poofnet).** On `realtime_offchain`, the actual write is checked
-  against the same compression-aware model: a write confidently over the cap even
-  compressed is **rejected 413** ("would fail on mainnet"); estimate-driven
-  overages **warn without blocking**. The 413 carries the full reason in both
-  `error` and `message` (so `err.message` in the SDK is actionable) and is
-  recorded as a **decision** - `bounded decisions` answers "why did my write
-  fail". A warn-band write succeeds with a `warnings: [...]` array on the
-  response. Bundles repeating the same action are estimated with calibrated
-  **repeat costs** - repeated accounts dedupe on-chain, so N calls cost less than
-  N× one call. An app-configured lookup table (`appConfig.lutAddress`) demotes a
-  residual overage to a warning (the builder compresses with it too).
+- **`bounded deploy`** estimates each `onchain: true` collection's single-document hook
+  on every protocol, Poofnet included, and **rejects** one over 4,046 bytes with a
+  message naming the collection, the hook, the actions and the size.
+- **Poofnet writes** use the same estimate for the whole batch: over 4,096 bytes or
+  1,400,000 compute units returns **413**, with the reason in `error`, `message` and
+  `bounded decisions`. An overage that rests on estimated rather than measured sizes
+  only adds a `warnings: [...]` array to the successful response.
+
+Neither check covers v0: a hook that deploys can still be too large for a wallet that
+signs only v0. Test with such a wallet if your users bring their own.
 
 ### When deploy rejects a hook for size - how to fix it, in order
 
@@ -613,7 +569,7 @@ write fails on-chain:
    retry) rather than pretending they were atomic.
 2. **A single oversized instruction cannot be split.** If one plugin call alone
    is over the limit, splitting does nothing - the only levers are fewer/shorter
-   arguments and lookup-table compression.
+   arguments.
 3. **Pass fewer arguments.** Optional args you omit cost zero bytes; every
    address argument adds ~32 bytes of key plus account metas, and the serialized
    argument text rides verbatim inside the transaction data. If a default is
@@ -629,38 +585,27 @@ write fails on-chain:
    **offchain** collection keyed by the same id, not on the onchain doc.
 6. **Fewer documents per write.** A `setMany` bundles every onchain doc into ONE
    transaction. Batch in smaller writes when the estimator warns.
-7. **Lookup tables for account-heavy hooks.** The standard platform table is
-   applied automatically; if your hook references many *stable* extra accounts
-   (a fixed pool, a fixed vault set), configure an app lookup table containing
-   them. Per-write accounts can never be table-compressed - restructure instead.
 
-A useful mental model for budgeting: base transaction overhead is roughly
-~470 bytes (signatures, header, compute-budget, shared accounts) and each plugin
-call adds its marginal cost (a token create ~280B, a transfer ~140B, a Meteora
-config ~720B). If your hook's calls plus argument text can't fit in what remains
-under 1182, restructure before you deploy - the gate is telling you every single
-write to that collection would fail on a real chain, which is exactly the kind of
-guarantee failure Bounded exists to catch at deploy time.
+For budgeting: base transaction overhead is roughly 470 bytes (signatures, header,
+compute budget, shared accounts) and each plugin call adds its own cost (a token create
+~280, a transfer ~140, a Meteora config ~720).
 
 ## Policy upgrade governance (runtime v3)
 
-Governed upgrades are **not yet available on mainnet**; a mainnet policy
-declaring `governance.upgrade`, and mainnet enrollment, are both rejected at
-validation. The section below applies to devnet today.
+Governed upgrades are **not available on mainnet**: a mainnet policy declaring
+`governance.upgrade`, and mainnet enrollment, are both rejected. The rest of this
+section applies to devnet.
 
-Onchain apps have three upgrade modes. **Wallet** mode is the legacy/default
-mode and uses the app owner's signed permit. **Policy** mode
-lets a stable onchain controller path authorize an exact policy manifest.
-**Immutable** mode permanently rejects policy changes. Policy and immutable
-governance require a deployed runtime-v3 program; never infer that capability
-from local source or compiler support.
+Onchain apps have three upgrade modes. **Wallet** mode is the default and uses the app
+owner's signed permit. **Policy** mode lets a stable onchain controller path authorize
+an exact policy manifest. **Immutable** mode permanently rejects policy changes.
 
 Enrollment is an explicit owner-signed second phase after the controller and
 all governed paths exist. It records the exact current path set and state hashes,
 so a policy declaration alone cannot claim chain governance. A governed update
 binds the controller approval to a sorted Merkle manifest of every final upsert
 or deletion. The admin may only stage, seal, finalize, and activate those exact
-operations; legacy permits are rejected after enrollment.
+operations; the owner's permits are rejected after enrollment.
 
 Sessions are replay-safe and recoverable. Repeating a landed stage/write/seal/
 activate does not double-count, a base-state replay resets an interrupted stream,
@@ -681,11 +626,7 @@ includes direct, materialized, and sharded `conserve`; epoch-bucketed
 variants fail closed. Full table in
 [invariants.md](../../bounded-backend/docs/invariants.md#onchain-coverage).
 
-## Game settlement: the two directions
-
-When a game must settle a transaction (mint a reward, move tokens, record an
-on-chain result), there are two patterns. They differ on **who holds the signing
-key**.
+## Game settlement
 
 ### 1. Server-signed - composable today
 
@@ -725,8 +666,7 @@ pair `actAs` with `auth: "true"`.
 
 The settle function signs with its own service keypair (a function secret, never
 the user's key) and submits the tx. Good for **"the game settles"** - the house
-pays out, mints the reward, records the result. This is the recommended path
-today. The signing key is a function secret; see
+pays out, mints the reward, records the result. The signing key is a function secret; see
 [service-keys.md](../../bounded-backend/docs/service-keys.md) for `actAs` + the on-chain signing key, and
 [ai-npcs.md](../../bounded-backend/docs/ai-npcs.md) for the same `call` primitive driving an NPC.
 
@@ -734,40 +674,6 @@ today. The signing key is a function secret; see
 > field a developer writes is always **`as`**). A live call runs under the
 > configured live-call principal. See
 > [principals-and-origins.md](../../bounded-backend/docs/principals-and-origins.md).
-
-### 2. Client-signed handoff - not currently supported
-
-The server **never holds the user's key**. The intended pattern:
-
-1. The tick surfaces a `pendingAction = { ref, kind: 'signTx', tx }` in that
-   player's **view** (`views(state)` → read via `live.subscribeView`).
-2. The client's own wallet (Phantom) signs **and submits** the tx.
-3. The client returns `{ ref, txid }` as an ordinary **intent** (`live.intent`).
-4. The tick does **not** trust the returned `txid`. It `call`s a verifier (or a
-   blessed onchain-confirm) that checks the tx actually **landed** on-chain
-   before changing authoritative state.
-
-```ts
-// Illustration only; pendingAction surfacing + verify-on-confirm is not currently supported
-function views(state) {
-  const out = {};
-  for (const p of state.players) {
-    out[p.id] = {
-      ...projectFor(p, state),
-      pendingAction: p.owesEntry
-        ? { ref: `entry:${p.id}`, kind: "signTx", tx: state.entryTxFor[p.id] }
-        : null,
-    };
-  }
-  return out;
-}
-```
-
-This keeps the user's key with the user (the chain authorizes the move, not the
-server) while the game stays the authority on **outcome** (it only advances state
-after confirming the tx). Do not build against this pattern today:
-`pendingAction` surfacing and the trust-nothing verify-on-confirm loop are not
-currently supported. For settlement you can ship now, use server-signed above.
 
 ## Related
 

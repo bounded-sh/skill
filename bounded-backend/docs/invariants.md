@@ -1,7 +1,7 @@
-# Invariants — Declaring the Boundaries
+# Invariants - Declaring the Boundaries
 
-**What's in here / when to read this:** the six boundary invariant types —
-`conserve`, `rollingSum`, `flowBound`, `bound`, `tenantTag`, and `tenantEdge` —
+**What's in here / when to read this:** the six boundary invariant types -
+`conserve`, `rollingSum`, `flowBound`, `bound`, `tenantTag`, and `tenantEdge` -
 plus the runtime-maintained `windowSum` aggregate and the rule-vs-invariant
 decision.
 
@@ -12,17 +12,17 @@ Read only the line range you need.
 
 | Section | Subsections | Lines |
 |---|---|---|
-| [RULES vs INVARIANTS - the decision](#rules-vs-invariants--the-decision) | - | L63-L93 |
-| [`conserve` - sums don't change](#conserve--sums-dont-change) | - | L95-L213 |
-| [`rollingSum` - caps over time windows](#rollingsum--caps-over-time-windows) | Partitioned caps (`scopeVariable`), Multi-window caps, Onchain rolling caps, Recipe - rate-limit an action with a separate event log | L215-L395 |
-| [`windowSum` - an exact sliding-window aggregate you can READ and SORT BY](#windowsum--an-exact-sliding-window-aggregate-you-can-read-and-sort-by) | - | L397-L466 |
-| [`flowBound` - per-partition "outflow never exceeds inflow" across two collections](#flowbound--per-partition-outflow-never-exceeds-inflow-across-two-collections) | v1 state and scaling limits, Read and decline privacy | L468-L593 |
-| [`bound` - hard ceilings / floors on a field (anti-cheat)](#bound--hard-ceilings--floors-on-a-field-anti-cheat) | - | L595-L639 |
-| [`tenantTag` - documents carry their tenant](#tenanttag--documents-carry-their-tenant) | - | L641-L682 |
-| [`tenantEdge` - references stay inside the tenant](#tenantedge--references-stay-inside-the-tenant) | - | L684-L765 |
-| [Onchain coverage](#onchain-coverage) | - | L767-L799 |
-| [When NOT to use an invariant](#when-not-to-use-an-invariant) | - | L801-L808 |
-| [Related](#related) | - | L810-L813 |
+| [RULES vs INVARIANTS - the decision](#rules-vs-invariants---the-decision) | - | L57-L87 |
+| [`conserve` - sums don't change](#conserve---sums-dont-change) | - | L89-L206 |
+| [`rollingSum` - caps over time windows](#rollingsum---caps-over-time-windows) | Partitioned caps (`scopeVariable`), Multi-window caps, Onchain rolling caps, Recipe - rate-limit an action with a separate event log | L208-L385 |
+| [`windowSum` - an exact sliding-window aggregate you can READ and SORT BY](#windowsum---an-exact-sliding-window-aggregate-you-can-read-and-sort-by) | - | L387-L453 |
+| [`flowBound` - per-partition "outflow never exceeds inflow" across two collections](#flowbound---per-partition-outflow-never-exceeds-inflow-across-two-collections) | v1 state and scaling limits, Read and decline privacy | L455-L578 |
+| [`bound` - hard ceilings / floors on a field (anti-cheat)](#bound---hard-ceilings--floors-on-a-field-anti-cheat) | - | L580-L623 |
+| [`tenantTag` - documents carry their tenant](#tenanttag---documents-carry-their-tenant) | - | L625-L666 |
+| [`tenantEdge` - references stay inside the tenant](#tenantedge---references-stay-inside-the-tenant) | - | L668-L748 |
+| [Onchain coverage](#onchain-coverage) | - | L750-L782 |
+| [When NOT to use an invariant](#when-not-to-use-an-invariant) | - | L784-L791 |
+| [Related](#related) | - | L793-L796 |
 <!-- toc:end -->
 
 Write-gating invariants are **transaction postconditions**. On documented
@@ -40,17 +40,11 @@ Every invariant accepts an optional `name`, surfaced in the `409` when a write
 violates it. **Name them like error codes:** `spend_cap`, `no_minting`,
 `task_tenancy`.
 
-There are six boundary types: `conserve`, `rollingSum`, `flowBound`, `bound`,
-`tenantTag`, and `tenantEdge`. `windowSum` is declared in the same `invariants`
-array as a seventh declaration type: it primarily maintains a readable aggregate
-rather than enforcing a cap or integrity inequality, while still making its event
-collection append-only.
-
 > **Identity in the rule examples below.** The SDK `user` object is
 > `{ id: string, address: string | null, email: string | null, isAnonymous: boolean }`. `@user.id` is
-> the **universal stable identity** — always present for an authenticated user
+> the **universal stable identity** - always present for an authenticated user
 > (for a wallet login it equals the wallet address; for an email/social login it
-> is the account identity) — so the auth-guard, ownership, and membership rules in
+> is the account identity) - so the auth-guard, ownership, and membership rules in
 > the examples below use `@user.id` (e.g. `owner == @user.id`,
 > `get(/admins/@user.id)`, `@user.id != null`). `@user.address` is a **real
 > onchain wallet address** (present by default for supported email/social logins
@@ -58,9 +52,9 @@ collection append-only.
 > lazy `authMode: "bounded"` path) and is reserved for
 > wallet/onchain semantics; `@user.email` is the verified, lowercased email (null
 > for wallet logins). Inside an `"onchain": true` collection, `@user.id`,
-> `@user.email`, and `@user.isAnonymous` are **forbidden** — only `@user.address` is allowed.
+> `@user.email`, and `@user.isAnonymous` are **forbidden** - only `@user.address` is allowed.
 
-## RULES vs INVARIANTS — the decision
+## RULES vs INVARIANTS - the decision
 
 This is the call you make in step 4 of generation. Get it right and the policy
 protects what matters; get it wrong and it's green but hollow.
@@ -84,15 +78,15 @@ protects what matters; get it wrong and it's green but hollow.
 Rule of thumb: **if violating it means an app bug, write a rule. If violating it
 means losing money or leaking a tenant, write an invariant.**
 Declaring rule-shaped conditions as invariants buys nothing and costs flexibility
-— invariants bind supported mutation paths once enabled, so plan migrations and
+- invariants bind supported mutation paths once enabled, so plan migrations and
 inherited-state validation explicitly.
 
 Common base keys are `type`, `field`, optional `name`, and optional `onchain`
-(coverage claim — last section). Metadata is type-specific: in particular,
+(coverage claim - last section). Metadata is type-specific: in particular,
 `flowBound` and `windowSum` reject `scope` in v1 and must be declared directly on
 their outflow/event collection.
 
-## `conserve` — sums don't change
+## `conserve` - sums don't change
 
 The total of an `Int`/`UInt` field across the collection is preserved by every
 transaction: transfers can move value, nothing can mint or burn it. A `set-many`
@@ -102,7 +96,6 @@ that debits one document must credit another **in the same batch**.
 {
   "accounts/$userId": {
     "fields": { "balance": "Int" },
-    "tier": "durable",
     "rules": {
       "read": "@user.id != null",
       "create": "@user.id != null && $userId == @user.id && @newData.balance == 0",
@@ -136,34 +129,34 @@ that debits one document must credit another **in the same batch**.
 | Key | Required | Meaning |
 |---|---|---|
 | `field` | yes | `Int` or `UInt` field to conserve |
-| `materialization` | no | `direct` (default): sums the write set. `materialized`: keeps a backing aggregate row. `sharded`: spreads the aggregate across fixed shard rows for hot collections. The public authoring contract requires `tier: "durable"` for both non-direct modes; they **fail closed** on missing/corrupt aggregate state. |
+| `materialization` | no | `direct` (default): sums the write set. `materialized`: keeps a backing aggregate row. `sharded`: spreads the aggregate across fixed shard rows for hot collections. Both non-direct modes are refused on a `session` collection and **fail closed** on missing/corrupt aggregate state. |
 | `scope` | no | Alternate path template to bind |
 | `name` | no | Stable name surfaced on `409` |
 
 **What gets enforced:** the runtime postcondition is "affected after-sum ==
-affected before-sum" over the whole batch — so no batch, of any size, can change the
+affected before-sum" over the whole batch - so no batch, of any size, can change the
 total.
 
 **When:** balances, token supply, pooled funds, anything where value must move but
 not appear or vanish.
 
-**Genesis — how value enters (read this before you ship).** `conserve` locks the
+**Genesis - how value enters (read this before you ship).** `conserve` locks the
 total at *whatever the sum already is the moment the invariant goes live*. The
 invariant has no concept of a privileged mint: a `create` or `set` that raises the
 sum is rejected as minting, even for the app owner, even server-side. So the
-example above — `create: balance == 0` **and** `update: balance >= 0` — is a
+example above - `create: balance == 0` **and** `update: balance >= 0` - is a
 **frozen-at-0** system: every account is born at 0, can never go negative, and
 the sum can never move off 0, so nothing can ever hold value. That schema is a
 *transfer* schema, not a complete one. Pick a genesis model:
 
-- **Seed, then conserve (positive balances — validated).** Two deploys, and the
+- **Seed, then conserve (positive balances - validated).** Two deploys, and the
   seeding window **must be gated on a mint authority**, not on the caller. The
   transfer rules above bind the caller's own row (`$userId == @user.id`), so if you
   deploy them without `conserve`, **any** signed-in user can create the row keyed to
-  them and raise its balance — minting themselves supply that `conserve` then freezes
+  them and raise its balance - minting themselves supply that `conserve` then freezes
   into the total. Instead, deploy first with a mint-authority write rule so only the app's
-  minting identity may write the opening supply — e.g. `create`/`update` gated on
-  `@user.id == @const.MINT_AUTHORITY` — and seed the supply into that identity's **own**
+  minting identity may write the opening supply - e.g. `create`/`update` gated on
+  `@user.id == @const.MINT_AUTHORITY` - and seed the supply into that identity's **own**
   `$userId` row (`set accounts/<the MINT_AUTHORITY user id> {balance: 1_000_000}`), then in
   a **single** redeploy add `conserve` **and** switch to the public transfer rule below.
   Seed a *real* user id, not a made-up name like `accounts/treasury`: under `accounts/$userId`
@@ -172,33 +165,33 @@ the sum can never move off 0, so nothing can ever hold value. That schema is a
   opening transfers in the *same* transition leaves no window in which a non-authority
   can mint. (The `conserve` freeze itself is validated e2e: seed a balance pre-conserve,
   add `conserve`, a balanced `setMany` conserves, a later lone mint → `409`.) The seeding
-  window is authority-only because the **write rule names the mint authority** — the
+  window is authority-only because the **write rule names the mint authority** - the
   caller-keyed `create`/`update` rules do not restrict it, since they bind every user's
   own row.
-- **Credit/debt (sum stays 0 — validated).** Drop `>= 0` from the update rule so
+- **Credit/debt (sum stays 0 - validated).** Drop `>= 0` from the update rule so
   balances may go negative. Every account starts at 0; a transfer is a balanced
   `set-many` that debits one and credits another (`[alice: -30, bob: +30]`), and
   the total stays exactly 0 forever. (Verified: balanced `set-many` → ok; a lone
   `set bob=80` that would mint → `409`.) Use this for ledgers/IOUs where the net
   is meant to be zero. Note the `>= 0` rule and the credit/debt model are
-  mutually exclusive — if you keep `>= 0`, a system that starts at 0 can never
+  mutually exclusive - if you keep `>= 0`, a system that starts at 0 can never
   move.
 - **Onchain-backed.** If the value mirrors an on-chain balance, set
-  `"onchain": true` on the invariant (see the onchain section) so genesis lives
+  `"onchain": "onchainSupported"` on the invariant (see [onchain coverage](#onchain-coverage)) so genesis lives
   on the chain, not in a privileged offchain write.
 
-The takeaway: there is no "admin mint" escape hatch — that is the entire point of
+The takeaway: there is no "admin mint" escape hatch - that is the entire point of
 `conserve`. Decide genesis by *deploy order* (seed before the invariant) or by
 *model* (credit/debt nets to 0), not by trying to write past the invariant.
 
-**Authorizing a transfer — the simple self-only rule blocks cross-owner credits.** A peer
+**Authorizing a transfer - the simple self-only rule blocks cross-owner credits.** A peer
 transfer debits one account and credits *another user's* account in the same batch. But
-`"update": "$userId == @user.id"` only lets you change the account **keyed to you** — so the
+`"update": "$userId == @user.id"` only lets you change the account **keyed to you** - so the
 credit leg is rejected `403`, and a real transfer between two different users is
-*impossible*, even though `conserve` is satisfied. (Validated by dogfooding: a Treasury→Alice
+*impossible*, even though `conserve` is satisfied. (Example: a Treasury→Alice
 transfer under that rule failed `403`; nothing partial applied.) To allow transfers without
 allowing theft, let you change your own account **OR** let anyone *increase* (credit) any
-account — and never let anyone *decrease* an account that isn't theirs:
+account - and never let anyone *decrease* an account that isn't theirs:
 
 ```json
 "update": "@user.id != null && @newData.balance >= 0 && ($userId == @user.id || @newData.balance > @data.balance)"
@@ -212,7 +205,7 @@ transfer ✅, stealing from another account → `403`, a lone mint → `409`, to
 unchanged. (For a ledger/IOU you'd drop `>= 0`; for hold-then-release flows, gate the credit
 clause further.)
 
-## `rollingSum` — caps over time windows
+## `rollingSum` - caps over time windows
 
 The sum of a `UInt` field over a sliding window of the last `windowSeconds` never
 exceeds `limit`. Capped collections are **window-live append-only event logs**:
@@ -225,18 +218,17 @@ creation time is the clock.
 
 > **`"update": "false"` / `"delete": "false"` is the correct idiom** for an
 > append-only collection (and for any server-authoritative or immutable
-> collection). A literal `false` rule is an **intentional deny**, not a mistake —
+> collection). A literal `false` rule is an **intentional deny**, not a mistake -
 > it says "no caller may ever take this action." Deploy accepts it. The
-> canonical example below is correct and deployable. The alternative — omitting
-> the rule entirely — also denies (omitted ⇒ deny), but writing `false` explicitly
+> canonical example below is correct and deployable. The alternative - omitting
+> the rule entirely - also denies (omitted ⇒ deny), but writing `false` explicitly
 > documents the intent.
 
 ```json
 {
   "agents/$agentId/spend/$spendId": {
     "fields": { "amount": "UInt" },
-    "tier": "durable",
-    "rules": { "read": "@user.id != null", "create": "@user.id != null && ($agentId == @user.id || get(/agentMembers/$agentId/@user.id) != null)", "update": "false", "delete": "false" },
+    "rules": { "read": "@user.id != null", "create": "@user.id != null && ($agentId == @user.id || get(/agents/$agentId/members/@user.id) != null)", "update": "false", "delete": "false" },
     "invariants": [
       { "type": "rollingSum", "name": "per_agent_hourly_cap",
         "field": "amount", "windowSeconds": 3600, "limit": 100, "scopeVariable": "$agentId" },
@@ -252,7 +244,7 @@ creation time is the clock.
 > *who* appends or trust the client's `amount`. So the `create` rule must bind the
 > spend record to its owner: here you may append only under your own agent
 > (`$agentId == @user.id`) or an agent you are a listed member of
-> (`agentMembers/$agentId/$userId`). Without that bind, any signed-in user could
+> (`agents/$agentId/members/$userId`). Without that bind, any signed-in user could
 > write a large record under a *victim* agent to exhaust its hourly cap (a
 > cross-tenant denial of service) or poison the usage numbers. For anything that
 > meters real cost, derive `amount` server-side in a function (idempotent), never
@@ -264,11 +256,11 @@ creation time is the clock.
 | `field` | yes | `UInt` field that is summed |
 | `windowSeconds` | yes | Positive safe integer window length |
 | `limit` | yes | Nonnegative safe integer cap |
-| `scopeVariable` | no | A `$variable` from the path — partitioned caps below |
+| `scopeVariable` | no | A `$variable` from the path - partitioned caps below |
 | `name` | no | Stable name surfaced on `409` |
 
-The public authoring contract requires `tier: "durable"` for `rollingSum` and
-rejects `materialization` / `pathVariable` metadata.
+`rollingSum` is refused on a `session` collection, and with `materialization` /
+`pathVariable` metadata.
 
 **What gets enforced:** the runtime admits only nonnegative appended records
 whose projected window sum stays within `limit`, for every sequence of appends.
@@ -288,7 +280,7 @@ per-agent hourly + global daily).
 ### Multi-window caps
 
 Declare several `rollingSum` invariants on the **same field** with different
-`windowSeconds` — each window is tracked and enforced independently. Changing a
+`windowSeconds` - each window is tracked and enforced independently. Changing a
 window's length starts that window's tracking fresh. A delete is accepted only
 when the row is expired under **every** matching window; equivalently, it must be
 strictly earlier than the earliest effective start (the longest-live boundary).
@@ -297,7 +289,7 @@ strictly earlier than the earliest effective start (the longest-live boundary).
 
 A `rollingSum` may claim `onchain: "onchainSupported"` only on an onchain
 collection and only with `windowSeconds <= 31536000`; the onchain runtime enforces
-it epoch-bucketed (conservatively — it can over-enforce near the boundary, never
+it epoch-bucketed (conservatively - it can over-enforce near the boundary, never
 under-enforce). Onchain capped collections remain fully no-delete; expired-delete
 retention is offchain-only. See [onchain coverage](#onchain-coverage).
 
@@ -307,7 +299,7 @@ is enforced by the offchain runtime, but onchain program writes are
 not checked against it. See the omitted-default warning under
 [Onchain coverage](#onchain-coverage).
 
-### Recipe — rate-limit an action with a separate event log
+### Recipe - rate-limit an action with a separate event log
 
 The examples above cap a field that *is* the value being limited (a spend log
 where `amount` is the spend). The other common shape is **rate-limiting a
@@ -321,7 +313,6 @@ dedicated append-only log** in the *same* `setMany` as the real write, and put t
 {
   "messages/$messageId": {
     "fields": { "author": "Address!", "body": "String!", "createdAt": "UInt!" },
-    "tier": "durable",
     "rules": {
       "read": "@user.address != null",
       "create": "@user.address != null && @newData.author == @user.address && get(/users/@user.address/posts/$messageId) == null && getAfter(/users/@user.address/posts/$messageId).weight == 1",
@@ -331,7 +322,6 @@ dedicated append-only log** in the *same* `setMany` as the real write, and put t
   "users/$userId/posts/$postId": {
     "description": "Append-only per-author rate-limit log. Every message appends one weight=1 event here, under the SAME document id, in the SAME atomic setMany.",
     "fields": { "author": "Address!", "weight": "UInt!" },
-    "tier": "durable",
     "rules": {
       "read":   "@user.address != null && $userId == @user.address",
       "create": "@user.address != null && $userId == @user.address && @newData.author == @user.address && @newData.weight == 1",
@@ -380,38 +370,35 @@ Three things make this airtight, and each is a common omission:
    to be absent before the batch forces every message to append a fresh event that
    counts now. (Offchain, `@user.id` keys this exactly as well as `@user.address`.)
 2. **Pin the weight in the create rule** (`@newData.weight == 1`). Without this a
-   client can append `weight: 0` (or omit it) and **the cap never increments** —
+   client can append `weight: 0` (or omit it) and **the cap never increments** -
    the limit is silently bypassed. The rule, not the client, fixes the per-event
    cost. (Use a small fixed set, e.g. `@newData.weight == 1 || @newData.weight == 5`,
    if different actions cost different amounts.)
 3. **Append-only + scoped path.** `update`/`delete` are `"false"` so the history
    can't be rewritten, and `$userId == @user.address` (or `$userId == @user.id`)
-   means a caller can only append under their own partition — the same
+   means a caller can only append under their own partition - the same
    `scopeVariable` the cap partitions on. A caller can't dilute someone else's
    budget or inflate their own by writing under another partition.
 
-This is the pattern behind the scaffolder's chat template and any "N per window
+This is the pattern behind any "N per window
 per user" limit. Cap the field that *is* the value (the spend-log shape above)
 only when the action's magnitude is itself the thing being limited.
 
-## `windowSum` — an exact sliding-window aggregate you can READ and SORT BY
+## `windowSum` - an exact sliding-window aggregate you can READ and SORT BY
 
 Where `rollingSum` *caps* a windowed sum at write time, `windowSum` *maintains* one
 as a readable field: declare it on an **append-only event collection** and the
-runtime maintains `target.targetField` from exact per-event contributions — adding
+runtime maintains `target.targetField` from exact per-event contributions - adding
 each event's value atomically on create and subtracting it through a durable,
 alarm-driven expiry queue (no cron or user sweeper). The result is a plain numeric
-field: readable, subscribable, and **sortable**. On the default SQLite document
-backend, ranked pushdown auto-indexes the sort and becomes an O(k) forward scan
-after index creation; Postgres-primary currently uses the in-memory working-set
-query path, so do not promise O(k) there. This is the primitive behind trending
+field: readable, subscribable, and **sortable**. Ranked reads auto-index the sort and become an O(k)
+forward scan after index creation. This is the primitive behind trending
 feeds and leaderboards ([trending-feeds.md](trending-feeds.md)).
 
 ```json
 {
   "trades/$marketId/ev/$id": {
     "fields": { "size": "UInt!" },
-    "tier": "durable",
     "rules": { "read": "true", "create": "@user.id != null", "update": "false", "delete": "false" },
     "invariants": [{
       "type": "windowSum",
@@ -441,7 +428,7 @@ Semantics and constraints (validated at deploy):
    delete would falsify the maintained sum, so both are rejected.
 3. **`field` must be `UInt`; `targetField` must be declared numeric**
    (`UInt?`/`Int?`) on a target template whose path variables all resolve from the
-   event path. Both collections `durable` tier, non-session, offchain (v1).
+   event path. Both collections non-session, offchain (v1).
 4. **`targetField` is runtime-owned.** Pin it null in the target's user-writable
    rule branches (`@newData.vol10m == null`) so callers can't seed it; the
    runtime's own writes bypass rules but still honor declared invariants.
@@ -450,7 +437,7 @@ Semantics and constraints (validated at deploy):
    nevertheless missing the target at expiry, maintenance drains the queued
    work without resurrecting the document.
 6. A declared `windowSum` is validated structurally at deploy and maintained by
-   the runtime — it is an aggregate, not a write-gating cap.
+   the runtime - it is an aggregate, not a write-gating cap.
 7. **A declaration is fixed while contributions are live.** Once a maintained
    target has active contributions, changing OR removing that `windowSum`
    declaration is refused at runtime config activation ("windowSum declarations
@@ -465,7 +452,7 @@ Choose `rollingSum` when you need to **enforce** "no more than X per window";
 choose `windowSum` when you need to **read/rank by** "how much in the last
 window." They compose: the same event log can carry both.
 
-## `flowBound` — per-partition "outflow never exceeds inflow" across two collections
+## `flowBound` - per-partition "outflow never exceeds inflow" across two collections
 
 `flowBound` gates a cumulative flow independently for every value of a path
 variable. For each partition `p`, the offchain runtime enforces:
@@ -483,7 +470,6 @@ that same user's deposits. Declare the invariant on the **outflow collection**
 {
   "vault/$user/deposits/$depositId": {
     "fields": { "amount": "UInt" },
-    "tier": "durable",
     "rules": {
       "read": "@user.id != null && $user == @user.id",
       "create": "@user.id != null && $user == @user.id",
@@ -493,7 +479,6 @@ that same user's deposits. Declare the invariant on the **outflow collection**
   },
   "vault/$user/releases/$releaseId": {
     "fields": { "amount": "UInt" },
-    "tier": "durable",
     "rules": {
       "read": "@user.id != null && $user == @user.id",
       "create": "@user.id != null && $user == @user.id",
@@ -521,7 +506,7 @@ that same user's deposits. Declare the invariant on the **outflow collection**
 |---|---|---|
 | `field` | yes | Nonoptional `UInt` field summed on the declaring outflow collection |
 | `scopeVariable` | yes | A `$variable` that appears as a complete path segment in both collection templates; each value gets an independent bound |
-| `inflow.collection` | yes | Existing, distinct durable offchain collection template whose sum supplies the bound |
+| `inflow.collection` | yes | Existing, distinct offchain collection template whose sum supplies the bound |
 | `inflow.field` | yes | Nonoptional `UInt` field summed on the inflow collection |
 | `name` | no | Stable name surfaced on a `409` |
 | `onchain` | no | Omit it or set `offchainOnly`; every other value is rejected for `flowBound` v1 |
@@ -547,7 +532,7 @@ Semantics and structural requirements:
    readonly `UInt!`) and rejects optional `UInt?`/`UInt!?`. Config/runtime
    backstops reject malformed invariant metadata and any evaluated missing, null,
    negative, fractional, or unsafe amount.
-6. **Both collections are ordinary durable, non-session, distinct, offchain
+6. **Both collections are ordinary non-session, distinct, offchain
    document collections.** The same `scopeVariable` token must occur in both
    templates. `flowBound` v1 does not support a `scope` remap, cannot be declared
    on an onchain collection, and rejects `type: "storage"` on either leg because
@@ -585,32 +570,31 @@ See [Error disclosure](policy-reference.md#error-disclosure).
 
 > **Current status: runtime-enforced.** Structural validation checks
 > relationship metadata such as the two collection templates, scope variable,
-> field types, tier, and onchain mode, and rejects malformed declarations. The
+> field types, and onchain mode, and rejects malformed declarations. The
 > offchain realtime Worker enforces the inequality at write time.
 
 Choose `conserve` when a total must stay constant; `rollingSum` to cap a windowed
 sum; `windowSum` to READ a windowed sum; `flowBound` when one flow must never
 outrun another per user/tenant/market.
 
-## `bound` — hard ceilings / floors on a field (anti-cheat)
+## `bound` - hard ceilings / floors on a field (anti-cheat)
 
 A numeric field (or every value of a map field) must always satisfy a fixed
 comparison against a constant `limit`. Enforced on the **standard** write paths
 (direct client write, function `ctx.bounded`, hooks, and the live-runtime
-checkpoint) — so a server-authoritative game's score, a counter, or a level can't be
+checkpoint) - so a server-authoritative game's score, a counter, or a level can't be
 stored out of range, no matter what a client (or a buggy tick) proposes.
 
 > **`bound` is enforced offchain for scalars and `.values` maps alike:** every
 > accepted write satisfies `field op limit`, and the runtime checks every map
-> value. An onchain `bound` is not enforced by the onchain
-> runtime and must not be used for an onchain guarantee. In every supported
-> offchain shape, enforcement applies to authoritative durable writes and the live
-> checkpoint; ephemeral per-player views remain read-rule-governed projections.
+> value. A `bound` on an
+> onchain collection is refused at deploy. In every supported
+> offchain shape, enforcement applies to authoritative writes and the live
+> checkpoint; per-player views remain read-rule-governed projections.
 
 ```json
 {
   "rooms/$roomId": {
-    "tier": "checkpointed",
     "rules": { "read": "@user.id != null", "create": "@user.id != null", "update": "false", "delete": "false" },
     "fields": { "score": "Int" },
     "session": { "live": { "module": "pong", "everyMs": 33, "maxLifetimeSec": 1800 } },
@@ -624,7 +608,7 @@ stored out of range, no matter what a client (or a buggy tick) proposes.
 | Key | Required | Meaning |
 |---|---|---|
 | `field` | yes | The field to bound. `foo.values` bounds **every value** of a map field `foo` (e.g. a per-player score map). |
-| `op` | yes | One of `<=`, `>=`, `<`, `>`, `==` |
+| `op` | no | One of `<=` (default), `>=`, `<`, `>`, `==` |
 | `limit` | yes | The constant compared against (use `@const.NAME` to name it) |
 | `name` | no | Stable name surfaced on the `409` |
 
@@ -632,17 +616,17 @@ stored out of range, no matter what a client (or a buggy tick) proposes.
 bounded field (or any value of the bounded map) violating `op limit` is rejected
 (`409` + `name`). At a live checkpoint, the room snapshot is gated before it
 reaches the authoritative store.
-Declare a `bound` on the **authoritative collection** — the room/durable state the
-checkpoint persists — not on a `.../view/$x` subcollection. A per-player view is
+Declare a `bound` on the **authoritative collection** - the room/durable state the
+checkpoint persists - not on a `.../view/$x` subcollection. A per-player view is
 a read-rule-governed projection, not a source of truth, so invariants do not apply
 there by design. See [live-runtime.md](live-runtime.md) and
 [hooks-and-anti-cheat.md](hooks-and-anti-cheat.md).
 
-## `tenantTag` — documents carry their tenant
+## `tenantTag` - documents carry their tenant
 
 Binds a `String` field to a path variable: every accepted write to
 `tenants/$tenantId/tasks/$taskId` has `tenant == $tenantId`, always. This is the
-anchor of tenant isolation — once tagged, data cannot be written under one tenant
+anchor of tenant isolation - once tagged, data cannot be written under one tenant
 while claiming another.
 
 ```json
@@ -655,17 +639,17 @@ while claiming another.
 | `pathVariable` | yes | `$variable` that must exist in the (scoped) path |
 
 **What gets enforced:** an accepted write has the tag field equal to the declared
-path variable — there is no payload that tags a document with the wrong tenant.
+path variable - there is no payload that tags a document with the wrong tenant.
 
 `tenantTag` does not accept `materialization` or `scopeVariable`.
 
-> ⚠️ **Isolation needs the READ RULE too — `tenantTag`/`tenantEdge` are write-time
+> ⚠️ **Isolation needs the READ RULE too - `tenantTag`/`tenantEdge` are write-time
 > *integrity*, not read access.** They keep a doc from being mis-tagged and a reference
 > from crossing tenants. They do **not** govern who can *read*. If your read rule is just
-> `"@user.id != null"`, **every signed-in user can read every tenant** — a cross-tenant
-> read leak — and deploy accepts it (the integrity invariants say nothing about
-> read isolation). Validated by dogfooding: with a permissive read rule,
-> tenant B's user read tenant A's task verbatim. For true "data can't leak between
+> `"@user.id != null"`, **every signed-in user can read every tenant** - a cross-tenant
+> read leak - and deploy accepts it (the integrity invariants say nothing about
+> read isolation). With a permissive read rule,
+> tenant B's user can read tenant A's task. For true "data can't leak between
 > tenants," **gate reads (and member-only writes) on tenant membership**:
 >
 > ```json
@@ -676,12 +660,12 @@ path variable — there is no payload that tags a document with the wrong tenant
 > (Keep the `@user.id != null &&` guard so the rule states that it requires a
 > signed-in user.) Membership must **not** be self-service: gate the members `create` rule on a
 > tenant-issued invite (`... && get(/tenants/$tenantId/invites/@user.id) != null`), never
-> on `$memberId == @user.id` alone — that lets anyone join any tenant and read its data.
+> on `$memberId == @user.id` alone - that lets anyone join any tenant and read its data.
 > See the `tenantEdge` example below for the invite-gated members + invites collections.
 > So: `tenantTag` + `tenantEdge` = nothing is mis-tagged or cross-linked; the membership
 > read rule = nobody reads another tenant. You need **both**.
 
-## `tenantEdge` — references stay inside the tenant
+## `tenantEdge` - references stay inside the tenant
 
 Protects a reference field: the document it points at must live in `targetScope`
 and carry the **same tenant tag** as the source. References are exact document
@@ -737,8 +721,7 @@ by an existing member. Without the invite gate, `create: "@user.id != null && $m
 == @user.id"` lets **anyone enroll themselves into any tenant** - which then satisfies
 the membership read gate above, so the tenant's data leaks. **Bootstrap:** the tenant's
 first member has no inviter, so seed it when the tenant is created (an owner/admin-scoped
-write), the same way the `@const.FOUNDER` branch bootstraps the flat admin set below;
-after that, existing members invite others. Dogfooded for the leak paths: tenant B's user
+write); after that, existing members invite others. Tenant B's user
 is rejected reading tenant A's task, the wrong-tenant tag is rejected `409`, and a
 cross-tenant reference is rejected `409` - while a member reads their own tenant fine.
 
@@ -746,18 +729,18 @@ cross-tenant reference is rejected `409` - while a member reads their own tenant
 |---|---|---|
 | `field` | yes | Source tenant tag field (`String`) |
 | `referenceField` | yes | `String` field holding the reference |
-| `targetScope` | yes | Path template of the target — must exist in the policy |
-| `targetField` | yes | Tenant tag field on the target (`String`) — must be `String` in the target's `fields` |
+| `targetScope` | yes | Path template of the target - must exist in the policy |
+| `targetField` | yes | Tenant tag field on the target (`String`) - must be `String` in the target's `fields` |
 | `targetPathVariable` | no | For bare-id references: which target path variable the id fills |
 
 **What gets enforced:** an accepted reference write requires that the source and target
-tenant tags match — a task can never reference another tenant's member. **Tag both
+tenant tags match - a task can never reference another tenant's member. **Tag both
 ends:** `tenantEdge` compares tags, so source and target scopes each need their own
 `tenantTag`. (`tenantEdge` with `targetPathVariable` stays offchain-only.)
 
 **Writing the reference (`targetPathVariable` set):** the `referenceField` value is
 a **BARE id**, not a full path. With the example above, write `assigneeRef: "A1"`
-(NOT `"tenants/A/members/A1"`) — a full path errors with *"requires a single target
+(NOT `"tenants/A/members/A1"`) - a full path errors with *"requires a single target
 path segment"*. The id is resolved INSIDE the source tenant
 (`tenants/<sourceTenantId>/members/A1`), so you structurally cannot point at another
 tenant, and **the target must already exist** or the write is rejected (*"requires
@@ -790,7 +773,7 @@ support rejects the write rather than skipping the check.
 **Omitting `onchain` is not neutral on an onchain collection.** The omitted
 default is offchain-only enforcement: the invariant still deploys and is
 enforced by the offchain runtime, but onchain program writes are NOT checked
-against it (a devnet probe shipped exactly this mistake). On an `onchain: true`
+against it. On an `onchain: true`
 collection, declare the claim explicitly every time: `"onchainSupported"` only
 when the invariant is scoped to that same collection and the runtime supports
 the form (`conserve` in all three materializations, `tenantTag`, full-path
@@ -809,5 +792,5 @@ migrations separately.
 
 ## Related
 
-- [policy-generation-guide.md](policy-generation-guide.md) — choosing invariants from a description
-- [data-plane.md](data-plane.md) — how violations surface at runtime (409 + name)
+- [policy-generation-guide.md](policy-generation-guide.md) - choosing invariants from a description
+- [data-plane.md](data-plane.md) - how violations surface at runtime (409 + name)

@@ -11,13 +11,13 @@ Read only the line range you need.
 |---|---|---|
 | [Error to cause to fix](#error-to-cause-to-fix) | - | L23-L46 |
 | [CLI submission needs an explicit RPC endpoint](#cli-submission-needs-an-explicit-rpc-endpoint) | - | L48-L65 |
-| [Browser/SDK RPC defaults and overrides](#browsersdk-rpc-defaults-and-overrides) | - | L67-L87 |
-| [A wallet returned a different transaction](#a-wallet-returned-a-different-transaction) | - | L89-L115 |
-| [Missing onchain accounts vs platform 502s](#missing-onchain-accounts-vs-platform-502s) | - | L117-L129 |
-| [Platform resolver and onchain-query 502s](#platform-resolver-and-onchain-query-502s) | - | L131-L141 |
-| [A rule that could not be evaluated](#a-rule-that-could-not-be-evaluated) | - | L143-L164 |
-| [Confirmation behavior](#confirmation-behavior) | - | L166-L168 |
-| [Environment differences](#environment-differences) | - | L170-L178 |
+| [Browser/SDK RPC defaults and overrides](#browsersdk-rpc-defaults-and-overrides) | - | L67-L86 |
+| [A wallet returned a different transaction](#a-wallet-returned-a-different-transaction) | - | L88-L114 |
+| [Missing onchain accounts vs platform 502s](#missing-onchain-accounts-vs-platform-502s) | - | L116-L125 |
+| [Platform resolver and onchain-query 502s](#platform-resolver-and-onchain-query-502s) | - | L127-L137 |
+| [A rule that could not be evaluated](#a-rule-that-could-not-be-evaluated) | - | L139-L160 |
+| [Confirmation behavior](#confirmation-behavior) | - | L162-L164 |
+| [Environment differences](#environment-differences) | - | L166-L174 |
 <!-- toc:end -->
 
 ## Error to cause to fix
@@ -29,14 +29,14 @@ Read only the line range you need.
 | `FieldReadOnly` (Anchor error) | An update payload resent a `!` field - onchain updates are patches and resending the key is a field operation even with an unchanged value. | Omit every `!` field from update payloads. See [onchain.md](onchain.md#onchain-updates-are-patches). |
 | Create/Update/Delete hook failed (Anchor error names like `CreateHookFailed`) | A `hooks.onchain` expression returned `false` or a plugin call errored; the whole transaction reverts. | Read the program log for the failing call; treat the live Anchor error name as authoritative ([onchain.md](onchain.md#diagnose-custom-errors-by-the-live-anchor-log-name)). |
 | Write reverts with insufficient funds on a payout | The source pot (escrow or named PDA) holds less than the transfer amount - often another entity drained a shared pot. | Gate the rule on `@TokenPlugin.getBalance(<source>, <mint>) >= amount`; use per-entity named PDAs so pots cannot mix. |
-| First transfer to a new recipient fails or costs extra | Recipient's ATA does not exist; creating it consumes rent paid by the transaction payer. | Leave the payer enough SOL; expect the first send to a fresh wallet to carry ATA rent. |
-| Account creation fails on rent | `@AccountPlugin.createAccount` / `@Solana.createAccount` needs rent-exempt lamports from the payer. | Query `@Solana.rentExemption(space)` live and fund the exact amount; never reuse an old estimate. |
-| Transaction too large / too many accounts | The builder fails before signing above 1,232 serialized bytes or 64 account locks; compute is simulated with a 20% margin up to 1.4M CU. | Split the batch; account-heavy hooks may need the platform lookup table ([onchain.md](onchain.md)). |
+| First transfer to a new recipient fails or costs extra | Recipient's ATA does not exist; creating it consumes rent. The gas sponsor pays on a sponsored write, otherwise the signing user. | Leave that wallet enough SOL; expect the first send to a fresh wallet to carry ATA rent. |
+| Account creation fails on rent | `@AccountPlugin.createAccount` takes rent from the gas sponsor or the signing user; `@Solana.createAccount` takes it from the app escrow. | Query `@Solana.rentExemption(space)` live and fund the exact amount; never reuse an old estimate. |
+| Transaction too large / too many accounts | The transaction is over the signer's size limit (4,096 bytes for a v1 signer, 1,232 for a v0 one) or 64 account locks. | Split the write; see [transaction-size limit](onchain.md#transaction-size-limit-one-hook--one-solana-transaction). |
 | Build-time refusal naming a character in a string argument | Plugin string arguments cannot contain `,` `{` `}` `[` `]` - the rendered call line would be re-parsed wrong. | Sanitize or encode the value (`@Bytes.utf8`), or store free text offchain. |
 | Plugin call rejected at compile for the onchain target | An offchain-only construct (`@user.id`, `@origin.*`) in an onchain rule, an address atom where a string account id is required, or an unsupported composition such as `getAccountAddress(@contract.address)`. `@StringUtils.length` is not one of these - it compiles onchain and the program enforces it. | Use `@user.address`; pass string account ids; resolve the escrow with the program-ID string literal ([policy-primitives.md](policy-primitives.md#contractaddress-is-a-sentinel-not-the-escrow-address)). |
 | Write succeeds but the mirror shows nothing yet | Mirror ingestion is eventually consistent. | Poll the mirror for the exact expected postcondition; never treat an immediate read (or its absence) as proof. |
 | `validate pre-built transaction: SOLANA_DEVNET_RPC_URL is required for pre-built transaction network "solana_devnet"` | The CLI submits onchain writes itself and has no RPC endpoint configured. The platform built the transaction correctly; submission never started. | Set `SOLANA_DEVNET_RPC_URL` (or `SOLANA_MAINNET_RPC_URL`) in the shell running `bounded`. See [CLI submission needs an explicit RPC endpoint](#cli-submission-needs-an-explicit-rpc-endpoint). |
-| `Pre-built Solana transaction submission requires init({ rpcUrl }) for solana_devnet` in a web app | The SDK has no submission endpoint; older SDK versions required one explicitly. Current `@bounded-sh/client` selects Bounded's keyless Helius RPC when `chain` is set. | Set top-level `chain` in `init()` and update the SDK, or pass a top-level browser-safe `rpcUrl` override. See [Browser/SDK RPC defaults and overrides](#browsersdk-rpc-defaults-and-overrides). |
+| `Pre-built Solana transaction submission requires init({ rpcUrl }) for solana_devnet` in a web app | The SDK has no submission endpoint. | Set top-level `chain` in `init()`, or pass a top-level browser-safe `rpcUrl` override. See [Browser/SDK RPC defaults and overrides](#browsersdk-rpc-defaults-and-overrides). |
 | `The Solana wallet returned a different transaction than the one it was asked to sign` | The wallet changed what your write MEANS, not merely its bytes - guard instructions and index renumbering are accepted. The clause after the colon names what moved. | Only `it replaced the blockhash` is a retry. Everything else means the wallet rewrote the substance of the write: capture its build and report it. See [A wallet returned a different transaction](#a-wallet-returned-a-different-transaction). |
 | `Transaction building failed: onchain account resolution failed (422): onchain account not found: <pubkey> (<role>)` | An account the write references does not exist on chain (a wrong mint derivation, a pool that was never created, an absent bonding curve, an unlisted NFT). This is YOUR data, not the platform: retrying can never help. | Fix the referenced account. The commonest cause is a mint-seed mismatch: Meteora pool mints use the legacy seed, so derive them with the 3-arg `@TokenPlugin.getTokenMintAddress(tokenId, name, symbol)`, never the 1-arg id-only form. See [Missing onchain accounts vs platform 502s](#missing-onchain-accounts-vs-platform-502s). |
 | `Transaction building failed: onchain account resolution failed (502): ...` on a write that is neither a `403` nor a `422` | Bounded's platform-side account resolver could not resolve the accounts and plugin values the transaction needs (platform infrastructure or its RPC). The policy did not deny; the write was rejected fail-closed before anything signed or landed. | Do not rewrite a passing hook or change amounts/slippage. Confirm it is platform-side with a trivial named query, then retry and report. See [Platform resolver and onchain-query 502s](#platform-resolver-and-onchain-query-502s). |
@@ -83,8 +83,7 @@ Use a browser-safe URL for an override because frontend configuration is public.
 Missing both a supported `chain` and an endpoint fails before signing.
 That endpoint is also what keeps the transaction alive: the SDK reads a current blockhash from it and writes that onto the transaction immediately before the wallet is asked to approve, so the whole blockhash lifetime (about 33 seconds on mainnet in late 2026, and shrinking as slots get faster) belongs to your user rather than to the build that produced the transaction.
 A pre-built transaction the platform already co-signed (a gas-sponsored write, or any plugin write that carries an attestation signature) is left exactly as it arrived, because that signature covers the blockhash too; when its send is refused as `Blockhash not found`, `set` and `setMany` ask the platform for a fresh build once and the wallet signs once more, so a long pause on the approve card costs one extra click rather than a failed write.
-An embedded wallet's first signature of the day on a device collects an emailed code; pass `{ onchain: true }` so the SDK collects it before the transaction is built (otherwise it builds the write again after the code).
-Older SDK versions may report `Pre-built Solana transaction submission requires init({ rpcUrl })` even when `chain` is set; update the SDK or provide the top-level override.
+An embedded wallet with no live signing session on the device collects an emailed code; pass `{ onchain: true }` so the SDK collects it before the transaction is built (otherwise it builds the write again after the code).
 
 ## A wallet returned a different transaction
 
@@ -124,9 +123,6 @@ The resolver distinguishes two failure classes on a write, and they demand oppos
   The classic cause is deriving a Meteora pool mint with the 1-arg `@TokenPlugin.getTokenMintAddress(tokenId)` when `createMeteoraVirtualPool` always uses the legacy seed, so the correct derivation is the 3-arg `(tokenId, name, symbol)` form.
 - `onchain account resolution failed (502): ...` is the platform-side class described in the next section.
   Retrying after the platform recovers is safe there.
-
-On an older platform version that still reports every resolver failure as a 502, you can distinguish the two yourself: run an independent `getAccountInfo` on the account your write references (for example `solana account <pubkey> --url devnet`, or `connection.getAccountInfo(new PublicKey(...))`).
-If the account does not exist, you are in the missing-account class regardless of the 502 copy, and retrying will not help.
 
 ## Platform resolver and onchain-query 502s
 
@@ -172,7 +168,7 @@ A mutating receipt deliberately contains only `{"transactionId": "<signature>", 
 | Environment | What runs | Watch out |
 |---|---|---|
 | Poofnet / local platform | Offchain simulation of the same policy bytecode; onchain hooks simulate, no validator | Poofnet success proves logic, not funding, rent, transaction fit, or external programs. |
-| Devnet | Real Solana; the deployed Bounded program | `@TokenPlugin.USDC` resolves to devnet USDC. `@DeFiPlugin.swap` uses direct Meteora DAMM v2 pools for the exact pair and requires runtime v10; staging quotes and unsigned simulations do not establish submitted swap acceptance. Jupiter, Phoenix, and DFlow remain unavailable. The program-ID string literal used to resolve the escrow is deployment-specific. |
+| Devnet | Real Solana; the deployed Bounded program | `@TokenPlugin.USDC` resolves to devnet USDC. `@DeFiPlugin.swap` uses direct Meteora DAMM v2 pools for the exact pair. Jupiter, Phoenix, and DFlow remain unavailable. The program-ID string literal used to resolve the escrow is deployment-specific. |
 | Mainnet | Real value; mainnet permits are required and policy changes may need onchain authority permits | Never deploy or upgrade mainnet as an incidental step; rehearse on a local validator, then devnet. |
 
 Graduation between them changes no policy source - the same collections compile per target - but every real-network budget above starts applying the moment a protocol is `realtime_devnet` or `realtime_mainnet`.

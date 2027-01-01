@@ -25,13 +25,13 @@ Read only the line range you need.
 
 | Section | Subsections | Lines |
 |---|---|---|
-| [Project Shape](#project-shape) | - | L37-L81 |
-| [Public `ctx` Surface](#public-ctx-surface) | - | L83-L107 |
-| [Agent Entry](#agent-entry) | - | L109-L197 |
-| [Boundaries](#boundaries) | - | L199-L228 |
-| [Long-Running Work](#long-running-work) | - | L230-L241 |
-| [Deploy](#deploy) | - | L243-L259 |
-| [Related](#related) | - | L261-L265 |
+| [Project Shape](#project-shape) | - | L37-L79 |
+| [Public `ctx` Surface](#public-ctx-surface) | - | L81-L104 |
+| [Agent Entry](#agent-entry) | - | L106-L194 |
+| [Boundaries](#boundaries) | - | L196-L225 |
+| [Long-Running Work](#long-running-work) | - | L227-L238 |
+| [Deploy](#deploy) | - | L240-L256 |
+| [Related](#related) | - | L258-L262 |
 <!-- toc:end -->
 
 ## Project Shape
@@ -53,7 +53,6 @@ my-agent/
   "entry": "index.ts",
   "dependencies": { "ms": "^2.1.3" },
   "allowedHosts": ["api.example.com"],
-  "aiCapUSD": 1,
   "secrets": ["EXAMPLE_API_KEY"]
 }
 ```
@@ -74,7 +73,6 @@ my-agent/
   Loopback, private, `*.local`/`*.internal`, and cloud-metadata hosts are always
   rejected, and a redirect to any undeclared or internal host is refused at the
   hop rather than followed.
-- `aiCapUSD`: app-level spend cap for `ctx.ai`.
 - `secrets`: names declared in the manifest. Set values with
   `bounded secret put`.
 
@@ -84,10 +82,10 @@ Use `bounded runtime init` to scaffold the current manifest format.
 
 | Capability | Use |
 |---|---|
-| `ctx.bounded` | read/write the app's Bounded data under policy checks |
+| `ctx.bounded` | read/write the app's Bounded data as the app's own service identity (`ctx.identity.service`), under policy checks |
 | `ctx.store.get/put` | store small app-scoped runtime state |
-| `ctx.ai.run` | call AI models against the app/account spend controls |
-| `ctx.services.search/describe/invoke` | discover and call Bounded-managed third-party APIs, billed to the credit pool |
+| `ctx.ai.run` | call AI models |
+| `ctx.services.search/describe/invoke` | discover and call Bounded-managed third-party APIs |
 | `ctx.secrets.get` | read declared app secrets |
 | `ctx.fetch` | call allowed outbound hosts |
 | `ctx.schedule` | schedule follow-up work |
@@ -99,8 +97,7 @@ Use `bounded services search "<query>" --json` and
 the right managed API/tool shape. Runtime code can also use
 `ctx.services.search` and `ctx.services.describe` for agent planning. Use
 `ctx.services.invoke` at runtime when Bounded manages that provider. Invoke is
-cost-bearing, billed at the applicable upstream service cost plus our markup, and fails
-closed when the app owner's credit pool is exhausted. If a
+cost-bearing: see [Boundaries](#boundaries) for who pays. If a
 provider is not enabled in the managed proxy, integrate it directly with
 `ctx.fetch` and store the provider key in Bounded secrets.
 
@@ -138,7 +135,7 @@ export default {
     }, { idempotencyKey: `runtime:job:${jobId}:summary:v1` });
     const summary = ai.response ?? ai.choices?.[0]?.message?.content ?? "";
 
-    const events = await ctx.services.invoke("SEAT_GEEK_SEARCH_EVENTS", {
+    const events = await ctx.services.invoke("TOOL_SLUG", {
       q: input.query ?? "basketball"
     }, { idempotencyKey: `runtime:job:${jobId}:events:v1` });
 
@@ -193,8 +190,8 @@ One subtlety if you also write policy rules: `ctx.identity.user` is the caller's
 platform-resolved account identity, not necessarily the same string as `@user.id`
 in a policy rule for the same human (a wallet login and an email login on one
 account resolve differently).
-Use it for "who is calling this backend route", and let policy rules on
-`ctx.bounded` writes do the per-collection authorization.
+Use it for "who is calling this backend route". Policy rules on `ctx.bounded`
+never see that caller: they see the app's service identity.
 
 ## Boundaries
 
@@ -205,7 +202,8 @@ Use it for "who is calling this backend route", and let policy rules on
   object, so gating on the bare `!ctx.identity` fails open; gate on the acting user
   (`ctx.identity.user`, null/empty when the token carries no user) and fail closed
   (`401`), then check ownership for the specific action.
-- Writes through `ctx.bounded` still pass the app's policy rules and invariants.
+- Reads and writes through `ctx.bounded` pass the app's policy rules and
+  invariants as the app's service identity (`ctx.identity.service`), never as the caller.
 - `allowedHosts` and `ctx.secrets` keep provider credentials out of frontend
   code.
   Egress is deny-by-default: `ctx.fetch` reaches only the hostnames in
@@ -214,14 +212,13 @@ Use it for "who is calling this backend route", and let policy rules on
   Loopback, private, link-local, `*.internal`/`*.local`, IP-literal, and
   cloud-metadata targets are refused whether you declared them or a redirect
   tried to reach them.
-- `ctx.ai` spends against the credit pool and app-level caps. When a cap or
-  the pool is exhausted, calls fail closed.
-- `ctx.services.invoke` spends against the same credit pool and
-  uses the applicable upstream service cost plus our markup. Search/describe are catalog
-  reads.
-- Both cost-bearing surfaces require a 1–256-byte app-global idempotency key.
-  Direct HTTP function callers must also supply an outer `Idempotency-Key`;
-  otherwise the runtime refuses provider work before charge. Include the
+- `ctx.ai` spends the invoking user's own Bounded credits, not the app owner's,
+  unless the app is publicly owned or managed by another app; then the app's
+  own pool pays. Out of credits, calls fail closed.
+- `ctx.services.invoke` spends the app owner's credits (upstream service cost plus
+  our markup), and refuses with `app_billing_account_mismatch` when anyone but the
+  owner invoked the backend, with the same exception. Search/describe are catalog reads.
+- Both require a 1–256-byte idempotency key. Include the
   callsite/entity/revision in each key and never rotate it after an ambiguous
   response.
 - For AI NPCs or agents that act in realtime rooms, also read
@@ -238,7 +235,7 @@ Recommended pattern:
 1. Store job state in a Bounded collection or `ctx.store`.
 2. Process a bounded amount of work per step.
 3. Write progress before scheduling the next step.
-4. Stop when complete or when the user's cap or credit pool is exhausted.
+4. Stop when complete or when the credits run out.
 
 ## Deploy
 
@@ -249,7 +246,7 @@ bounded runtime init my-agent
 cd my-agent
 bounded runtime deploy --app-id <id>
 bounded runtime info --app-id <id>
-bounded runtime invoke my-agent --app-id <id> --data '{"name":"Amit"}'
+bounded runtime invoke my-agent --app-id <id> --data '{"jobId":"1"}'
 ```
 
 Use the current CLI help for exact flags:
@@ -260,6 +257,6 @@ bounded runtime --help
 
 ## Related
 
-- [functions.md](functions.md) — short functions
-- [secrets.md](secrets.md) — provider keys
-- [billing.md](../../bounded/docs/billing.md) — buckets and caps
+- [functions.md](functions.md) - short functions
+- [secrets.md](secrets.md) - provider keys
+- [billing.md](../../bounded/docs/billing.md) - buckets and caps

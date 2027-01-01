@@ -14,15 +14,15 @@ Read only the line range you need.
 |---|---|---|
 | [Setup](#setup) | `npm audit` reports a moderate `uuid` advisory - here is the fix | L45-L136 |
 | [Read - `get` / `getMany`](#read---get--getmany) | - | L138-L186 |
-| [Search & aggregate - `search` / `count` / `aggregate` / `queryAggregate`](#search--aggregate---search--count--aggregate--queryaggregate) | - | L188-L213 |
-| [Write - `set` / `setMany`](#write---set--setmany) | Delete / `set(path, null)`, Server-resolved field values - `increment` / `serverTimestamp` | L215-L359 |
+| [Search & aggregate - `search` / `count` / `aggregate` / `queryAggregate`](#search--aggregate---search--count--aggregate--queryaggregate) | - | L188-L212 |
+| [Write - `set` / `setMany`](#write---set--setmany) | Delete / `set(path, null)`, Server-resolved field values - `increment` / `serverTimestamp` | L214-L359 |
 | [Subscribe (live) - `subscribe`](#subscribe-live---subscribe) | Never poll a collection | L361-L464 |
 | [Files - `setFile` / `getFiles`](#files---setfile--getfiles) | What `setFile` returns | L466-L522 |
-| [Policy queries & expressions - `runQuery` / `runExpression`](#policy-queries--expressions---runquery--runexpression) | Batch your queries | L524-L571 |
-| [Collaborators - managed via the CLI (not the SDK)](#collaborators---managed-via-the-cli-not-the-sdk) | - | L573-L587 |
-| [Auth (client) - `login` / `logout` / `getCurrentUser` / `useAuth`](#auth-client---login--logout--getcurrentuser--useauth) | The unified login widget - `openBoundedWidget` | L589-L761 |
-| [`@bounded-sh/server` - `createWalletClient`](#bounded-shserver---createwalletclient) | Verifying webhooks - `verifyWebhook`, Invoking a function - `functions.invoke` | L763-L903 |
-| [Related](#related) | - | L905-L912 |
+| [Policy queries & expressions - `runQuery` / `runExpression`](#policy-queries--expressions---runquery--runexpression) | Batch your queries | L524-L570 |
+| [Collaborators - managed via the CLI (not the SDK)](#collaborators---managed-via-the-cli-not-the-sdk) | - | L572-L584 |
+| [Auth (client) - `login` / `logout` / `getCurrentUser` / `useAuth`](#auth-client---login--logout--getcurrentuser--useauth) | The unified login widget - `openBoundedWidget` | L586-L739 |
+| [`@bounded-sh/server` - `createWalletClient`](#bounded-shserver---createwalletclient) | Verifying webhooks - `verifyWebhook`, Invoking a function - `functions.invoke` | L741-L883 |
+| [Related](#related) | - | L885-L892 |
 <!-- toc:end -->
 
 **Two packages, one operation surface.** The SDK ships as two npm packages:
@@ -194,17 +194,16 @@ const titleHits = await search("notes", "shipping", { fields: ["title"], limit: 
 const n     = await count("orders", { filter: { status: "open" } });             // { value }
 const total = await aggregate("orders", "sum", { field: "total" });              // { value }
 // count / aggregate run the deterministic server aggregation on Bounded; narrow
-// with a structured `filter` (a natural-language `prompt` is legacy-backend only).
+// with a structured `filter`; `prompt` is ignored here.
 
 // grouped/structured aggregation -> one row per group
 const rows  = await queryAggregate("orders", { groupBy: ["status"], count: true, sum: ["total"] });
 // [{ group: { status: "open" }, count: 4, sum: { total: 920 } }, ...]
 ```
 
-- `count(path, { prompt? })` and `aggregate(path, operation, { field?, prompt? })`
+- `count(path, { filter? })` and `aggregate(path, operation, { field?, filter? })`
   each return a single `{ value }`. `operation` ∈ `count | uniqueCount | sum | avg |
-  min | max` (all but `count`/`uniqueCount` need `field`); `prompt` is a
-  natural-language filter.
+  min | max` (all but `count`/`uniqueCount` need `field`).
 - `queryAggregate(path, spec, { filter? })` → `AggregateRow[]`. `spec` =
   `{ groupBy?, count?, sum?, avg?, min?, max? }` (the last four are field-name
   arrays); each row carries only the requested keys. Deterministic and
@@ -214,7 +213,7 @@ Details and CLI equivalents: [queries.md](../../bounded-backend/docs/queries.md)
 
 ## Write - `set` / `setMany`
 
-`set(path, document)` is sugar for a one-element `setMany`. `setMany([...])` is
+`set(path, document)` is sugar for a one-element `setMany`. An update merges into the stored record, so send only the fields that change. `setMany([...])` is
 **one atomic transaction**: every rule, hook, and invariant passes for the whole
 batch or nothing commits. This is what makes transfers under `conserve` and
 guard-then-write composition safe.
@@ -228,8 +227,7 @@ await setMany([                                            // atomic transfer
 ]);
 ```
 
-In SDK prerelease `0.0.117-sync.0`, on a Bounded environment upgraded for confirmed-signature synchronization, normal Solana `set` and `setMany` writes automatically synchronize the confirmed transaction signature into Bounded's mirror, including documents changed by hooks outside the requested batch.
-Stable SDK `0.0.116` does not include this behavior.
+Normal Solana `set` and `setMany` writes automatically synchronize the confirmed transaction signature into Bounded's mirror, including documents changed by hooks outside the requested batch.
 The returned `status: "confirmed"` receipt still means the chain write succeeded if this synchronization is unavailable; `mirrorSync.observed: false` reports the separate observation problem.
 Do not repeat the write to refresh the mirror.
 For a `status: "submitted"` receipt, use `reconcileSetResult` or `waitForSetResult` to check the same signature without rebuilding or resubmitting it; confirmation also attempts synchronization.
@@ -275,7 +273,9 @@ For a headless keypair, prefer the CLI's `data set --skip-preflight` path so app
 
 Inside Bounded Functions, the same batch shape is available as
 `ctx.bounded.setMany([{ path, document }, ...])`; it targets the same data-plane
-transaction path and is the right API for function-assembled settlements.
+transaction path and is the right API for function-assembled settlements. Everything
+`ctx.bounded` has, and where it differs from this page:
+[the `ctx` API](../../bounded-backend/docs/functions.md#write-a-function-the-ctx-api).
 
 ### Delete / `set(path, null)`
 
@@ -318,7 +318,7 @@ await set("posts/p1",       { createdAt: serverTimestamp() }); // server unix-se
 
 - **`increment(n)`** adds `n` to a numeric field **server-side and atomically** -
   Bounded serializes writes, so concurrent increments never lose
-  updates (verified: 20 concurrent `increment(1)` → exactly 20). The field starts
+  updates. The field starts
   from `0` if the doc/field doesn't exist yet. Use this for counters/scores
   instead of read-modify-write (which races and can drop updates).
 - **`serverTimestamp()`** stamps the field with the server's clock (Unix
@@ -328,7 +328,7 @@ await set("posts/p1",       { createdAt: serverTimestamp() }); // server unix-se
   rate windows, anti-cheat, `requestedAt <= @time.now` shapes): the rule clock
   can trail wall time by ~1s, so a client-computed `Date.now()/1000` from an
   ACCURATE clock reads as "the future" and the write is DENIED - intermittent
-  first-write declines that retries then mask (measured live 2026-07-29).
+  first-write declines that retries then mask.
   `serverTimestamp()` resolves on the same clock the rule reads, so it can
   never disagree - and it's unforgeable.
 
@@ -387,7 +387,7 @@ const stop = await subscribe("rooms/r1/view/" + myId, {
 await stop();
 ```
 
-`SubscribeOptions`: `filter`, `sort`, `prompt`, `shape`, `limit`, `cursor`, `onData`,
+`SubscribeOptions`: `filter`, `sort`, `shape`, `limit`, `cursor`, `onData`,
 `onError`, `appId`. `filter`/`sort`/`shape`/paging match `get` and apply to the initial
 snapshot AND every update: the server sorts each delivered array, so
 `subscribe("launches", { sort: { vol10m: -1 }, limit: 24 })` is a live top 24.
@@ -538,7 +538,6 @@ A plugin-calling query on an `onchain: true` path runs in the program against th
 On an `onchain: false` path it runs whole in the program only when it calls only chain-capable plugins, reads no offchain documents, and its path's read rule is document-independent; otherwise the runtime evaluates it and resolves each chain read in the program.
 Offchain-only plugins such as `@DeFiPlugin.getSwapQuote` therefore belong on an `onchain: false` path; deploy validation rejects them on an `onchain: true` one.
 Anonymous chain-query execution is admitted for identity-independent queries whose owning path's read rule authorizes the caller.
-On Solana mainnet a signed-out chain query currently fails, so require a signed-in wallet there until the platform's query payer fix ships.
 A query whose bytecode reads `@user.address` or `@user.evmAddress` still requires that chain identity, and on the onchain route the read rule must itself be document-independent.
 In the program a query may read its OWN document; other-document reads and cross-app `@App.get` are refused there. A runtime-evaluated query may read other documents, each checked against its own read rule.
 The anonymous surface is the browser SDK - the CLI always needs a keypair session.
@@ -578,13 +577,11 @@ concern, managed with the **CLI**, not the data-plane `@bounded-sh` SDK. Use:
 ```bash
 bounded share <walletAddress|email> --role developer|admin|viewer|billing --app-id <id> # add
 bounded collaborators --app-id <id>                                                    # list and resolve wallet address
-bounded unshare <walletAddress> --app-id <id>                                          # remove by wallet
+bounded unshare <walletAddress|email> --app-id <id>                                    # remove
 ```
 
-Only the owner may modify the list (enforced server-side). Email shares resolve
-to the invitee's Bounded wallet and send an invite email when outbound email is
-configured. `unshare` accepts the resolved wallet address, not the email; obtain
-it from `bounded collaborators` before removing an email-invited collaborator.
+Changing the list needs `access:manage` (enforced server-side). An email share sends an
+invite email when outbound email is configured.
 
 ## Auth (client) - `login` / `logout` / `getCurrentUser` / `useAuth`
 
@@ -648,13 +645,13 @@ headless flows, `startTurnkeyEmailLogin(email)` returns
 signing and wallet provisioning after login.
 The default email login provisions the wallet eagerly at login (so
 `@user.address` exists immediately), and the login code itself also establishes
-a 24-hour SIGNING SESSION on the signer origin.
+a 7-day SIGNING SESSION on the signer origin.
 Every signature shows an in-app approve card (wallet address, requesting
 origin, Approve/Cancel):
 within a live signing session it is one Approve click; when the session has
 expired (or the user is on a hosted/social login, a new device, or cleared
 storage), the card collects a fresh Turnkey-emailed one-time code inline, which
-establishes the session for the next 24 hours, and the same click completes the
+establishes the session for the next 7 days, and the same click completes the
 signature. There is no renewal - expiry always costs one code. Wallet creation
 and address reads never prompt.
 A Solana blockhash lives about 33 seconds on mainnet (late 2026, and shrinking as
@@ -684,49 +681,30 @@ const unsubscribe = onAuthStateChanged((user) => setUser(user));  // returns an 
 
 An unrevivable session surfaces as a typed error (`isAuthExpiredError(e)`, with
 `e.code` of `auth_expired` or `auth_changed`) rather than a silent downgrade to an
-anonymous request. A `403` / `policy_denied` is never a session problem — see
+anonymous request. A `403` / `policy_denied` is never a session problem - see
 [auth.md](auth.md#when-a-session-expires).
 
 > **Await `logout()` and `clearSession()`.** Both are async. Session removal is
 > serialized across browser tabs, so a call you do not await can return while the
 > credential is still readable.
 
-**Logout really logs out (0.0.51+).** For hosted sessions on the web, `logout()`
+**Logout really logs out.** For hosted sessions on the web, `logout()`
 revokes the refresh-token family, clears local state, then does a top-level
 bounce through the issuer's `/logout` so the hosted session cookie dies too -
 the next `loginWithRedirect` shows a fresh account choice instead of silently
 re-signing in the same user. Expect a page reload on sign-out. Pass
-`logout({ keepIssuerSession: true })` for the old local-only behavior.
-Since 0.0.69 the returned promise stays pending until that bounce navigation
+`logout({ keepIssuerSession: true })` to keep the hosted session.
+The returned promise stays pending until that bounce navigation
 actually commits (with a capped fallback if it is blocked), so
-`await logout(); location.reload()` is safe - the reload can no longer cancel
-the in-flight bounce and resurrect the issuer session. The
-bounce only runs on issuer-trusted origins (`*.bounded.sh` / `*.bounded.page` /
-`*.oapps.fun` / https localhost); on custom domains logout stays local-only.
+`await logout(); location.reload()` is safe. The
+bounce runs on any top-level `https` origin, custom domains included, and on localhost.
 The SDK sends an `id_token_hint` on the bounce, and the issuer returns you to
 that origin only when it is one your app's owner registered (bound to your live
-session) - otherwise it safely lands on the issuer's own page rather than
-trusting a bare suffix match.
+session) - otherwise it lands on the issuer's own page.
 
-**Only the hosted email issuer returns you automatically.** That return leg
-exists because `auth.bounded.sh` owns the browser cookie it is clearing, so it
-can bind the destination to a live session on its own origin. A sign-out that
-bounces to the **wallet issuer** (`wallet-auth.bounded.sh`) instead lands on a
-plain "You're signed out" page with a link back to your origin: no automatic
-redirect, and no revocation there (the SDK already revoked the refresh family
-over `/session/revoke` before navigating, so the session really is dead). Sign-out
-is complete either way - just do not build UX that assumes the browser returns to
-your app on its own from that host.
-
-> **Warning - custom domains and iframes get local-only logout.** On a custom
-> domain (or embedded in an iframe, where the top-level issuer bounce cannot
-> run), `logout()` clears local state but the hosted session cookie survives:
-> the next `loginWithRedirect` silently re-authenticates the same account with
-> no account-choice screen. If your app serves shared devices, prefer a
-> `*.bounded.sh` / `*.bounded.page` / `*.oapps.fun` hostname so the issuer
-> bounce runs. If you must use a custom domain, tell users sign-out is
-> device-local only, and show your own post-logout screen instead of implying
-> the hosted session ended.
+A wallet sign-in session ends without a bounce. Where the bounce cannot run (an
+iframe), the hosted session stays open, and the next hosted sign-in asks which
+account to use.
 
 The `user` object has four fields:
 
@@ -897,6 +875,8 @@ export default async function syncStripe(_args, ctx) {
   // ... use customerId; ignore any customerId/userId the caller passed.
 }
 ```
+
+A function that calls `ctx.ai`, `ctx.services.invoke` or `ctx.browser` needs an `Idempotency-Key` in `headers`; [send the same key to retry](../../bounded-backend/docs/functions.md#from-typescript).
 
 Full guide (declare in policy, write the `ctx` API, deploy, secrets, limits, what
 policy still enforces): [functions.md](../../bounded-backend/docs/functions.md). See its

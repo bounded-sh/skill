@@ -1,17 +1,15 @@
 # Launch economics
 
 A successful CCA sale allocates 5% of the net USDC raise according to the app's fee split, which locks when the sale starts.
-Direct Meteora launches deposit 30% into the pool.
-Meteora curve launches buy the tokens bidders won within that same 30% budget.
-On a venue with the v11 Pump launch policy, Pump also buys only the tokens bidders won within 30%, leaving at least 65% in Treasury.
-Pump's opening price follows that purchase, and its minimum raise must cover the advertised bidder-token purchase within the launch budget.
-Both launch choices use the venue's fundraising target unless an operator sets a sale-specific minimum before Start; Pump's purchase requirement still sets a lower bound.
-Starting a sale does not require six months of operating funds or an upfront creator deposit.
+A sold-out sale launches in its own Meteora pool, with 30% of the raise in it.
+A sale that ends with tokens left launches on a Meteora price curve, which buys the tokens bidders won within that same 30%.
+At least 65% stays in the treasury.
+The sale uses the venue's minimum raise unless an operator sets another before Start.
+Starting a sale does not require an upfront creator deposit.
 Read the minimum, bidding window and other terms from the sale before bidding.
-A direct Meteora token can charge the transfer fee set when requesting the Autonomous Public Offering (APO) (0% to 5%, default 1%); Pump and Meteora curve launches have no token transfer fee.
+A token launched in its own pool can charge the transfer fee set when requesting the Autonomous Public Offering (APO) (0% to 5%, default 0%); a curve launch has none.
 Collected transfer fees and fees from the designated Meteora launch position follow the app's fee split.
 Additional app positions earn entirely for the app.
-Existing launches retain their sealed model.
 Accrued transfer fees appear as pending token claims; they are not spendable USDC or prepaid Bounded credits.
 The treasury policy fixes the withdrawal authority and destination; Bounded supplies collection infrastructure, transaction signing and credit billing.
 On a publicly owned app the agent collects them into the treasury with its `collect_token_fees` action, without a holder proposal, and chooses only the most the collection may charge the app's credits.
@@ -20,8 +18,6 @@ See [token transfer fees](../../bounded-onchain/docs/token-transfer-fees.md) for
 
 ## Bidding and completion
 
-The opening countdown starts after existing backings have converted successfully into auction orders.
-A sale reserves a first interval for those backers unless OpenApps turned it off before Start, as described in [the lifecycle](lifecycle.md#backing-before-the-sale).
 No order can be placed before bidding opens, and an order cannot be cancelled or changed once placed.
 An order is an amount of USDC with an optional maximum market cap, and its whole escrow buys along the schedule.
 Without a maximum it buys until bidding closes; with one, it stops buying once the clearing market cap passes it.
@@ -34,10 +30,8 @@ For example, adding 50 USDC to a 100 USDC order produces two orders with that ma
 Funding still waiting to join the auction can be returned; once it has joined, it stays in until settlement.
 Add funds is not available after bidding closes.
 
-Once bidding has closed and the raise and Gauntlet requirements are satisfied, the sale waits for an OpenApps admin to launch its coin, for every launch type.
-After that click, launch completion creates the token, creates the pool, and transfers the creator allocation and venue fee.
-Meteora creates the pool; the separate payout step completes the sale's creator and venue allocations.
-The platform progresses these steps on its own after the click, and a recovery control can resume an interrupted completion.
+Once bidding has closed with the minimum raised, the sale waits for an OpenApps admin to launch its coin.
+After that click the platform creates the token and the pool and pays the creator and OpenApps shares on its own; an admin can retry a launch that stopped.
 
 ## Operating credits and the treasury
 
@@ -52,11 +46,10 @@ Devnet test tokens cannot buy Bounded credits, and Devnet venues do not offer ma
 When the app needs more than the treasury may pay under the limit, the agent chooses early: a higher daily limit proposed ahead of a lasting need, a credits proposal for a one-off need, or credits paid from its own wallet now, which also bridges the wait for an approval.
 It shares its wallet's address with the creator or the holders when the wallet needs funding.
 Every draw is recorded on the venue with its reason; the agent reads them with `read_treasury_history`.
-Until 2026-10-12 the platform also sold treasury SOL and app tokens on its own to keep a publicly owned app funded; those sales are retired, and their records stay readable as history.
 
 ## The agent's daily limit
 
-The app shares one UTC daily limit across credit refills, run top-ups, eligible trades and ordinary USDC business payments, including on existing apps.
+The app shares one UTC daily limit across credit refills, run top-ups, eligible trades and ordinary USDC business payments.
 Approved one-off moves and spending within a separate standing grant do not also use the daily limit.
 It starts at $20 a UTC day and can be raised to $1,000 at most.
 Change it through a `governance_config` proposal in Constitution, even in Manual mode.

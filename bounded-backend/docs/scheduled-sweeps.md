@@ -24,10 +24,10 @@ Read only the line range you need.
 
 | Section | Subsections | Lines |
 |---|---|---|
-| [Schedule and service identity](#schedule-and-service-identity) | - | L33-L189 |
-| [Selection code shape](#selection-code-shape) | - | L191-L298 |
-| [Idempotent merge-writes](#idempotent-merge-writes) | - | L300-L350 |
-| [Checklist](#checklist) | - | L352-L371 |
+| [Schedule and service identity](#schedule-and-service-identity) | - | L33-L185 |
+| [Selection code shape](#selection-code-shape) | - | L187-L294 |
+| [Idempotent merge-writes](#idempotent-merge-writes) | - | L296-L346 |
+| [Checklist](#checklist) | - | L348-L367 |
 <!-- toc:end -->
 
 ## Schedule and service identity
@@ -44,12 +44,12 @@ Across several environments, the cadence and the function can each be varied per
 environment from the policy's `environments` block: an entry's `schedules`
 retunes `every` (a test venue need not sweep at the production rate), and a
 function's own `environments` allowlist keeps it out of the environments it does
-not list. The two interact fail-closed — scheduling a function this environment
+not list. The two interact fail-closed - scheduling a function this environment
 strips is refused at resolve time, not shipped as a dangling `run`. See
 [environments.md](../../bounded-deploy/docs/environments.md).
 
 This is a compact policy shape. Replace both service-address placeholders with
-the same address — the address of a **service identity whose key the platform
+the same address - the address of a **service identity whose key the platform
 holds**, never a person's wallet. The sweeper keypair is provisioned for the
 function's `actAs` identity and stays in the server/platform environment that
 runs the schedule; it must never be the founder's wallet (the `FOUNDER`
@@ -73,7 +73,6 @@ wallet/onchain semantics.
     "SWEEPER": "<service-address>"
   },
   "launches/$slug": {
-    "tier": "durable",
     "fields": {
       "name": "String!",
       "slug": "String!",
@@ -95,7 +94,6 @@ wallet/onchain semantics.
     }
   },
   "admins/$userId": {
-    "tier": "durable",
     "fields": {
       "active": "Bool"
     },
@@ -107,7 +105,6 @@ wallet/onchain semantics.
     }
   },
   "dirty/$slug": {
-    "tier": "durable",
     "fields": {
       "at": "UInt"
     },
@@ -119,7 +116,6 @@ wallet/onchain semantics.
     }
   },
   "tickstate/$key": {
-    "tier": "durable",
     "fields": {
       "cursor": "String?",
       "at": "UInt?"
@@ -167,7 +163,7 @@ surface; the only backstop is the round-robin cursor, which can take hours to
 reach the entity on a large collection (`SWEEP_LIMIT` per minute). The stamp
 must land before the deletes (the reference code writes `tickstate/sweep`
 first); if that write fails, the rule denies every delete and the flags are
-retried next pass — fail-closed.
+retried next pass - fail-closed.
 
 Write the flag in the same atomic batch as the activity when both writes use the
 same data plane:

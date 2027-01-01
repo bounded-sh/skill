@@ -23,10 +23,10 @@ Read only the line range you need.
 | [Bound work by aggregate state, not participant count](#bound-work-by-aggregate-state-not-participant-count) | - | L157-L176 |
 | [Lazy settlement needs sufficient snapshots](#lazy-settlement-needs-sufficient-snapshots) | - | L178-L197 |
 | [Arithmetic discipline](#arithmetic-discipline) | Derive dimensions before optimizing expressions, State every rounding direction, Keep an independent differential oracle | L199-L254 |
-| [Onchain receipt success and retry](#onchain-receipt-success-and-retry) | Never read reserved receipt stamps in a rule | L256-L329 |
-| [Roles and automation](#roles-and-automation) | - | L331-L347 |
-| [Evidence ladder](#evidence-ladder) | - | L349-L368 |
-| [Final review checklist](#final-review-checklist) | - | L370-L390 |
+| [Onchain receipt success and retry](#onchain-receipt-success-and-retry) | Never read reserved receipt stamps in a rule | L256-L328 |
+| [Roles and automation](#roles-and-automation) | - | L330-L346 |
+| [Evidence ladder](#evidence-ladder) | - | L348-L367 |
+| [Final review checklist](#final-review-checklist) | - | L369-L389 |
 <!-- toc:end -->
 
 ## Choose the right Bounded mechanism
@@ -313,16 +313,15 @@ corpus proves nothing about receipt-gated rules on the chain.
 For a semantic operation that must survive transient failure, choose one of
 these policy shapes:
 
-1. **Retryable same row.** Allow update only when the stored row has
-   `_error_message != null` and no matching completion. Require every immutable
+1. **Retryable same row.** Allow update only while the field the hook writes on
+   success is still empty (for example `@data.settledAt == null`). Require every immutable
    economic input, root binding, destination, and operation kind to equal
-   `@data`, and change only a mutable attempt nonce/time field. The new attempt
-   receives a fresh `_transaction_hash`; wait for its matching completion.
+   `@data`, and change only a mutable attempt nonce/time field.
 2. **Intent plus attempts.** Create one immutable intent at
    `intents/$operationId`, then fresh `attempts/$operationId/$attemptId` rows.
    Every attempt derives identical effects from the intent. A separate
-   finalization transition accepts exactly one attempt whose completion marker
-   matches its transaction hash.
+   finalization transition accepts exactly one attempt whose hook-written
+   completion field is set.
 
 Do not use a create-only `settlements/$positionId` receipt with no update or
 alternate attempt path when it is the participant's only claim/refund route.

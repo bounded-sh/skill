@@ -3,16 +3,13 @@
 **What's in here / when to read this:** you want an app to *launch a token* on
 Meteora - stand up a Dynamic Bonding Curve (DBC) that trades on a bonding curve,
 then **graduates** (migrates) to a DAMM v2 pool once it hits a market cap - and
-collect the trading fees on both sides. This is a DBC launch pattern.
-Current OpenApps CCA launches create DAMM v2 liquidity directly after auction settlement. For plain spot swaps against an existing pool, and the
+collect the creator's trading fees on both sides. For plain spot swaps against an existing pool, and the
 `source`/custody model, read [onchain-trading.md](onchain-trading.md) first - this
 builds on the same server-signed `hooks.onchain` mechanism.
 
 > **Current devnet status: unverified, not blocked.**
-> The earlier blocker (a dynamic config bound to a retired Bounded program authority) was cleared on 2026-07-29: the replacement DAMM v2 config `BQS7mc9ouPRb29BKMkZj3pA5yP4Yu6AKHL4MaaYG5YTG` is deployed on devnet and the deployed runtime targets it.
-> Nothing in this guide is externally blocked; what is missing is retained live proof.
+> What is missing is retained live proof.
 > Registered proof contracts and matching manifests establish source shape only, and neither they nor a local shard run is live devnet evidence.
-> If a live write fails today it typically fails on PLATFORM configuration - the environment's devnet signing/RPC secrets (errors naming `ATTESTATION_KEYPAIR` / `SOLANA_DEVNET_RPC_URL`) - not on anything Meteora-specific; that failure class is a platform provisioning gap, and `bounded plugins describe` remains the compile-time source of truth.
 
 <!-- toc:start -->
 ## Contents
@@ -21,16 +18,16 @@ Read only the line range you need.
 
 | Section | Subsections | Lines |
 |---|---|---|
-| [Direct DAMM v2 and transfer-fee tokens](#direct-damm-v2-and-transfer-fee-tokens) | - | L36-L45 |
-| [The two phases](#the-two-phases) | - | L47-L73 |
-| [`createMeteoraConfig` / the launch config](#createmeteoraconfig--the-launch-config) | Anti-snipe fee decay (opt-in) | L75-L165 |
-| [`createMeteoraVirtualPool` - mint + open the pool](#createmeteoravirtualpool---mint--open-the-pool) | Deriving the mint: always the 3-arg `getTokenMintAddress`, The `uri` must be a Metaplex metadata JSON, not an image | L167-L257 |
-| [Trading on the curve + claiming fees](#trading-on-the-curve--claiming-fees) | Pass the swap's required minimum-output floor, What the fee surface cannot tell you yet (read before building fee accounting) | L259-L295 |
-| [Graduation to DAMM v2 + post-migration](#graduation-to-damm-v2--post-migration) | - | L297-L307 |
-| [One escrow per launch, not one escrow per app](#one-escrow-per-launch-not-one-escrow-per-app) | - | L309-L330 |
-| [The fee-split reality (honest)](#the-fee-split-reality-honest) | - | L332-L362 |
-| [What is ENFORCED vs what is trusted (state it honestly)](#what-is-enforced-vs-what-is-trusted-state-it-honestly) | - | L364-L378 |
-| [Notes & gotchas](#notes--gotchas) | - | L380-L394 |
+| [Direct DAMM v2 and transfer-fee tokens](#direct-damm-v2-and-transfer-fee-tokens) | - | L33-L42 |
+| [The two phases](#the-two-phases) | - | L44-L70 |
+| [`createMeteoraConfig` / the launch config](#createmeteoraconfig--the-launch-config) | Anti-snipe fee decay (opt-in) | L72-L151 |
+| [`createMeteoraVirtualPool` - mint + open the pool](#createmeteoravirtualpool---mint--open-the-pool) | Deriving the mint: always the 3-arg `getTokenMintAddress`, The `uri` must be a Metaplex metadata JSON, not an image | L153-L246 |
+| [Trading on the curve + claiming fees](#trading-on-the-curve--claiming-fees) | What the fee surface cannot tell you yet (read before building fee accounting) | L248-L270 |
+| [Graduation to DAMM v2 + post-migration](#graduation-to-damm-v2--post-migration) | - | L272-L282 |
+| [One escrow per launch, not one escrow per app](#one-escrow-per-launch-not-one-escrow-per-app) | - | L284-L305 |
+| [The fee-split reality (honest)](#the-fee-split-reality-honest) | - | L307-L323 |
+| [What is ENFORCED vs what is trusted (state it honestly)](#what-is-enforced-vs-what-is-trusted-state-it-honestly) | - | L325-L339 |
+| [Notes & gotchas](#notes--gotchas) | - | L341-L353 |
 <!-- toc:end -->
 
 ## Direct DAMM v2 and transfer-fee tokens
@@ -47,7 +44,7 @@ See [Token-2022 fee collection](token-transfer-fees.md) for the separate mint-wi
 ## The two phases
 
 The lifecycle below documents the source contract.
-It is runnable against the current devnet deployment; treat any run as the live proof it still needs, and confirm each transaction plus its expected Bounded postcondition rather than assuming it.
+Confirm each transaction and its expected Bounded postcondition rather than assuming it.
 
 ```
 createMeteoraConfig ──► createMeteoraVirtualPool ──► trades on the bonding curve
@@ -78,7 +75,7 @@ createMeteoraConfig ──► createMeteoraVirtualPool ──► trades on the b
 @DeFiPlugin.createMeteoraConfig(
   configId, feeAccount,
   preMigratedFeeAmountBps, preMigratedCreatorFeePercentage,
-  postMigratedFeeAmountBps, postMigratedCreatorFeePercentage,
+  postMigratedFeeAmountBps, creatorPermanentLockedLiquidityPercentage,
   initialMarketCap?, migrationMarketCap?, totalTokenSupply?, tokenBaseDecimal?,
   leftover?, leftoverReceiver?,
   decayStartingFeeBps?, decayEndingFeeBps?, decayNumberOfPeriod?, decayTotalDuration?
@@ -92,7 +89,7 @@ createMeteoraConfig ──► createMeteoraVirtualPool ──► trades on the b
 | 2 | `preMigratedFeeAmountBps` | Bonding-curve trading fee, in bps (300 = 3%). Also the flat/settled fee when no decay is set. |
 | 3 | `preMigratedCreatorFeePercentage` | Creator's share of the bonding-curve trading fee (0–100). The rest goes to `feeAccount` (partner). |
 | 4 | `postMigratedFeeAmountBps` | DAMM v2 pool swap fee after graduation, in bps (200 = 2%). |
-| 5 | `postMigratedCreatorFeePercentage` | Creator's **permanently-locked** liquidity share of the migrated pool (0–100); the remainder is creator (unlocked) liquidity. Partner liquidity is 0 - all migrated liquidity is the creator's. |
+| 5 | `creatorPermanentLockedLiquidityPercentage` | Creator's **permanently-locked** liquidity share of the migrated pool (0–100); the remainder is creator (unlocked) liquidity. Partner liquidity is 0 - all migrated liquidity is the creator's. |
 | 6 | `initialMarketCap?` | Starting market cap in SOL for the curve. Default `30`. |
 | 7 | `migrationMarketCap?` | Market cap in SOL at which the pool graduates to DAMM v2. Default `85`. |
 | 8 | `totalTokenSupply?` | Total token supply (base units). Default `1000000000`. |
@@ -115,8 +112,7 @@ The bonding-curve opening is the moment snipers race in. Meteora's
 normal fee over the first minutes, which taxes the snipe and hands the proceeds to
 the creator/partner instead of the sniper. Bounded threads the four decay params
 straight to that schedule; when they're omitted the fee is flat
-(`startingFeeBps === endingFeeBps === preMigratedFeeAmountBps`, 0 periods) - i.e. the
-original behavior, unchanged.
+(`startingFeeBps === endingFeeBps === preMigratedFeeAmountBps`, 0 periods).
 
 Example - open at **50%**, decay to **3%** over ~2 minutes (300 slots ≈ 2 min on
 Solana at ~2.5 slots/s), with the settled fee split 50/50 creator/partner, graduating
@@ -141,38 +137,31 @@ at 85 SOL market cap:
 `@const.LAUNCHER` is a statically bootstrapped wallet address and the rule uses
 the onchain/runtime-supported `@user.address` surface. Rotate the constant with a
 policy update when launcher authority changes.
-The `@contract.address` arguments above are interpreted by this documented built-in plugin as the app escrow PDA.
-The sentinel itself evaluates to the Bounded program ID in a direct query.
-The separate `@AccountPlugin.getAccountAddress(@contract.address)` composition is unsupported on the current deployed Devnet runtime.
-When another expression needs the concrete escrow address, use the current Devnet program-ID string literal documented in [policy-primitives.md](policy-primitives.md#contractaddress-is-a-sentinel-not-the-escrow-address).
+The `@contract.address` arguments above name the app escrow PDA; for its concrete address see [policy-primitives.md](policy-primitives.md#contractaddress-is-a-sentinel-not-the-escrow-address).
 
 **Transaction-size note:** `createMeteoraConfig` is one of the largest single
-instructions on the platform (~1189B alone; ~1225B chained with
-`@AccountPlugin.createAccount` - over the raw ~1182B limit). It lands because the
-builder compresses the fixed Meteora/framework accounts through the standard
-platform lookup table (~1104B compressed). Do NOT chain further actions onto this
-hook, keep string args (ids, URIs) short, and omit optional args you don't need -
-each one is bytes you don't have. If deploy rejects your variant for
-transaction size, read the fix ladder in
+instructions on the platform (about 1,190 bytes with the base transaction). A wallet
+that signs only v0 transactions has 1,232 bytes, so do not chain further actions onto
+this hook, keep ids and URIs short, and omit optional args you don't need. See
 [onchain.md → Transaction-size limit](onchain.md#transaction-size-limit-one-hook--one-solana-transaction).
 
 - `preMigratedFeeAmountBps = 300` (3%) is the settled bonding-curve fee and the decay
   target when `decayEndingFeeBps` is left at its default.
 - `decayStartingFeeBps = 5000` (50%) → `decayEndingFeeBps = 300` (3%) over
   `decayNumberOfPeriod = 60` steps across `decayTotalDuration = 300` slots.
-- A ~25% opener is just `2500` instead of `5000`. The historical oApps DBC default was a
-  25–50% opening decaying to 3%; the current OpenApps (openapps.xyz) venue launches
-  via a 24h CCA that seeds a Meteora CP-AMM pool (1% flat fee), not a DBC curve.
 
 ## `createMeteoraVirtualPool` - mint + open the pool
 
 ```
-@DeFiPlugin.createMeteoraVirtualPool(configId, tokenId, name, symbol, uri, initialSolBuyAmount?) -> Bool
+@DeFiPlugin.createMeteoraVirtualPool(configId, tokenId, name, symbol, uri, launch?) -> Bool
 ```
 
 Mints one token (`tokenId` is app-unique) against a `configId` and opens its virtual
-pool. `uri` is the JSON-metadata URI. `initialSolBuyAmount?` (lamports) does an
-optional dev-buy right after creation.
+pool. `uri` is the JSON-metadata URI. `launch?` is `{ creator, buyAmount, maxQuoteCost }`:
+`creator` names the pool creator (an account id, `@contract.address` or a wallet; the
+user when omitted), and `buyAmount` with `maxQuoteCost` makes the creator buy exactly
+that many tokens for at most that much quote. On a SOL-quoted pool a lamport amount in
+its place is the user's dev buy instead.
 
 ### Deriving the mint: always the 3-arg `getTokenMintAddress`
 
@@ -251,16 +240,16 @@ for both URL modes.
 Set the `uri` before mint either way: the metadata address is derived at creation
 and the JSON is fetched by third parties forever after.
 
-- `@DeFiPlugin.getMeteoraVirtualPoolAddress(tokenMintAddress, configId) -> Address`
+- `@DeFiPlugin.getMeteoraVirtualPoolAddress(tokenMintAddress, configId, quoteMint?) -> Address`
   (pure) resolves the pool address for a token.
 - `@DeFiPlugin.getMeteoraSwapQuote(tokenMintAddress, tokenToSwapInMintAddress, tokenAmount) -> Int`
-  (pure) quotes a swap before you make it.
+  quotes a swap before you make it. Offchain-only: it cannot run in an onchain rule or hook.
 
 ## Trading on the curve + claiming fees
 
 | Function | Signature | Does |
 |---|---|---|
-| `swapInMeteoraVirtualPool` | `(source, poolTokenMint, tokenMint, amount, minimumAmountOut) -> Bool` | Buy/sell against the virtual pool. The fifth argument is the required minimum-output floor. |
+| `swapInMeteoraVirtualPool` | `(source, poolTokenMint, tokenMint, amount, minimumAmountOut?, slippageBps?) -> Bool` | Buy/sell against the virtual pool, never below a [minimum-output floor](onchain-trading.md#swapinmeteoravirtualpool-minimum-output-floor). |
 | `getClaimableMeteoraPoolFees` | `(source, poolAddress) -> Int` (pure) | Creator-side claimable, as ONE number summing two mints - read the caveat below. |
 | `claimMeteoraPoolFees` | `(source, poolAddress) -> Bool` | Claim accrued bonding-curve fees to `source`. |
 
@@ -268,26 +257,12 @@ and the JSON is fetched by third parties forever after.
 sentinel resolved by this built-in plugin to the server-signed app escrow PDA for an app-operated launch, or a user wallet for
 self-custody. See [onchain-trading.md → `source`](onchain-trading.md).
 
-### Pass the swap's required minimum-output floor
-
-```
-@DeFiPlugin.swapInMeteoraVirtualPool(source, poolTokenMint, tokenMint, amount, minimumAmountOut) -> Bool
-```
-
-`minimumAmountOut` is the minimum output in the output token's smallest units, it is required, and the swap reverts instead of filling below it.
-There is no optional slippage argument and no derived-floor fallback: the program checks the floor you pass verbatim and never re-derives one from a fresh quote a manipulated pool could have moved between quote and swap, and it refuses a zero floor on a value-bearing swap.
-On a bonding curve, where the price moves with every fill, quote the floor with `@DeFiPlugin.getMeteoraSwapQuote` and subtract your own slippage before you pass it.
-There is no deadline parameter (the underlying DBC `swap2` has none), and the call returns `Bool`, not the amount received.
-Full guidance, including how to size the floor when the quote getter is offchain-only: [onchain-trading.md → the minimum-output floor](onchain-trading.md#swapinmeteoravirtualpool-takes-a-required-minimum-output-floor).
-
 ### What the fee surface cannot tell you yet (read before building fee accounting)
 
-Two honest gaps sit under any "how much did this launch earn" feature.
-
-- **The partner leg has no claim primitive.** Bounded exposes only the creator-side claim (`claimMeteoraPoolFees`, `claimDammV2PoolFees`). Meteora's partner-side `claim_trading_fee` - the leg a `feeAccount` reserve accrues to before migration - is not exposed at all today. Do not write policy that assumes a partner claim exists.
-- **No primitive yields a per-mint claimed amount.** The claims return `Bool(true)` even when nothing was claimed (a non-creator `source`, or a not-yet-graduated pool), and they discard the balance delta. So a fee-attributed total cannot be honestly derived from what Bounded returns today.
+- **The partner leg has no claim primitive.** Bounded exposes only the creator-side claim (`claimMeteoraPoolFees`, `claimDammV2PoolFees`). Meteora's partner-side `claim_trading_fee` - the leg `feeAccount` earns before migration - is not exposed, so a policy cannot collect it.
+- **No primitive yields a per-mint claimed amount.** The claims return `Bool(true)` even when nothing was claimed (a non-creator `source`), and they discard the balance delta. So a fee-attributed total cannot be honestly derived from what Bounded returns today.
 - **`claimMeteoraPoolFees` sweeps BOTH sides at max.** It claims the base and quote legs with no per-asset control (`u64::MAX` for each), sends them to the creator's ATAs, and unwraps wSOL to native SOL afterwards. You cannot claim one asset without the other, and you cannot observe the split from the return value.
-- **The pool creator is pinned to the create-time payer.** `createMeteoraVirtualPool` has no creator argument; the program uses the transaction payer as the creator. Post-graduation creator fees therefore follow whichever wallet paid the create call, and policy cannot route them to an escrow or a chosen wallet.
+- **The pool creator earns the creator fees.** Name an escrow or an account id as `launch.creator` at creation when the app should collect them; the default is the user who creates the pool.
 
 **Do not reach for `getClaimableMeteoraPoolFees` to patch this.**
 It returns `creator_base_fee + creator_quote_fee` as a single `UInt`, adding two different mints with different decimals into one meaningless scalar, and it returns `0` for a non-creator `source` - so it cannot even distinguish "not the creator" from "no fees accrued".
@@ -298,7 +273,7 @@ Until a claim primitive returns the amounts, report attributed fee totals as **u
 
 Once the pool reaches `migrationMarketCap`, Meteora migrates it to a DAMM v2 pool.
 Post-migration the fee model switches to the DAMM v2 side of the config
-(`postMigratedFeeAmountBps`, `postMigratedCreatorFeePercentage`).
+(`postMigratedFeeAmountBps`).
 
 | Function | Signature | Does |
 |---|---|---|
@@ -334,31 +309,17 @@ for the full resolution rule.
 Meteora's config is **2-party**: on the curve, each trade's fee splits between the
 **creator** (`preMigratedCreatorFeePercentage`) and the **partner** = `feeAccount`
 (the remainder). Post-migration, all liquidity is the creator's - the
-`postMigratedCreatorFeePercentage` slice is permanently locked (earns LP fees
+`creatorPermanentLockedLiquidityPercentage` slice is permanently locked (earns LP fees
 forever) and the rest is unlocked; fees are claimed with `claimDammV2PoolFees`.
 
-There is **no native 3-way split**. A multi-party split is *composed in Bounded
-policy* on top of this 2-party primitive. The historical oApps DBC model (**55%
-treasury / 25% creator / 20% Poof**, now retired) is the worked example. The
-mapping is direct: point `feeAccount` at the treasury
-PDA - that pays the **55%** partner leg natively - and set
-`preMigratedCreatorFeePercentage` to the **combined creator+platform share (45)** so
-that leg accrues to a shared `feepool` PDA. A permissionless onchain write then
-claims `feepool` and splits it by **fixed bps literals in policy**
-(`5556/4444` of the 45% pool = 25/20 of the whole), with `@MathPlugin.mulDivFloor`
-sizing each `@TokenPlugin.transfer` leg. Post-graduation the native partner leg
-zeroes, so the whole 55/25/20 becomes a 3-way policy split of the `claimDammV2PoolFees`
-claim (`5500/2500/2000`).
+There is **no native 3-way split**, and nothing in Bounded can claim the partner leg.
+A multi-party split is *composed in Bounded policy*: set
+`preMigratedCreatorFeePercentage` to 100, name a shared `feepool` account as the pool's
+`launch.creator`, then let a permissionless
+onchain write claim it and pay each party by **fixed bps literals in policy**, with
+`@MathPlugin.mulDivFloor` sizing each `@TokenPlugin.transfer` leg.
 
-Note the 55/25/20 example is the retired DBC model. The current OpenApps
-(openapps.xyz) venue (fee model v2) launches via a 24h CCA onto a Meteora CP-AMM
-pool whose 1% flat fee claims split **50% app reserve / 20% creator / 20% app fuel
-/ 10% OpenApps** - the mechanics below (policy-composed splits, fixed bps literals,
-permissionless claims) are what carry over.
-
-For the full worked example - every collection copied from the reference
-policy, the keeper that turns the crank, the fee-funded build allowance, and an
-honest ENFORCED-vs-TRUSTED-vs-NEEDS-DEVNET breakdown - see
+For a full worked example, see
 [oapps-tokenomics-fee-split.md](oapps-tokenomics-fee-split.md).
 
 ## What is ENFORCED vs what is trusted (state it honestly)
@@ -375,13 +336,12 @@ honest ENFORCED-vs-TRUSTED-vs-NEEDS-DEVNET breakdown - see
 - **RESIDUAL (needs a live fill):** that a real curve trade under the decay schedule
   charges the expected fee, that migration triggers at `migrationMarketCap`, and that
   `withdrawLeftover` releases exactly `leftover` - confirm against a live pool
-  (devnet), not the policy. Nothing external blocks that run today.
+  (devnet), not the policy.
 
 ## Notes & gotchas
 
 - **Decay defaults are flat.** Omit the four decay params and the fee is a flat
-  `preMigratedFeeAmountBps` - existing configs are unchanged. Only set them to arm
-  the anti-snipe schedule.
+  `preMigratedFeeAmountBps`.
 - **`decayTotalDuration` is in slots** (`activationType: Slot`), not seconds. ~2–2.5
   slots/sec on Solana.
 - **`leftover < totalTokenSupply`** or config creation throws.
@@ -390,5 +350,4 @@ honest ENFORCED-vs-TRUSTED-vs-NEEDS-DEVNET breakdown - see
   explicitly.
 - **Eventual consistency:** confirm the transaction, then poll for the expected Bounded postcondition.
   A returned signature proves submission, not indexing.
-- **Slippage:** always pass `swapInMeteoraVirtualPool`'s fifth argument on a trade that carries value.
-- Function names have numeric-id aliases; always use the named form in policies.
+- **Slippage:** pass `swapInMeteoraVirtualPool`'s fifth argument on a trade that carries value.

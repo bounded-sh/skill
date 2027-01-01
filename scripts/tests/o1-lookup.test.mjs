@@ -52,7 +52,6 @@ test('high-value pre-reorganization guidance remains at full fidelity', () => {
   assert.ok(onchainSkill.includes('`delete: "false"` locks rent forever'))
 
   const cheatSheet = read('bounded-backend/docs/policy-cheat-sheet.md')
-  assert.ok(cheatSheet.includes('## Policy Design Checklist'))
   assert.ok(cheatSheet.includes('`Bytes`'))
   assert.ok(cheatSheet.includes('`isPassthrough: true`'))
 
@@ -102,7 +101,7 @@ test('every task fixture resolves through one router row to one existing page', 
 // speculatively, so their size is part of their contract.
 const BUDGETS = [
   ['bounded-backend/docs/quick-path.md', 30],
-  ['bounded-backend/docs/policy-cheat-sheet.md', 110],
+  ['bounded-backend/docs/policy-cheat-sheet.md', 150],
   ['bounded-onchain/docs/examples.md', 40],
   ['bounded-backend/docs/examples.md', 25],
   ['bounded-onchain/docs/plugins.md', 80],

@@ -16,7 +16,6 @@ Custody in one line: the vault is a named app PDA (a non-pubkey account id the p
   },
   "stakes/$stakeId": {
     "onchain": true,
-    "tier": "durable",
     "description": "One stake position per document. Create deposits SOL into the shared staking vault PDA; update with amount 0 unstakes after the lock window.",
     "fields": {
       "amount": "UInt",
@@ -53,7 +52,7 @@ Custody in one line: the vault is a named app PDA (a non-pubkey account id the p
 
 1. **Stake**: the client sets `stakes/<stakeId>` with `{"amount": <lamports>, "lockedUntil": <unix seconds>}`. `lockedUntil` is either `0` (this app's "no lock" sentinel) or a future timestamp at most `MAX_LOCK_SECONDS` ahead of `@time.now`. The create hook runs atomically: it idempotently creates the vault PDA (safe to repeat, per the funding-hook idiom in custody-and-pdas.md), transfers `amount` lamports from the caller's wallet into the raw vault id (the caller signs - a wallet source is self-custody), and stamps `owner` with `@user.address` via a staged field update, so the payload never carries an address.
 2. **Unstake**: once `@time.now >= lockedUntil`, the owner patches the same document with exactly `{"amount": 0}`. The update hook pays `@data.amount` lamports from the vault (program-signed: the raw account id sits in the source position) back to the recorded `owner` wallet. The stake document stays behind as a drained receipt; a second patch is denied.
-3. **Read the vault**: the `vaultBalance` named query on any stake path returns the pot's live SOL balance (chain-backed named queries need an authenticated caller even though `read` is `"true"`).
+3. **Read the vault**: the `vaultBalance` named query on any stake path returns the pot's live SOL balance.
 
 ## Why it holds
 

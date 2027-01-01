@@ -1,7 +1,7 @@
-# Per-app product analytics — traffic, web vitals, and errors for your hosted site
+# Per-app product analytics - traffic, web vitals, and errors for your hosted site
 
 Every site hosted on Bounded (`<slug>.bounded.page` or a mapped custom domain) gets
-**privacy-respecting product analytics for free** — no script to add, no third-party
+**privacy-respecting product analytics for free** - no script to add, no third-party
 tag, no cookie banner. The hosting edge captures it and an **owner-gated read API**
 returns it. Data is keyed by your **appId**, so you only ever see your own app.
 
@@ -17,12 +17,12 @@ even for non-JS clients and bots, and needs nothing in your bundle.
 **2. Client RUM (in-page agent, auto-injected).** A tiny (~6 KB) script is injected into
 your served HTML only (never the gate page, control endpoints, or your API). It beacons:
 
-- `page_view` / `route_view` — initial load + SPA route changes (`pushState`/`popstate`).
-- `performance` — Core Web Vitals: **FCP, LCP, INP, CLS, TTFB**, plus engaged seconds.
-- `js_error` / `unhandled_rejection` — runtime errors (message scrubbed, see below).
-- `resource_error` — failed image/script/style loads.
-- `api_error` — any `fetch`/XHR your app makes that returns ≥400 or network-fails.
-- `custom_event` — your own events via `window.BoundedAnalytics.track('name', { ... })`.
+- `page_view` / `route_view` - initial load + SPA route changes (`pushState`/`popstate`).
+- `performance` - Core Web Vitals: **FCP, LCP, INP, CLS, TTFB**, plus engaged seconds.
+- `js_error` / `unhandled_rejection` - runtime errors (message scrubbed, see below).
+- `resource_error` - failed image/script/style loads.
+- `api_error` - any `fetch`/XHR your app makes that returns ≥400 or network-fails.
+- `custom_event` - your own events via `window.BoundedAnalytics.track('name', { ... })`.
 
 Beacons POST to `/__bounded/analytics` (same-origin, `sendBeacon`, `credentials: omit`);
 the agent is served at `/__bounded/analytics.js`.
@@ -30,7 +30,7 @@ the agent is served at `/__bounded/analytics.js`.
 ## Privacy hygiene (built in)
 
 - **No raw identifiers stored.** Visitor and session ids are generated client-side and
-  **FNV-hashed** before storage — the dataset holds opaque hashes, never the id itself.
+  **FNV-hashed** before storage - the dataset holds opaque hashes, never the id itself.
 - **Path bucketing.** URL path segments are normalized so high-cardinality / PII-ish
   values never land in the dataset: numeric → `:num`, hex/long tokens → `:id`, anything
   containing `@` → `:redacted`. Query strings and fragments are dropped entirely.
@@ -42,54 +42,52 @@ the agent is served at `/__bounded/analytics.js`.
 
 ## Read API
 
-`GET /app/:id/analytics` on the developer API (owner/collaborator gated — same auth as
+`GET /app/:id/analytics` on the developer API (owner/collaborator gated - same auth as
 `/app/:id/metrics/*`). Query params:
 
 | Param    | Values | Default |
 |----------|--------|---------|
 | `range`  | `1h` `6h` `24h` `3d` `7d` | `24h` |
-| `metric` | `all` `summary` `timeseries` `pages` `errors` `devices` `countries` `referrers` | `all` |
+| `metric` | `all` `summary` `timeseries` `pages` `errors` `devices` `countries` `referrers` `utm` | `all` |
 | `limit`  | `1`–`50` (top-N rows for breakdowns) | `10` |
 
 Returns a JSON bundle:
 
-- `summary` — events, page/route views, unique visitors + sessions, error counts
+- `summary` - events, page/route views, unique visitors + sessions, error counts
   (api/resource/js), and average duration / TTFB / FCP / LCP / INP / CLS, engaged seconds.
-- `timeSeries` — bucketed counts (events, views, errors, visitors, sessions) over the range.
-- `topPages` — most-visited bucketed paths with visitors + error counts.
-- `errors` — grouped by event + failure class + diagnostic + path, with last-seen.
+- `timeSeries` - bucketed counts (events, views, errors, visitors, sessions) over the range.
+- `topPages` - most-visited bucketed paths with visitors + error counts.
+- `errors` - grouped by event + failure class + diagnostic + path, with last-seen.
   An `api_error` row has no diagnostic text. It names `requestTarget`, the failing
   request most of its requests went to as `host/bucketed-path` (`path` stays the page
   they came from), and `sameOrigin`, whether most of them went to the page's own origin.
-- `devices` / `countries` / `referrers` — top dimension breakdowns.
+- `devices` / `countries` / `referrers` - top dimension breakdowns.
 
 When the analytics dataset hasn't received data yet (or isn't provisioned), the API
 returns the same shape with zeroed values and a `metadata.message` hint rather than erroring.
 
 > Analytics reads come from an aggregation pipeline and can **lag writes by seconds to a
-> couple of minutes** — a brand-new event won't appear instantly. Counts are
+> couple of minutes** - a brand-new event won't appear instantly. Counts are
 > sample-interval-weighted estimates, not exact transactional counters.
 
 ## Backend function analytics
 
-`GET /app/:id/analytics/backend` (same owner gate, same `range`/`metric`/`limit` params) covers function execution rather than the hosted site.
-Since event schema v2 every handled request produces exactly one disposition event, and the reader counts each on its own:
+`GET /app/:id/analytics/backend` (same owner gate, same `range`/`limit` params) covers function execution rather than the hosted site.
+Every handled request produces exactly one disposition event, and the reader counts each on its own:
 
 | Event | Meaning | Counted as |
 |---|---|---|
-| `function_invoked` | a funded attempt ran and ended without a canonical failure | execution |
-| `function_failed` | a funded attempt ran and ended in a failure, including a terminal `4xx` rejection your function returned | execution and failure |
+| `function_invoked` | a funded attempt ran and ended without a canonical failure | invocation |
+| `function_failed` | a funded attempt ran and ended in a failure, including a terminal `4xx` rejection your function returned | invocation and failure |
 | `function_refused` | nothing ran: a funding, cap, conflict or admission refusal (`topRefusalReasons` lists the codes) | refusal |
 | `function_replayed` | a stored terminal response or completion receipt was returned without running | replay |
 
-`summary` reports `executions`, `failures`, `refusals`, `replays` and `legacyEvents`; `errorRate` is `failures / executions`, so a payer that ran out of credits shows a rising `refusals` count, not a rising error rate.
-`invocations` remains as an alias of `executions`.
-Rows written before v2 are labelled `legacyEvents` (they wrote refusals and duplicates as failures) and `metadata.legacyEventsNote` explains how they were counted; they are never relabelled.
+`summary` reports `invocations`, `failures`, `refusals`, `replays` and `averageDurationMs`; `errorRate` is `failures / invocations`, so a payer that ran out of credits shows a rising `refusals` count, not a rising error rate.
 The recorded status of an executed request is the status the caller received, so a returned `403` counts as a `4xx` failure and a redirect turned into a `502` counts as a `5xx`, never as a success.
 
 ## Notes
 
-- Analytics is **strictly additive** to hosting — every write is fire-and-forget and a
+- Analytics is **strictly additive** to hosting - every write is fire-and-forget and a
   failure can never affect what your visitors are served.
 - It is **on by default** for hosted sites. There is no per-visitor cookie and no
   cross-site identifier.

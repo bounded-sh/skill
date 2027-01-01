@@ -13,9 +13,9 @@ Read only the line range you need.
 |---|---|---|
 | [Typed answers: `ctx.ai.evaluate`](#typed-answers-ctxaievaluate) | - | L112-L153 |
 | [Speech to text with `ctx.ai.transcribe`](#speech-to-text-with-ctxaitranscribe) | - | L155-L197 |
-| [Any AI SDK, and streaming: the OpenAI-compatible endpoint](#any-ai-sdk-and-streaming-the-openai-compatible-endpoint) | - | L199-L226 |
-| [How your user pays for it - route through Bounded, don't hand-roll](#how-your-user-pays-for-it--route-through-bounded-dont-hand-roll) | - | L228-L248 |
-| [ctx.ai media generation - images, speech and music (sync), video (async jobs)](#ctxai-media-generation---images-speech-and-music-sync-video-async-jobs) | - | L250-L381 |
+| [Any AI SDK, and streaming: the OpenAI-compatible endpoint](#any-ai-sdk-and-streaming-the-openai-compatible-endpoint) | - | L199-L225 |
+| [How your user pays for it - route through Bounded, don't hand-roll](#how-your-user-pays-for-it---route-through-bounded-dont-hand-roll) | - | L227-L245 |
+| [ctx.ai media generation - images, speech and music (sync), video (async jobs)](#ctxai-media-generation---images-speech-and-music-sync-video-async-jobs) | - | L247-L374 |
 <!-- toc:end -->
 
 **If your app needs an LLM, you do not need an OpenAI/Anthropic key or endpoint.**
@@ -24,10 +24,10 @@ routes through the Bounded AI Gateway, billed to the **app owner's** credit
 pool, and
 **capped fail-closed** (over budget → the call is denied, never a surprise bill).
 This is the difference between an app that *actually reasons* and one that fakes it
-with templated strings — reach for `ctx.ai`, not `Math.random()`.
+with templated strings - reach for `ctx.ai`, not `Math.random()`.
 
 ```ts
-// functions/scout.ts — real inference, zero keys
+// functions/scout.ts - real inference, zero keys
 export default async function (args, ctx) {
   const operationId = `scout:${args.deskId}:${args.id}:v1`;
   const out = await ctx.ai.run("claude-opus-4.8", {        // any model the gateway routes
@@ -47,7 +47,7 @@ export default async function (args, ctx) {
   1–256-byte UTF-8 string. `model` is
   config (swap models with no code change); `input` is the provider request shape
   (`{ messages: [...] }` for chat).
-- **Model ids — LOOK THEM UP, never guess.** The platform admits and prices
+- **Model ids - LOOK THEM UP, never guess.** The platform admits and prices
   models from **Vercel AI Gateway's public catalog**; a model absent from it
   refuses with `ai_model_price_unavailable` (400) before any provider work or
   charge. The authoritative, always-current list is
@@ -91,7 +91,7 @@ export default async function (args, ctx) {
   If usage cannot be priced, Bounded briefly retries the original generation's receipt lookup, then waives an unresolved charge and releases the reservation.
   Successful output still returns; the same operation never regenerates or charges later for a waived call.
   A lost billing acknowledgement retries the saved settlement without rerunning the model.
-  Other ambiguous operations can return `503 ai_operation_attention_required`; preserve the same key and contact support.
+  An operation whose outcome is unknown or still in progress returns `409 ai_operation_outcome_unknown` and is not sent again; preserve the same key.
   Repeated unpriceable calls can pause that payer's model with `503 ai_billing_paused`; contact support instead of generating under new keys.
   Confirmed provider failures release the reservation and replay their terminal error.
 - **Provider errors are branchable.** `ai_provider_not_configured` (503, the
@@ -106,7 +106,7 @@ export default async function (args, ctx) {
 - **Cap it in policy.** The account's credit pool is the platform ceiling. For a
   *per-user* / *per-app* AI budget the runtime enforces, write an append-only spend event
   under a `rollingSum` in the same flow (the
-  [spend-cap recipe](invariants.md#rollingsum--caps-over-time-windows)) — so "this
+  [spend-cap recipe](invariants.md#rollingsum---caps-over-time-windows)) - so "this
   desk spends ≤ $X/day on reasoning" is an invariant, not a hope.
 
 ### Typed answers: `ctx.ai.evaluate`
@@ -206,7 +206,6 @@ Requests to it never leave the platform, so any API key string works and no prov
 - Forwarded fields: `messages`, `max_tokens` or `max_completion_tokens` (default 1024), `tools`, `tool_choice`, `response_format`, `reasoning_effort`, `temperature`, `top_p`, `stop`, `seed`, `frequency_penalty`, `presence_penalty`, `parallel_tool_calls`. Other fields are dropped.
 - Each request is its own operation with no idempotency key: a retried request is a new provider call, billed for what it used. Use `ctx.ai.run` where a retried invocation must not call the model again.
 - Errors use OpenAI's envelope, `{ error: { message, type, code } }`, with the codes listed above.
-- A site variant's server cannot use it (`403 ai_billing_unavailable`).
 - A function's result is buffered, so streamed text reaches a user only from a [server app](../../bounded-frontend/docs/server-apps.md).
 
 ```ts
@@ -225,7 +224,7 @@ export async function POST(req: Request) {
 
 The OpenAI SDK works the same way: `new OpenAI({ baseURL: ctx.ai.baseURL, apiKey: "bounded" })`.
 
-### How your user pays for it — route through Bounded, don't hand-roll
+### How your user pays for it - route through Bounded, don't hand-roll
 
 Credits are **per-account** (the app owner's payer pool). Two things to wire and to tell the user:
 
@@ -233,18 +232,16 @@ Credits are **per-account** (the app owner's payer pool). Two things to wire and
    `bounded link` to attach the owner key to a web account (also the day-one
    key-safety step). Web-account owners should run `bounded account use --web`
    and `bounded login` (`--device` with no browser). Billing and credits live on that account.
-2. **Top up through Bounded** — never a custom checkout:
-   - Stripe: `POST /billing/checkout { kind: "credits_topup", amountUsdCents, idempotencyKey }` -> redirect the user to the returned `url`. Or `bounded billing topup --credits <n>`. The old per-bucket `services_topup` is retired and answers `410 bucket_topup_retired`.
-   - Crypto (USDC on Solana): `POST /billing/x402/intent` -> pay -> `POST /billing/x402/settle`.
-   - Free includes up to 5 courtesy credits per calendar month (infrastructure and managed services, not AI, subject to the shared promotional budget), allows one Build at a time, and can still purchase credits, which do fund AI.
-   - Pro ($25/mo) includes 500 credits per monthly billing period; Team ($99/mo) includes 1,980. AI Build, `ctx.ai`, `ctx.services`, and infra usage all draw from that one pool; purchased credits top it up on any plan.
+2. **Top up through Bounded** - never a custom checkout:
+   - Stripe: `POST /billing/checkout { kind: "credits_topup", amountUsdCents, idempotencyKey }` -> redirect the user to the returned `url`. Or `bounded billing topup --credits <n>`.
+   - Credits cost $0.05 each and there are no plans. An account gets 5 free credits once, for hosting and managed services, never AI. `ctx.ai`, `ctx.services` and infra usage draw on the same credits.
 
    Full rails, amounts, and webhooks: [billing.md](../../bounded/docs/billing.md). **If your app
-   charges *its own* users for anything, route that through Bounded billing too** —
+   charges *its own* users for anything, route that through Bounded billing too** -
    don't build a parallel payment page that bypasses the metered, fail-closed ledger.
 
-> The same `ctx.ai` powers AI NPCs / AI players in live rooms (funded via
-> `session.live.runAs`); that live-tick path is in [ai-npcs.md](ai-npcs.md). The
+> The same `ctx.ai` powers AI NPCs / AI players in live rooms, under the identity
+> set by `session.live.runAs`; that live-tick path is in [ai-npcs.md](ai-npcs.md). The
 > function path above is the **general case for any app**.
 
 ### ctx.ai media generation - images, speech and music (sync), video (async jobs)
@@ -253,10 +250,6 @@ Credits are **per-account** (the app owner's payer pool). Two things to wire and
 same payer attribution and billing as text AI: reserve before generation, settle the actual cost plus Bounded's markup, and release unused credits.
 Confirmed failures refund the reservation; ambiguous video outcomes retain it for reconciliation.
 Use these native APIs instead of wiring a provider with `fetch` and your own key.
-
-This is one-off generation inside a running app. When the image or video is an
-asset someone reviews, releases, and later edits, forks or rolls back, use an image
-or video build instead ([ctx.build](functions-ctx-build.md#image-and-video-builds)).
 
 ```ts
 // IMAGE - synchronous (seconds). Choose a model explicitly.

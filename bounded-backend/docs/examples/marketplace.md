@@ -9,7 +9,6 @@
   "sellers/$sellerId/listings/$listingId": {
     "description": "Items for sale. Publicly readable; only the seller writes under their own seller id.",
     "fields": { "seller": "String!", "title": "String", "priceUsd": "UInt", "active": "Bool" },
-    "tier": "durable",
     "search": { "fields": ["title"] },
     "rules": {
       "read": "true",
@@ -30,7 +29,6 @@
   "buyers/$buyerId/orders/$orderId": {
     "description": "Append-only order log. An order is immutable once placed; the daily spend cap is computed over this log.",
     "fields": { "buyer": "String!", "listingRef": "String!", "seller": "String!", "amountUsd": "UInt!" },
-    "tier": "durable",
     "rules": {
       "read": "@user.id != null && $buyerId == @user.id",
       "create": "@user.id != null && $buyerId == @user.id && @newData.buyer == @user.id && get(/sellers/@newData.seller/listings/@newData.listingRef).active == true && @newData.amountUsd == get(/sellers/@newData.seller/listings/@newData.listingRef).priceUsd",
@@ -69,7 +67,7 @@
 - **The history behind the cap is append-only.** `update`/`delete` are `"false"` on orders, so past spend cannot be edited down to free up budget. The literal `"false"` rules are the intended deny idiom.
 - **Orders leak to nobody.** `$buyerId == @user.id` on read keeps each buyer's purchase history private to them; listings alone are public.
 
-If prices can change between placement and settlement, derive the order server-side in a function instead of trusting the read-then-write race - see the marketplace walkthrough in [policy-examples.md](../policy-examples.md#b--marketplace-listings-orders-spend-cap).
+If prices can change between placement and settlement, derive the order server-side in a function instead of trusting the read-then-write race - see the marketplace walkthrough in [policy-examples.md](../policy-examples.md#b---marketplace-listings-orders-spend-cap).
 
 ## Related
 

@@ -59,6 +59,3 @@ Replace the `TREASURER` constant with the real treasurer wallet before deploying
 - The literal id `'app_treasury'` does not parse as a pubkey, so it always resolves to the app's named PDA. The account-id namespace is app-global: if you later add per-entity pots keyed by a path variable, prefix those ids (or otherwise guarantee they can never equal `app_treasury`) - a colliding id string would alias this same PDA and pool funds silently (see [account-id hygiene](../custody-and-pdas.md#account-id-hygiene)).
 - Deposits are user-signed moves of the depositor's own SOL; withdrawals are program-signed from the PDA, gated by the treasurer check plus the live `getBalance` floor.
 - Append-only collections give an immutable deposit/withdrawal ledger; add a `rollingSum` cap on `treasuryWithdrawals.amount` to bound outflow per window ([invariants](../../../bounded-backend/docs/invariants.md)).
-
-## Related
-

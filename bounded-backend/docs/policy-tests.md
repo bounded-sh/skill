@@ -1,4 +1,4 @@
-# Policy Tests — Concrete Allow/Deny Examples (`bounded tests`)
+# Policy Tests - Concrete Allow/Deny Examples (`bounded tests`)
 
 Policy tests are files in `policy-tests/*.json` that assert concrete outcomes:
 this actor, writing this document, at this time, is **allowed** or **denied**,
@@ -15,12 +15,12 @@ Read only the line range you need.
 |---|---|---|
 | [What policy tests are](#what-policy-tests-are) | - | L26-L31 |
 | [When to write them](#when-to-write-them) | - | L33-L50 |
-| [File format](#file-format) | Ops | L52-L163 |
-| [Running](#running) | - | L165-L185 |
-| [How results read](#how-results-read) | - | L187-L195 |
-| [Isolation](#isolation) | - | L197-L208 |
-| [Related](#related) | - | L210-L217 |
-| [A rejection for the wrong reason is a FALSE GREEN](#a-rejection-for-the-wrong-reason-is-a-false-green) | - | L219-L253 |
+| [File format](#file-format) | Ops | L52-L162 |
+| [Running](#running) | - | L164-L184 |
+| [How results read](#how-results-read) | - | L186-L194 |
+| [Isolation](#isolation) | - | L196-L207 |
+| [Related](#related) | - | L209-L216 |
+| [A rejection for the wrong reason is a FALSE GREEN](#a-rejection-for-the-wrong-reason-is-a-false-green) | - | L218-L252 |
 <!-- toc:end -->
 
 ## What policy tests are
@@ -45,7 +45,7 @@ actually trips at write 21, the non-owner is actually denied.
   denial verbatim → fix the policy → `bounded deploy`.
 
 `bounded tests run` executes the local policy in a fresh throwaway sandbox and does not modify the target app's deployed policy.
-It still needs an existing app ID for authentication and plan context.
+It still needs an existing app ID for authentication.
 For a brand-new project with no app ID, create and record the app first (`bounded deploy --create`), then run the policy tests before the next deployment.
 You may instead pass `--app-id` for another app you administer when you need the local-policy test loop before creating the new app.
 
@@ -82,7 +82,7 @@ One file per logical concern, `policy-tests/*.json`:
   The actor needs an `id` of letters, digits, `_`, or `-`.
   Use this instead of a constant that switches the linked-account rule off in tests.
   See [connected accounts](../../bounded-frontend/docs/connected-accounts.md).
-- **`constants`** — merged over the policy's own `constants` block before
+- **`constants`** - merged over the policy's own `constants` block before
   compile. Shrink a cap here to make a limit testable without 21 real writes.
   `expect` and `ensure` expressions read `@const.NAME` and `@def.name` from the policy under test, with these overrides applied, the same way its rules do: `{ "op": "expect", "expr": "@const.MAX_LEN == 14" }`.
 - **`$Actor` substitution** is recursive over string values of the parsed JSON and is applied before execution.
@@ -122,23 +122,24 @@ With an onchain `create` rule of `@newData.author == @user.address`, that write 
 |---|---|---|
 | `as` | `who` | Switch the caller identity (an `actors` key) for subsequent steps. |
 | `setTime` | `epoch` | Set the logical clock to a unix-seconds value. Default: real time at run start. |
-| `advanceTime` | `seconds` | Move the logical clock forward — crosses `rollingSum` windows. |
+| `advanceTime` | `seconds` | Move the logical clock forward - crosses `rollingSum` windows. |
 | `set` | `path`, `data`, `shouldFail?` | Write one document through the real rules and invariants. |
 | `setMany` | `writes: [{path,data}]`, `shouldFail?` | Atomic batch write. A write with `data: null` deletes that path in the same batch. |
 | `delete` | `path`, `shouldFail?` | Delete one document. |
 | `deleteMany` | `paths`, `shouldFail?` | Delete many documents. |
 | `mock` | `function`, `returns` | Stub a plugin function call for all later steps (args ignored). Write the name exactly as a policy hook does - `@AccountPlugin.createAccount`. The `@`, the dots, and case are normalized away, so `accountplugin_createaccount` is equivalent. A name that is not plugin-function shaped fails the file at validation. |
 | `ensure` | `expr`, `then?` | If `expr` is truthy, run the nested `then` steps; else skip. Without `then`, behaves like `expect` (idempotency helper). |
-| `expect` | `expr` \| `left`+`right` \| `not` | Assert against current sandbox state. Mutually exclusive: `expr` must be truthy; `left`/`right` compare by `JSON.stringify` equality; `not` must be falsy. `get()` inside `expr` reads that sandbox state with read rules skipped, so it cannot prove a denied read; prove a denied read with a second real session. Write and delete denials stay on `shouldFail`. |
+| `expect` | `expr` \| `left`+`right` \| `not` | Assert against current sandbox state. Mutually exclusive: `expr` must be truthy; `left`/`right` compare by `JSON.stringify` equality; `not` must be falsy. `get()` inside `expr` reads that sandbox state with read rules skipped, so it cannot prove a denied read; use `read` for that. |
+| `read` | `path`, `equals?`, `shouldFail?` | Read one existing document as the current actor, through the real read rule. `shouldFail` passes when the read is denied. |
 | `invoke` | `function`, `args?`, `shouldFail?` | Run a policy-declared app function in the sandbox as the current actor. The function's `auth` rule is enforced (same actor/clock/mocks); its declared `actAs` applies; its `ctx.bounded` writes run through the real rules + invariants. `shouldFail` passes on an auth denial OR a function error. `bounded tests run` sends your local `functions/*.ts` sources along automatically (deployed-policy runs have no sources, so `invoke` needs the local-policy loop). |
-| `snapshot` | `name`, `expectSame?` | Capture the sandbox's FULL document state under a name. With `expectSame`, assert it is identical (per-path document data) to a previously captured snapshot — the mismatch report names the added/removed/changed paths. |
+| `snapshot` | `name`, `expectSame?` | Capture the sandbox's FULL document state under a name. With `expectSame`, assert it is identical (per-path document data) to a previously captured snapshot - the mismatch report names the added/removed/changed paths. |
 
 `shouldFail: true` on any write op means the step **passes if the write is
-denied** and its denial is recorded — the run only fails if a write that
+denied** and its denial is recorded - the run only fails if a write that
 should have been denied unexpectedly succeeds.
 
 **The setup-twice gate**: show a `setup`
-function is safe to re-run by invoking it twice around snapshots —
+function is safe to re-run by invoking it twice around snapshots -
 
 ```json
 { "op": "invoke", "function": "setup", "args": { "slug": "x" } },
@@ -158,9 +159,7 @@ Past it the server answers 429 and the CLI waits and retries a few times, so a s
 writes evaluate `@time.now` on the test's logical clock, so avoid `setTime`
 far from real time in files that invoke functions stamping wall-clock into
 time-pinned rules); declared function `secrets` are unavailable in the
-sandbox (such invokes fail closed); `ctx.enqueue` intents and `ctx.build`
-authority are withheld from sandbox runs. Bootstrap/seeding mode and onchain
-`fund` remain out of scope.
+sandbox (such invokes fail closed); `ctx.enqueue` intents are withheld from sandbox runs.
 
 ## Running
 
@@ -175,7 +174,7 @@ bounded tests pull --dir policy-tests                # fetch attached files (won
 ```
 
 `bounded tests run` defaults to `policy-tests/`, sends files inline with your
-**local** `policy.json` as the policy under test — the pre-deploy loop, no
+**local** `policy.json` as the policy under test - the pre-deploy loop, no
 push needed. Human output is per-file PASS/FAIL with the failing step's
 denial printed verbatim; exit code is 1 on any failure. `--json` gives the
 full machine-readable run. Full flag reference:
@@ -186,10 +185,10 @@ tests, run one or all, and expand any run into its per-step trace.
 
 ## How results read
 
-Each run returns, per file: `status` (`pass`/`fail`/`error` — `error` means
+Each run returns, per file: `status` (`pass`/`fail`/`error` - `error` means
 the policy or test file failed to validate/compile, before any step ran),
 timing, counts, the sandbox app id, and a `steps[]` trace (`index`, `op`, a
-one-line `summary`, `ok`, and — on failure — the engine's rule-denial `error`
+one-line `summary`, `ok`, and - on failure - the engine's rule-denial `error`
 verbatim: rule type, path, message). **The executor stops at the first
 failing step**; every step before it still has a full trace, so you see
 exactly how far the scenario got before the policy diverged from intent.
@@ -198,10 +197,10 @@ exactly how far the scenario got before the policy diverged from intent.
 
 Every run gets a **fresh sandbox app**, one per test file per run: same engine
 as a production app (`realtime_offchain`, the realtime DO, rules plus runtime
-invariants — no parallel evaluator), platform-owned, never claimable, deleted
+invariants - no parallel evaluator), platform-owned, never claimable, deleted
 after the run. Because the sandbox runs the offchain engine, an
 `onchain: true` path's **onchain hook is simulated in-worker** and its offchain
-hook runs after it — both run. Mocks apply everywhere the sandbox evaluates the
+hook runs after it - both run. Mocks apply everywhere the sandbox evaluates the
 function: rules (including read rules), hooks, and named queries. Writes go through the identical enforcement path a real caller
 would hit, so a pass means the write really would be allowed in production. Policy
 tests never read or write your app's real data, and never gate `bounded
@@ -209,17 +208,17 @@ deploy`.
 
 ## Related
 
-- [quality-checklist.md](quality-checklist.md) — where test coverage fits in
+- [quality-checklist.md](quality-checklist.md) - where test coverage fits in
   the pre-deploy self-check
-- [testing-authed-apps.md](testing-authed-apps.md) — end-to-end browser tests
+- [testing-authed-apps.md](testing-authed-apps.md) - end-to-end browser tests
   against a real deployed app, a different layer than policy tests
-- [cli-reference.md](../../bounded-deploy/docs/cli-reference.md) — full
+- [cli-reference.md](../../bounded-deploy/docs/cli-reference.md) - full
   `bounded tests` flags
 
 ## A rejection for the wrong reason is a FALSE GREEN
 
-Adversarial suites — the ones where every assertion is "this write must be
-refused" — are the suites that catch the bugs a clean deploy does not. They
+Adversarial suites - the ones where every assertion is "this write must be
+refused" - are the suites that catch the bugs a clean deploy does not. They
 also fail silently in a way that is worse than no suite at all: **a write can be
 refused because your test document was malformed, and be counted as blocked.**
 
@@ -249,5 +248,5 @@ Two related habits:
   protocol failure. Assert the *delta* your operation caused.
 - **A suite that dies in setup reports nothing.** If setup depends on protocol
   state (a queue being clear, an item being live rather than staged), make it
-  wait for that state explicitly — otherwise a correct behaviour change looks
+  wait for that state explicitly - otherwise a correct behaviour change looks
   like a broken protocol.

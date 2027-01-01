@@ -51,7 +51,7 @@ For a token-denominated escrow, add a `"mint": "Address!"` field, replace `@Toke
 
 1. **Create** - buyer writes `escrows/esc_abc123` with `{seller, amount, released: false}` (no `buyer`). One atomic transaction: `createAccount($escrowId)` (idempotent) makes the escrow's own named PDA, the buyer's wallet signs the transfer of `amount` lamports into it, and the hook stamps `buyer = @user.address` on the document via the staged document update contract.
 2. **Release** - buyer patches the same document with `{released: true}` and nothing else. The rule checks the caller is the stamped buyer, the escrow is unreleased, and the PDA really holds at least `amount`; the hook then pays `amount` from the raw `$escrowId` account id to `seller`, program-signed.
-3. **Read / query** - anyone reads escrow state; `getEscrowAddress` returns the PDA's base58 address for display (chain-backed named queries require an authenticated caller even though the read rule is public).
+3. **Read / query** - anyone reads escrow state; `getEscrowAddress` returns the PDA's base58 address for display.
 
 ## Why it holds
 

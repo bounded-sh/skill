@@ -1,6 +1,6 @@
-# The launch gate: oApp mode, boundaries, secrets, and the served site
+# The launch gate: boundaries, secrets, and the served site
 
-**What's in here:** the safety checks an Autonomous Public Offering (APO) request runs on the app as it is deployed, the boundaries and grants every oApp declares, the shape an app needs for its APO and how its served site is classified, what holds once the sale starts, and the current state of community code contributions. Part of the **openapps** skill; the compact rules and the router are in [../SKILL.md](../SKILL.md).
+**What's in here:** the safety checks an Autonomous Public Offering (APO) request runs on the app as it is deployed, the boundaries and grants every app with an agent declares, the shape an app needs for its APO and how its served site is classified, what holds once the sale starts, and the current state of community code contributions. Part of the **openapps** skill; the compact rules and the router are in [../SKILL.md](../SKILL.md).
 
 ## Boundaries come first
 
@@ -12,11 +12,11 @@ An app with ad-hoc checks in function code reads as a rug risk.
 ## The APO safety checks
 
 An app goes public in place, so the APO request reads the app as it is deployed: its policy, its committed runtime config, its synced source, every served site file, its deployed function code, and its backend manifest.
-It runs one safety pass (`oapps.opening-safety.v1`) over them and refuses on the first finding.
+It runs one safety pass over them and saves the findings for the OpenApps admins who decide on the sale; a finding does not refuse the request.
 `bounded oapp preflight` runs the same pass as a dry run and lists every finding ([preflight](preflight.md)).
-These are requirements, not advice:
+The sale does not start while a person holds a key.
 
-| What | Required | Refusal |
+| What | Required | Finding |
 |---|---|---|
 | oApp mode | `"oapp": true` at the top of the policy when it declares functions or boundaries; oApp mode requires a declared egress boundary | `oapp_opening_egress_not_steward_owned` |
 | no person-held or leaked keys | the app holds no key a person set (its own values, its preview values, or a key the creator put on its agent with `bounded secret put --agent`), every secret a function or the app's [server](../../bounded-frontend/docs/server-apps.md) declares is one the app's OpenApps agent donated, and no credential-shaped string sits in the policy, the runtime config, the synced source, the served site, the deployed function code, or the backend manifest: every served byte is public once the app goes public | `oapp_opening_secret_surface_invalid` |
@@ -24,20 +24,20 @@ These are requirements, not advice:
 | capability grants | `service:cap` and `service:x402` in a locked `boundaries.egress` entry, so the app can call live catalog actions and pay x402-priced APIs through the relay | `oapp_opening_capability_grants_missing` |
 | function egress | each function's egress names only entries an app-wide boundary declares and repeats every `service:` entry exactly; no function enables `ctx.sandbox` | `oapp_opening_egress_not_steward_owned` |
 | the deployed runtime | the committed runtime config carries this exact policy and allows exactly the hosts the boundaries declare; redeploy the policy when they differ | `oapp_opening_safety_unavailable`, `oapp_opening_egress_not_steward_owned` |
-| the policy in source | the synced source carries the policy file its `bounded.json` names (`"policy"`, `bounded/policy.json` when unset) | `oapp_creator_policy_missing_from_source` |
+| the policy in source | the synced source carries the policy file its `openapps.json` names (`"policy"`, `bounded/policy.json` when unset) | `oapp_creator_policy_missing_from_source` |
 
 The other conditions of an APO request (the owner asking, an app on mainnet under OpenApps custody, a public app, a settled proceeds split, one sale) are in [the lifecycle](lifecycle.md#what-requesting-an-apo-requires).
 
 `boundaries.egress` is REQUIRED, not optional.
 On the functions lane the egress gateway is always constructed and fails closed if it cannot be built, but the host allow-list only BINDS when the app declared one: without a declaration, destinations are unrestricted.
 For an ordinary Bounded app that default is right: you should not have to enumerate every host to ship.
-For an oApp it is wrong, because the entire promise is that the app can only do what it publicly declared.
+An app that goes public may only do what it publicly declared.
 The smallest honest declaration, for an app that talks to no outside host, is one locked boundary whose allow list carries only the two capability grants (the starter shape).
-Grants are not hosts: on an oApp the runtime then fences raw `fetch` and `ctx.browser` to no outside destination.
+Grants are not hosts: in oApp mode the runtime then fences raw `fetch` and `ctx.browser` to no outside destination.
 
 ## What shape the app takes, and what visitors get
 
-oApps are framework-independent: an APO does not require Vite, React, a `package.json`, or any particular layout.
+An APO does not require Vite, React, a `package.json`, or any particular layout.
 What it requires is honesty between three artifacts: the synced source, the deployed frontend, and the policy.
 
 **An app can go public without OpenApps website files.**
@@ -49,35 +49,21 @@ If the deployed frontend is compiled output, the source that compiles into it ri
 Never add a framework, a bundler, or an unused `init()` call merely to change shape, because an APO does not ask for them.
 
 **The served site and the source stay together.**
-The APO request, `bounded oapp preflight`, and a source-synced `bounded site deploy` classify the served site against the synced source:
+`npx openapps oapp preflight` and a source-synced `npx openapps site deploy` classify the served site against the synced source:
 
 - **static**: every file you deploy is byte-identical to a text file in your source tree.
   Only inert assets (images, fonts, audio, video, `.pdf`) are exempt from the match; anything served as code or markup (`.js`, `.html`, `.css`, `.svg`, `.wasm`) must be in your source verbatim, whatever its encoding.
   Hand-written pages deployed as-is land here automatically.
 - **built**: your source declares how the frontend is produced: a `"build"` object in `bounded.json` (`{"command": "npm run build", "output": "dist"}`) or a `package.json` `build` script.
-  The served bytes then differ from the source files, and the declared build is what reproduces them.
+  The served bytes then differ from the source files, and the declared build is what reproduces them; the agent's releases build with it.
 
 The source must also be synced (`--with-source` / `sourcePush: true`), and the preflight is not READY while the synced source is older than the served site (`source_not_synced`, `source_stale`).
 Read the codes and messages in the report rather than guessing.
 
-During the sale the Gauntlet checks what the app serves again, including that the served site is reproduced from its published source: by the source files themselves when the site is static, or, when it is built, by running the declared build on a clean checkout and getting the same files byte for byte.
-The agent's releases build with that same declaration.
-
 ## Once the sale starts
 
-The Gauntlet requires every script and worker the app runs to ship inside the release:
-
-| What | Required | Gauntlet finding |
-|---|---|---|
-| every script the page runs ships inside the release: no `<script src="https://…">`, no `import("https://…")`, SRI or not | install it as a dependency and let the build bundle it | `dependency_remote_script`, `dependency_remote_script_pinned`, `dependency_remote_module_import` |
-| every worker is a file in the release: no `?worker&inline`, no `new Worker(URL.createObjectURL(…))`, no `blob:`/`data:` worker | `new Worker(new URL("./worker.ts", import.meta.url))`, Vite's default | `dependency_inline_worker` |
-
-The Gauntlet's dependency audit reads the source for both, and either one fails it.
-Normally the agent must ship a repair before graduation; an admin may explicitly waive the sale's Gauntlet requirement for testing.
-Fix them before requesting the APO: neither the request nor the preflight reports them.
-
-From the start of the sale the app's public origins are also pinned to the app itself.
-A request from its openapps.xyz address (or its address on a partner venue's domain), or from its own `https://<appId>.bounded.page` host, may only name this app: realtime, its WebSocket handshake, and function invokes answer `403` with `origin_app_mismatch` when the page names any other app id, however that id was produced.
+The app's public origins are pinned to the app itself.
+A request from its openapps.xyz address (or its address on a partner venue's domain), or, from the start of the sale, from its own `https://<appId>.bounded.page` host, may only name this app: realtime, its WebSocket handshake, and function invokes answer `403` with `origin_app_mismatch` when the page names any other app id, however that id was produced.
 The app's `bounded.page` slug host and its custom domains are not pinned.
 
 Card sales through Bounded change seller here too.
@@ -87,11 +73,11 @@ Each card subscription on the owner's account is canceled at its next renewal (o
 A person's own Stripe keys remain a forbidden dependency for an APO ([capability ladder](capability-ladder.md)).
 See [card payments](../../bounded-backend/docs/card-payments.md).
 
-The app itself is held by the platform from then on: owner and collaborator changes are refused with `managed_app_mutation_forbidden`, and only the agent's releases change it ([lifecycle](lifecycle.md)).
+The app itself is held by the platform from then on: owner and collaborator changes are refused with `managed_app_mutation_forbidden`, and no release ships until the sale ends ([lifecycle](lifecycle.md)).
 
 ## Community code contributions
 
-Anyone who may post in an app's Discussion can send it a code change from a bounded clone:
+Anyone who may post in an app's Discussion can send it a code change from an `npx openapps clone`:
 
 ```bash
 bounded propose --title "Show the streak counter" --slug <app-slug> --dry-run   # look at it, send nothing
@@ -102,6 +88,6 @@ bounded propose --title "Show the streak counter" --slug <app-slug> --submit    
 The agent decides whether to build it and puts the resulting preview through the app's [release process](lifecycle.md#the-three-modes).
 Do not tell a contributor their diff was merged or will ship as sent; the agent may adapt it to the current code or decline it, unless the creator of an Owned app chose on the post to have it applied as is.
 The agent replies in the change's thread with what it did.
-While the app's token sale runs, a release ships only to fix the sale's failed checks, so other code changes wait until the sale ends.
+While the app's token sale runs no release ships, so code changes wait until it ends.
 The command refuses binary files and env or key files before anything is sent.
 `bounded proposals <slug>` is only the read-only viewer for the venue's older proposal backlog.

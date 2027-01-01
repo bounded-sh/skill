@@ -120,7 +120,7 @@ See [data plane](data-plane.md) for the subset-attack this prevents.
 "hooks": { "offchain": { "...": "@DocumentPlugin.updateField(...)" } }
 ```
 
-`updateField` from a hook is privileged (bypasses destination rules); `putDocument` re-enters the destination's rules. Live-tick provenance gates use `@origin.kind == 'live' && @origin.module == '<room>'` ([principals and origins](principals-and-origins.md)).
+`updateField` from a hook is privileged (bypasses destination rules); `putDocument` re-enters the destination's rules. Live-tick provenance gates use `@origin.kind == 'live' && @origin.module == '<live module>'` ([principals and origins](principals-and-origins.md)).
 
 ## Onchain money movement
 

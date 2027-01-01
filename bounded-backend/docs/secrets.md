@@ -1,4 +1,4 @@
-# Secrets — give your backend code API keys (Stripe, OpenAI, …)
+# Secrets - give your backend code API keys (Stripe, OpenAI, …)
 
 What's in here: how a deployed backend/agent gets secret values (its own Stripe key, OpenAI
 key, etc.), the two ways a secret can be used, and the CLI. For the runtime itself see
@@ -15,19 +15,19 @@ Read only the line range you need.
 | [Simplest form (do this unless you need more)](#simplest-form-do-this-unless-you-need-more) | - | L44-L69 |
 | [Which surface accepts which form](#which-surface-accepts-which-form) | - | L71-L79 |
 | [Stronger form: egress-bound, runtime manifest only (the value never enters your code)](#stronger-form-egress-bound-runtime-manifest-only-the-value-never-enters-your-code) | - | L81-L121 |
-| [One secret, multiple uses](#one-secret-multiple-uses) | - | L123-L138 |
-| [Which form should I use?](#which-form-should-i-use) | - | L140-L150 |
-| [CLI](#cli) | - | L152-L182 |
-| [Rules & limits (so nothing surprises you)](#rules--limits-so-nothing-surprises-you) | - | L184-L214 |
-| [Related](#related) | - | L216-L218 |
+| [One secret, multiple uses](#one-secret-multiple-uses) | - | L123-L137 |
+| [Which form should I use?](#which-form-should-i-use) | - | L139-L149 |
+| [CLI](#cli) | - | L151-L181 |
+| [Rules & limits (so nothing surprises you)](#rules--limits-so-nothing-surprises-you) | - | L183-L208 |
+| [Related](#related) | - | L210-L212 |
 <!-- toc:end -->
 
 ## The one mental model
 
 A secret has **two halves, kept apart on purpose**:
 
-1. **DECLARE the name** in your `bounded.manifest` (`secrets` block). This is part
-   of your deployed backend configuration. **Never put the value here.**
+1. **DECLARE the name** in your `bounded.manifest` (`secrets` block), or in a policy
+   function's `secrets` list. **Never put the value here.**
 2. **SET the value** with the CLI without putting the value in argv:
    `printf '%s' "$VALUE" | bounded secret put NAME --value-stdin --app-id <id>`.
    Values are stored per app and are **never returned by any API** (`list` shows names only).
@@ -81,7 +81,7 @@ scope that function's outbound reach with its own `egress` key instead (see
 ## Stronger form: egress-bound, runtime manifest only (the value never enters your code)
 
 For an HTTP API key, bind the secret to the host it's for. The runtime attaches it as a header
-on your outbound request — **your code never sees the value**, so it can't leak it (even if the
+on your outbound request - **your code never sees the value**, so it can't leak it (even if the
 agent is prompt-injected). Best practice for third-party API keys.
 
 ```json
@@ -89,23 +89,23 @@ agent is prompt-injected). Best practice for third-party API keys.
   { "name": "STRIPE_KEY", "egress": "api.stripe.com" }
 ]
 ```
-Your code just calls the API normally — the `Authorization: Bearer <STRIPE_KEY>` header is added
+Your code just calls the API normally - the `Authorization: Bearer <STRIPE_KEY>` header is added
 by the runtime on the way out:
 ```ts
 const res = await ctx.fetch("https://api.stripe.com/v1/charges", { method: "POST", body });
-// no key in your code — Bounded injected it
+// no key in your code - Bounded injected it
 ```
 - Default injection is `Authorization: Bearer <value>`. Override with `header` / `scheme`
   (use `"scheme": ""` for a raw value), or send it as a query param with `"in": "query", "param": "api_key"`.
 - The host you bind to is **auto-allowed** for egress (you don't also need it in `allowedHosts`).
 - **Egress-bound = NOT readable in your code.** `ctx.secrets.get("STRIPE_KEY")` returns `null`
-  for an egress-only secret (that's the point — the value can't leak through your code).
+  for an egress-only secret (that's the point - the value can't leak through your code).
 
 ```json
 { "name": "STRIPE_KEY", "egress": { "host": "api.stripe.com", "header": "Authorization", "scheme": "Bearer" } }
 ```
 
-**The bare `egress: "host"` is shorthand for `Authorization: Bearer <value>`** — the most common
+**The bare `egress: "host"` is shorthand for `Authorization: Bearer <value>`** - the most common
 API-key format. It's not magic: if your API wants a different header, set it. Cheat-sheet for
 common APIs:
 
@@ -118,11 +118,11 @@ common APIs:
 | Query param | `{ "name": "K", "egress": { "host": "…", "in": "query", "param": "api_key" } }` |
 
 If the default `Authorization: Bearer` is wrong for your API, the call just gets a 401 from
-upstream — so match the header to the API (the cheat-sheet above covers the common ones).
+upstream - so match the header to the API (the cheat-sheet above covers the common ones).
 
 ## One secret, multiple uses
 
-A secret can be used more than one way — list them in `uses`:
+A secret can be used more than one way - list them in `uses`:
 ```json
 { "name": "GH_TOKEN", "uses": [
   { "egress": { "host": "api.github.com", "scheme": "token" } },
@@ -132,9 +132,8 @@ A secret can be used more than one way — list them in `uses`:
 Here `GH_TOKEN` is injected on calls to api.github.com **and** readable via `ctx.secrets.get`.
 (`"in"` is the in-process usage; an egress object is an egress usage.)
 
-> **Footgun:** adding `"in"` to an egress secret makes it readable by your code again — so the
-> "value never enters your code" guarantee no longer holds for that secret. `bounded runtime
-> deploy` prints a `warnings` line when a secret is both. If you want the egress-only guarantee,
+> **Footgun:** adding `"in"` to an egress secret makes it readable by your code again - so the
+> "value never enters your code" guarantee no longer holds for that secret. If you want the egress-only guarantee,
 > declare it egress-**only** (no `"in"`).
 
 ## Which form should I use?
@@ -142,8 +141,8 @@ Here `GH_TOKEN` is injected on calls to api.github.com **and** readable via `ctx
 | You need… | Declare | Read in code? |
 |---|---|---|
 | A secret in a policy `functions.<name>` entry (`bounded functions deploy`) | `"NAME"` bare, names only; objects are refused | Yes, `ctx.secrets.get("NAME")`; scope reach with the function's `egress` key |
-| An API key for an HTTP service (Stripe, OpenAI over HTTP, GitHub) | `{ name, egress: "<host>" }` | No — Bounded injects it on matching outbound requests (safest) |
-| To use the value yourself (sign a JWT, a non-HTTP SDK, custom logic) | `"NAME"` (bare) or `{ name, in: true }` | Yes — `ctx.secrets.get("NAME")` |
+| An API key for an HTTP service (Stripe, OpenAI over HTTP, GitHub) | `{ name, egress: "<host>" }` | No - Bounded injects it on matching outbound requests (safest) |
+| To use the value yourself (sign a JWT, a non-HTTP SDK, custom logic) | `"NAME"` (bare) or `{ name, in: true }` | Yes - `ctx.secrets.get("NAME")` |
 | Both | `{ name, uses: [ {egress:"<host>"}, "in" ] }` | Yes, and injected on egress |
 
 In a runtime manifest, default to **egress-bound** for HTTP keys and use **in-process** only when
@@ -155,7 +154,7 @@ your code truly needs the raw value. In a policy function there is only the bare
 printf '%s' "$STRIPE_KEY" | bounded secret put STRIPE_KEY --value-stdin --app-id <id>
 bounded secret put STRIPE_KEY --value-env STRIPE_KEY --app-id <id>
 bounded secret put STRIPE_KEY --app-id <id>       # interactive hidden prompt
-bounded secret list --app-id <id>                 # names only — never values
+bounded secret list --app-id <id>                 # names only - never values
 bounded secret rm STRIPE_KEY --app-id <id>        # remove
 printf '%s' "$STRIPE_TEST_KEY" | bounded secret put STRIPE_KEY --preview --value-stdin --app-id <id>
 bounded secret rm STRIPE_KEY --preview --app-id <id>
@@ -178,25 +177,22 @@ The agent never sees the value, and the key stays labelled as yours, even in a c
 A server-rendered app reads its secrets as `process.env.NAME` once its server manifest lists them ([server apps](../../bounded-frontend/docs/server-apps.md)).
 Listing, setting and removing keys takes the same access as deploying the app's functions (`functions:deploy`).
 Values are write-only over the API: there is no command that prints a secret value back.
-The older `bounded secret put NAME VALUE` form still works for compatibility, but it warns because
+`bounded secret put NAME VALUE` also works, but it warns because
 argv values can appear in shell history and process listings.
 
 ## Rules & limits (so nothing surprises you)
 
 - Names: `[A-Za-z_][A-Za-z0-9_]{0,63}` (env-var style). Value ≤ 8 KB. ≤ 100 secrets per app.
-- Secrets are **per-app and isolated** — one app can only ever read/inject its own.
+- Secrets are **per-app and isolated** - one app can only ever read/inject its own.
 - **A value is set ONCE per app**, not per handler. `bounded secret put STRIPE_KEY --value-stdin --app-id X`
-  is read by every declared backend component and every Function in app X — no
+  is read by every declared backend component and every Function in app X - no
   copying. The manifest (or a function's `secrets` block) declares the *name* once.
   A Function resolves the value from the SAME per-app store at invoke time, so
   `ctx.secrets.get("STRIPE_KEY")` returns what you `secret put`. There is exactly
   **one** store: values live per app, never per function version, so a redeploy
-  cannot lose them. (A second, deploy-time store keyed by the function's code
-  version used to exist and shadowed this one — because its key changed on every
-  deploy, re-deploying a function silently left it running with NO secrets. It has
-  been removed. `--secret NAME=VALUE` now puts the value in the app store for you
-  and declares the name; prefer `secret put` with `--value-stdin` regardless, since
-  a value in argv leaks through process listings and shell history.)
+  cannot lose them. `--secret NAME=VALUE` on a function deploy puts the value in the
+  app store and declares the name; prefer `secret put` with `--value-stdin`, since
+  a value in argv leaks through process listings and shell history.
 - Declaring a `secrets` block is the allow-list: only **declared** in-process
   names are readable. For new manifests and functions, always declare the names
   explicitly. If code asks for a name that is not declared for that backend
@@ -207,12 +203,10 @@ argv values can appear in shell history and process listings.
   `secret put` (no redeploy).
 - A standalone `bounded functions deploy` **preserves** a declaration you do not
   restate: omitting `--secret` leaves the function's existing `secrets` block
-  intact, exactly like `actAs`, `webhook` and every other declared capability. (It
-  did not always: `secrets` was once the one key excluded from that carry-forward,
-  so a plain code deploy silently stripped a function's access to its own secrets.)
+  intact.
   `secret put` supplies or rotates the value but never declares exposure by itself;
   the `secrets` block is what grants a function the right to read a name.
 
 ## Related
-- [backend-runtime.md](backend-runtime.md) — the `ctx` your code runs with (store/ai/schedule/fetch/secrets)
-- [cli-reference.md](../../bounded-deploy/docs/cli-reference.md) — all CLI commands
+- [backend-runtime.md](backend-runtime.md) - the `ctx` your code runs with (store/ai/schedule/fetch/secrets)
+- [cli-reference.md](../../bounded-deploy/docs/cli-reference.md) - all CLI commands

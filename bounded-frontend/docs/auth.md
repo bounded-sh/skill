@@ -26,10 +26,10 @@ Read only the line range you need.
 | Section | Subsections | Lines |
 |---|---|---|
 | [Developer and server authentication](#developer-and-server-authentication) | - | L35-L41 |
-| [End-user auth - the `user` object](#end-user-auth--the-user-object) | Choosing your login methods & UX, Login-method matrix - the whole menu, Solana wallet login (bring your own), Solana Mobile (Seeker / Saga), Sign-in-free wallet-direct onchain writes, Hosted login - email, social, and text in one flow, OAuth provider availability, SMS / text OTP, Hosted auth on web and React Native, React | L43-L614 |
-| [How `@user.*` reaches your rules](#how-user-reaches-your-rules) | - | L616-L662 |
-| [When a session expires](#when-a-session-expires) | - | L664-L722 |
-| [Related](#related) | - | L724-L733 |
+| [End-user auth - the `user` object](#end-user-auth---the-user-object) | Choosing your login methods & UX, Login-method matrix - the whole menu, Solana wallet login (bring your own), Solana Mobile (Seeker / Saga), Sign-in-free wallet-direct onchain writes, Hosted login - email, social, and text in one flow, OAuth provider availability, SMS / text OTP, Hosted auth on web and React Native, React | L43-L602 |
+| [How `@user.*` reaches your rules](#how-user-reaches-your-rules) | - | L604-L650 |
+| [When a session expires](#when-a-session-expires) | - | L652-L710 |
+| [Related](#related) | - | L712-L721 |
 <!-- toc:end -->
 
 ## Developer and server authentication
@@ -40,7 +40,7 @@ For control-plane collaboration, read [access playbook](../../bounded-deploy/doc
 For server-side auth, use an explicit `createWalletClient({ keypair })` and its methods; see [server SDK](sdk-reference.md#bounded-shserver---createwalletclient).
 Never expose developer credentials to app users.
 
-## End-user auth — the `user` object
+## End-user auth - the `user` object
 
 Your app's users authenticate through `@bounded-sh/client`. The canonical human login is
 **Turnkey-native Bounded Auth**: email OTP and OAuth/social login with eager,
@@ -67,7 +67,7 @@ There are **two issuers**: wallet/guest auth (Phantom / anonymous,
 - **Hosted** (most secure): `loginWithRedirect({ methods })` or
   `loginWithPopup({ methods })`. The credential (email code, Google/Apple/GitHub,
   text) is entered on the Bounded issuer origin (`auth.bounded.sh`). On **web** no
-  `redirectUri` is needed — it defaults to the current page; only **React Native**
+  `redirectUri` is needed - it defaults to the current page; only **React Native**
   must pass one (an https universal link). Works web and React Native (deep links).
 
 App-origin email/text OTP and guest-link helpers are retired and are not exported
@@ -75,16 +75,16 @@ by the published `@bounded-sh/client`. A guest who signs in through hosted auth 
 distinct real `@user.id`; transfer guest-owned data explicitly when needed.
 
 > Pick the methods (email / phone / social / wallet / guest) and hosted presentation
-> that fit your app — see
+> that fit your app - see
 > [Choosing your login methods & UX](#choosing-your-login-methods--ux) below.
 
-> For a **live game**, the tick's calls have no human — `@user` is the **system
+> For a **live game**, the tick's calls have no human - `@user` is the **system
 > principal** (all fields null unless you declare an acting identity). See
 > [principals-and-origins.md](../../bounded-backend/docs/principals-and-origins.md).
 
 ### Choosing your login methods & UX
 
-Picking end-user auth is **two independent builder decisions** — make both to fit
+Picking end-user auth is **two independent builder decisions** - make both to fit
 your app's vibe:
 
 1. **Which methods** do users authenticate with? Mix and match: **email**, **phone**
@@ -93,10 +93,10 @@ your app's vibe:
    explicit provider, and zero-friction **guest** (`signInAnonymously()`). Enable
    only what your app needs.
 2. **Which hosted UX** renders the human credential step?
-   - **Hosted redirect** — `loginWithRedirect({ methods })`. Most
+   - **Hosted redirect** - `loginWithRedirect({ methods })`. Most
      secure; the credential never touches your origin. Works web + React Native
      (web needs no `redirectUri`; RN passes an https universal link).
-   - **Hosted popup** — `loginWithPopup({ methods })`, when the host UI must stay open.
+   - **Hosted popup** - `loginWithPopup({ methods })`, when the host UI must stay open.
    - **In-app unified widget** - `openBoundedWidget({ methods })`. A Shadow-DOM
      login card rendered inside your app: email + social lanes, plus an optional
      "Continue with wallet" lane (`wallet: true`). The default email lane runs
@@ -115,14 +115,14 @@ but not the credential form.
 
 **Hitting an origin error?** Hosted auth rejects an unregistered redirect with
 `redirect_uri origin is not a registered origin for this app`. Fix it by registering
-the app's web origin — claim a vanity slug (`bounded domains slug <name> --app-id <id>`
+the app's web origin - claim a vanity slug (`bounded domains slug <name> --app-id <id>`
 → `<slug>.bounded.page`) or add a custom domain (`bounded domains add <host> --app-id
 <id>`); both wire `allowedOrigins` automatically. `localhost` is **not** allowed
-automatically — a local dev server's origin must be registered too, port-exact:
+automatically - a local dev server's origin must be registered too, port-exact:
 `bounded domains origins add http://localhost:5173 --app-id <id>`. See
 [develop on localhost](building-a-webapp.md#develop-on-localhost).
 
-### Login-method matrix — the whole menu
+### Login-method matrix - the whole menu
 
 | Method | How you start it | Identity result | `@user.address` | Notes |
 |---|---|---|---|---|
@@ -131,7 +131,7 @@ automatically — a local dev server's origin must be registered too, port-exact
 | **text OTP** | `loginWithRedirect({provider:"text"})` or hosted popup | account id | `null` for a phone-only session | opt-in, off by default |
 | **unified widget** (email + social + optional wallet) | `openBoundedWidget({methods:["email","google"], wallet:true})` | account id (the wallet lane yields the user's real wallet) | Turnkey for email/social; connected wallet for wallet lane | in-app Shadow-DOM card; Turnkey email OTP is the default |
 | **guest (browser)** | `signInAnonymously()` | durable device id | device keypair address (guest auth remains offchain-only) | zero-friction; `isAnonymous: true`; policy opt-in `auth.anonymous`; requires WebCrypto Ed25519 + IndexedDB |
-| **WALLET (Solana), bring-your-own** | `init({authMethod:"phantom", walletLogin:true})` → `login()` | **real wallet** | **the wallet** | the companion login for users who already have a wallet — see below |
+| **WALLET (Solana), bring-your-own** | `init({authMethod:"phantom", walletLogin:true})` → `login()` | **real wallet** | **the wallet** | the companion login for users who already have a wallet - see below |
 | **CLI/admin** | `bounded login` / keypair | web account or keypair | keypair addr | builder identity, not end-user |
 
 ### Solana wallet login (bring your own)
@@ -150,13 +150,13 @@ automatically — a local dev server's origin must be registered too, port-exact
 
 When enabled, wallet login lets a user **connect their own Solana browser wallet**
 and sign in with it. Their **real wallet address becomes `@user.address`** (and
-`@user.id`) everywhere — Sign In With Solana: the SDK fetches a nonce, the wallet
+`@user.id`) everywhere - Sign In With Solana: the SDK fetches a nonce, the wallet
 renders the standard sign-in text for the page that asked (the SDK leaves the domain
 unset, so the wallet stamps the requesting origin's host, and the issuer refuses any
 other domain for that origin), signs it locally, and the session is
 minted by `wallet-auth.bounded.sh`. Connect and sign-in are one wallet step: the SDK
 never connects first, so the wallet shows a single sign-in approval. It rides the
-injected wallet provider — **no heavy wallet SDK, no React dependency, no popup**.
+injected wallet provider - **no heavy wallet SDK, no React dependency, no popup**.
 
 **The wallet must implement the Wallet Standard `solana:signIn` feature.** That is
 what binds the signature to the page, so a phishing page cannot obtain a login
@@ -183,18 +183,6 @@ wallet lane minted on apps that never passed `walletLogin` to `init()`.
 A restored session holds the user's address but no live wallet connection; the
 first signing call reconnects (that is `confirmWalletAction`'s `"connect"`).
 
-> Known defect in `@bounded-sh/client` **0.0.72 and earlier**: `init()` always
-> restored as email and then wiped the wallet session on every reload
-> (`getCurrentUser()` came back `null` after a refresh). On those versions,
-> read the marker yourself and pass the method into `init()` explicitly:
->
-> ```ts
-> const stored = localStorage.getItem("bounded_last_auth_method");
-> const wallet = ["phantom", "wallet", "mobile-wallet-adapter"].includes(stored ?? "");
-> // Never hard-code authMethod: 'phantom' for every load - that wipes email sessions.
-> await init({ appId: "<appId>", walletLogin: true, ...(wallet ? { authMethod: "phantom" } : {}) });
-> ```
-
 ```ts
 import { init, login, signMessage, signTransaction, signAndSubmitTransaction } from "@bounded-sh/client";
 
@@ -208,12 +196,12 @@ await init({
   chain: "solana_devnet",
 });
 
-// Right next to the login call — connects the injected wallet, signs the SIWS
+// Right next to the login call - connects the injected wallet, signs the SIWS
 // challenge, and mints the session. user.address === the user's real wallet.
 const user = await login();          // throws an actionable error if walletLogin wasn't passed
-console.log(user.address);           // e.g. "H9CAN…jdNCUE" — the REAL wallet, and @user.address in policy
+console.log(user.address);           // e.g. "H9CAN…jdNCUE" - the REAL wallet, and @user.address in policy
 
-// Full LOCAL signing surface — the wallet's OWN keypair (not a popup):
+// Full LOCAL signing surface - the wallet's OWN keypair (not a popup):
 await signMessage("hello");                       // base58 ed25519 signature
 await signTransaction(tx);                        // returns the signed tx
 await signAndSubmitTransaction(tx);               // wallet signs, SDK verifies + submits, returns the tx hash
@@ -382,7 +370,7 @@ const receipt = await set(
 
 See [ecosystem-interop.md](../../bounded-onchain/docs/ecosystem-interop.md) for full examples and mobile `leavesPage` options.
 
-### Hosted login — email, social, and text in one flow
+### Hosted login - email, social, and text in one flow
 
 The hosted OAuth2 + PKCE redirect flow covers **email OTP, Google/Apple/GitHub,
 and text** through a single chooser. The token's `appId` is bound to a
@@ -391,7 +379,7 @@ delivered to your own origin.
 
 > **What users see:** the hosted page and the OTP email say **"Continue to
 > `<your-domain>`"** using the *validated* `redirect_uri` host (e.g.
-> `myapp.bounded.page`), not your app's display name. This is deliberate — a
+> `myapp.bounded.page`), not your app's display name. This is deliberate - a
 > self-chosen name is spoofable (an app could call itself "Google"), the
 > registered domain is not. So make your app reachable on a clear domain.
 
@@ -408,12 +396,12 @@ onAuthStateChanged((user) => { /* render signed-in UI */ });
 loginWithRedirect({ methods: ["email", "google"] });   // or loginWithPopup({ methods: ["email", "google"] })
 ```
 
-On **web** `redirectUri` is **optional** — it defaults to the current page
+On **web** `redirectUri` is **optional** - it defaults to the current page
 (`window.location.origin + pathname`), so the minimal flow needs no dedicated
 callback route. Pass `redirectUri` only when you intentionally want the issuer to
 return to a *different* URL than the one the user logged in from (it must be a
 registered origin). On **React Native** `redirectUri` is **required** (an https
-universal link) — see [building-for-react-native.md](building-for-react-native.md).
+universal link) - see [building-for-react-native.md](building-for-react-native.md).
 
 ```ts
 // Jump straight to one provider from your own button:
@@ -504,7 +492,7 @@ issuer and returns through your registered deep-link `redirectUri`; see
 [../guides/building-for-react-native.md](building-for-react-native.md)
 for the deep-link callback wiring.
 
-**Anonymous accounts coexist** — offer hosted login AND zero-friction guest
+**Anonymous accounts coexist** - offer hosted login AND zero-friction guest
 accounts side by side (opt-in: set `"auth": { "anonymous": true }` in policy; see
 [anonymous-accounts.md](anonymous-accounts.md)):
 
@@ -513,7 +501,7 @@ import { signInAnonymously, loginWithRedirect, getCurrentUser, getLoginReturnErr
 
 const guest = await signInAnonymously();    // guest.isAnonymous === true
 // ...later, when the guest wants a durable real account, send them through the
-// SAME hosted redirect flow as any login — they come back as their real account:
+// SAME hosted redirect flow as any login - they come back as their real account:
 await loginWithRedirect({ methods: ["email", "google"] });   // web: no redirectUri needed
 // On app load, after awaiting init():
 const loginError = getLoginReturnError();
@@ -555,7 +543,7 @@ users receive a Turnkey wallet eagerly. Browser wallet login is the
 bring-your-own-wallet companion for users who already have a Solana wallet; see
 [Solana wallet login (bring your own)](#solana-wallet-login-bring-your-own).
 
-The authenticated `user` object — mirrored into policy as `@user.*` — has **four
+The authenticated `user` object - mirrored into policy as `@user.*` - has **four
 fields**:
 
 | Field | Type | Meaning |
@@ -572,7 +560,7 @@ fields**:
   and by default also carry a non-custodial **Turnkey `@user.address`**. Explicit
   `auth.wallets: false` disables embedded-wallet provisioning. Phone-only text users have
   `@user.email == null`.
-- **Phantom (wallet login)** is the **bring-your-own-wallet companion** — it connects
+- **Phantom (wallet login)** is the **bring-your-own-wallet companion** - it connects
   an existing Solana wallet directly (the "connect wallet" choice), turned on at
   `init()` with **`walletLogin: true`**. Add it when some users already have a wallet.
   Here `@user.id` equals the real wallet address and `@user.address` is that same
@@ -580,7 +568,7 @@ fields**:
   (`signMessage`/`signTransaction`/`signAndSubmitTransaction`). See
   [Solana wallet login (bring your own)](#solana-wallet-login-bring-your-own).
 - Whatever the method, **`@user.id` is the stable thing every authenticated
-  request carries** — reach for it for identity. Reach for `@user.address` only
+  request carries** - reach for it for identity. Reach for `@user.address` only
   when you genuinely need a wallet.
 
 ### React
@@ -590,18 +578,18 @@ import { useAuth, loginWithRedirect } from "@bounded-sh/client";
 
 function AuthButton() {
   const { user, logout, loading } = useAuth();
-  if (loading) return <Spinner />;                 // see "loading" below — drive your busy UI off this
+  if (loading) return <Spinner />;                 // see "loading" below - drive your busy UI off this
   return user
     ? <button onClick={logout}>{user.id.slice(0, 6)}… ↩</button>   // user.id always present; user.address may be null
     : <button onClick={() => loginWithRedirect({ methods: ["email", "google"] })}>Sign in</button>;
 }
 ```
 
-**`loading` reflects ANY auth in progress** — session restore on load and the
+**`loading` reflects ANY auth in progress** - session restore on load and the
 published login methods (`loginWithRedirect`, `loginWithPopup`,
 `signInAnonymously`). Render your "signing in…" state off it (e.g. a spinner/overlay
 + disabled buttons) so a popup or guest login isn't a dead-looking page. It flips back to
-`false` when the user resolves or the attempt fails — you don't manage it yourself.
+`false` when the user resolves or the attempt fails - you don't manage it yourself.
 
 Imperative (non-React) equivalents: `onAuthStateChanged(cb)` and `onAuthLoadingChanged(cb)`
 (both fire immediately with the current value and return an unsubscribe fn), `getAuthLoading()`,
@@ -625,7 +613,7 @@ ownership** rule:
 "create": "@user.id != null && @newData.owner == @user.id"
 ```
 
-The leading `@user.id != null` is mandatory — without it an unauthenticated
+The leading `@user.id != null` is mandatory - without it an unauthenticated
 caller writing `owner: null` satisfies `null == null`.
 
 Use `@user.id` - **not** `@user.address` - for ownership, membership, allowlist
@@ -645,20 +633,20 @@ and treat `@user.address` as the wallet.
 
 **Onchain-only rule for `@user.address`:** inside an **`onchain: true`**
 collection, `@user.id`, `@user.email`, and `@user.isAnonymous` are all
-**forbidden** — only `@user.address` (a real wallet) is allowed, because onchain
+**forbidden** - only `@user.address` (a real wallet) is allowed, because onchain
 operations are wallet semantics. So the split is:
 
 ```json
-// offchain collection — identity / ownership
+// offchain collection - identity / ownership
 "create": "@user.id != null && @newData.owner == @user.id"
 
-// onchain: true collection — wallet semantics only
+// onchain: true collection - wallet semantics only
 "create": "@user.address != null && @newData.owner == @user.address"
 ```
 
 Server-signed writes from `@bounded-sh/server` arrive with the **keypair's**
 wallet address; for onchain operations that is `@user.address`. Server logic is
-just another authenticated actor the rules judge — give the vault key the access
+just another authenticated actor the rules judge - give the vault key the access
 its rules require, no more.
 
 ## When a session expires
@@ -671,7 +659,7 @@ policy failure and must not be handled like one.
 runtime answers `401 { error: "invalid_or_expired_token", code:
 "invalid_or_expired_session" }` before any rule runs, so a dead session can never
 be mistaken for "this user is not allowed to do that". Sending no credential at
-all is still anonymous, unchanged — public reads keep working for logged-out
+all is still anonymous, unchanged - public reads keep working for logged-out
 visitors.
 
 The SDK refreshes and replays the request for you, so you normally never see this.
@@ -701,7 +689,7 @@ changes nothing.
 **Drive connected-state UI from `onAuthStateChanged`, not from a snapshot.** A
 wallet extension can stay connected long after the Bounded session behind it has
 expired, and it is the Bounded session that authorizes writes. `onAuthStateChanged`
-fires when a session dies on its own — not only on an explicit `logout()` — so a
+fires when a session dies on its own - not only on an explicit `logout()` - so a
 header, a "connected" badge, or anything bound to `user.address` stays truthful:
 
 ```ts
@@ -711,23 +699,23 @@ onAuthStateChanged((user) => setWallet(user?.address ?? null));
 Reading `getCurrentUser()` once at mount is the trap: it never updates, so the UI
 keeps advertising a wallet the server no longer accepts.
 
-> **`logout()` and `clearSession()` are async — await them.** Session removal is
+> **`logout()` and `clearSession()` are async - await them.** Session removal is
 > serialized across browser tabs, so a call you do not await can return while the
 > credential is still readable, and the very next request authenticates as the
 > user who just left.
 
 > **Auth guards use `@user.id != null`.** `@user.isAnonymous == false` is *not* an
-> authentication check — it distinguishes a guest from a real login, and it is also
+> authentication check - it distinguishes a guest from a real login, and it is also
 > `false` for a caller with no session at all. Always lead with `@user.id != null`
 > (or `@user.address != null` inside an `onchain: true` collection).
 
 ## Related
 
-- [../guides/building-a-webapp.md](building-a-webapp.md) — wiring end-user auth into a web app
-- [../guides/building-for-agents.md](../../bounded-backend/docs/building-for-agents.md) — the zero-ceremony keypair flow
-- [sdk-reference.md](sdk-reference.md) — `login` / `useAuth` / `createWalletClient`
+- [../guides/building-a-webapp.md](building-a-webapp.md) - wiring end-user auth into a web app
+- [../guides/building-for-agents.md](../../bounded-backend/docs/building-for-agents.md) - the zero-ceremony keypair flow
+- [sdk-reference.md](sdk-reference.md) - `login` / `useAuth` / `createWalletClient`
 - [embedded-wallets.md](../../bounded-onchain/docs/embedded-wallets.md) - default Turnkey wallet provisioning and `@user.address` for email/social login
-- [admin-and-ownership.md](../../bounded-backend/docs/admin-and-ownership.md) — control-plane collaborators vs data-plane rules (no god-mode)
-- [access-control.md](../../bounded-backend/docs/access-control.md) — control roles, sharing by email (registered or brand-new), external contributors & platform super-admins
-- [cli-reference.md](../../bounded-deploy/docs/cli-reference.md) — `link`, `share`/`unshare`/`collaborators` flags
-- [policy-reference.md](../../bounded-backend/docs/policy-reference.md) — `@user.id` / `@user.address` / `@user.email` in the rule language
+- [admin-and-ownership.md](../../bounded-backend/docs/admin-and-ownership.md) - control-plane collaborators vs data-plane rules (no god-mode)
+- [access-control.md](../../bounded-backend/docs/access-control.md) - control roles, sharing by email (registered or brand-new), external contributors & platform super-admins
+- [cli-reference.md](../../bounded-deploy/docs/cli-reference.md) - `link`, `share`/`unshare`/`collaborators` flags
+- [policy-reference.md](../../bounded-backend/docs/policy-reference.md) - `@user.id` / `@user.address` / `@user.email` in the rule language

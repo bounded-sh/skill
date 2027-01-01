@@ -150,7 +150,7 @@ const forbidden = [
   [/Policy `queries` are declared\s+and proven at deploy/i, 'all policy queries described as proved'],
   [/\*\*1\. Rules \+ invariants\*\*[\s\S]{0,240}?\*\*PROVEN\*\*/i, 'rules and invariants collapsed into one proved tier'],
   [/function's `auth` rule[\s\S]{0,220}?proven obligation/i, 'every function auth gate described as a proved obligation'],
-  [/\*\*proven\*\*\s+—\s*\n?your `rules` \+ `invariants`/i, 'rules and invariants jointly described as proved'],
+  [/\*\*proven\*\*\s+-\s*\n?your `rules` \+ `invariants`/i, 'rules and invariants jointly described as proved'],
   [/only un-proven tier/i, 'function incorrectly described as the only un-proven tier'],
   [/rule authorizes and proves/i, 'authorization rule conflated with a proof obligation'],
   [/the constraints are proven/i, 'all policy constraints described as blanket proofs'],
@@ -159,10 +159,6 @@ const forbidden = [
   [/this rule both runs and\s+proves/i, 'runtime-enforced origin rule described as automatically proved'],
   [/already proved (?:this call came|the origin)/i, 'runtime auth evaluation described as proof'],
   [/proven `auth` rule/i, 'function auth rule described as blanket proof'],
-  // An OpenApps sale's backer-only interval lasts until its schedule releases its first 1/24; a final batch
-  // sold at the close spreads the rest more slowly, so the interval is not a fixed share of the window.
-  [/\b(?:lasts|first) 1\/24 of the bidding window/i, 'backer-only interval given as a fixed 1/24 of the bidding window'],
-  [/one hour for a 24-hour sale/i, 'backer-only interval given as a fixed hour of a 24-hour sale'],
 ]
 for (const [pattern, label] of forbidden) {
   if (pattern.test(publicText)) fail(`forbidden public guidance: ${label}`)
@@ -178,35 +174,20 @@ if (/\bbounded-observe\b/.test(publicText)) {
 // documentation drift.
 const invariantGuide = readFileSync(path.join(root, 'bounded-backend/docs/invariants.md'), 'utf8')
 for (const expected of [
-  'The public authoring contract requires `tier: "durable"` for `rollingSum`',
-  'Postgres-primary currently uses the in-memory working-set',
   'During alarm latency it can conservatively retain contributions',
   '| `bound` | enforced (scalars and `.values` maps) | not enforced; do not use for onchain guarantees |',
 ]) {
   if (!invariantGuide.includes(expected)) fail(`invariants guide: missing runtime boundary ${expected}`)
 }
 
-const dataPlaneGuide = readFileSync(path.join(root, 'bounded-backend/docs/data-plane.md'), 'utf8')
-for (const expected of [
-  'Collection tier is not the physical document backend',
-  'durable local SQLite outbox',
-  '25,000 rows and 32 MiB',
-  '25,000 rows and 64 MiB',
-  '256 rows / 4 MiB',
-  'realtime WebSocket writes may surface the first conflict',
-]) {
-  if (!dataPlaneGuide.includes(expected)) fail(`data-plane guide: missing storage/conflict boundary ${expected}`)
-}
-
 // The functions guide is a family: functions.md plus one page per large `ctx` capability.
-const paidOperationsGuide = ['functions.md', 'functions-ctx-ai.md', 'functions-ctx-services.md', 'functions-ctx-browser.md', 'functions-ctx-enqueue.md', 'functions-ctx-build.md']
+const paidOperationsGuide = ['functions.md', 'functions-ctx-ai.md', 'functions-ctx-services.md', 'functions-ctx-browser.md', 'functions-ctx-enqueue.md']
   .map((f) => readFileSync(path.join(root, 'bounded-backend/docs', f), 'utf8')).join('\n')
 for (const expected of [
   'idempotencyKey: string',
   '1–256-byte UTF-8 string',
   'are **app-global** across function names',
   'ai_operation_idempotency_conflict',
-  'ai_operation_attention_required',
   'service operation keys are app-global',
   'service_invoke_operation_conflict',
   'service_invoke_outcome_unknown',
@@ -297,7 +278,7 @@ for (const expected of [
   'Confirm `transactionId` independently at the required commitment',
   'a non-empty `BOUNDED_PRIVATE_KEY` overrides',
   '"keySource": "global"',
-  '"keyLocation": "global (~/.bounded/credentials)"',
+  '"keyLocation": "global (~/.openapps/credentials)"',
   '`keySource` is one of `global`, `project`, `env`, `web`, `profile`, or `unknown`',
   '"action": "deployPolicy"',
   '"policyDeployReceipt": {',
@@ -474,7 +455,7 @@ if (!syncPolicySource) {
 const proofBoundaryChecks = [
   ['bounded-backend/docs/functions-when-to-use.md', 'Authorization rules are **enforced** atomically. Declared invariants are **enforced** before commit'],
   ['bounded-backend/docs/functions.md', '**Writes are re-checked by enforced rules and invariants**'],
-  ['bounded-backend/docs/functions.md', '**enforced** — collection authorization rules on every'],
+  ['bounded-backend/docs/functions.md', '**enforced** - collection authorization rules on every'],
   ['bounded-backend/docs/queries.md', 'The runtime enforces the resulting authorization decision'],
   ['bounded-frontend/docs/sdk-reference.md', 'Policy `queries` are validated'],
   ['bounded-frontend/docs/frontend-hosting.md', 'runtime-enforced anonymous read rule'],

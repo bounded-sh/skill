@@ -40,7 +40,7 @@ Read only the line range you need.
 `HELIUS_SPR_INSTRUCTION_TAGS` exports instruction tags: `createRingConfig: 8`, `updateRingConfig: 9`, `updateRingConfigOwner: 10`, `setRingActivation: 11`, `deposit: 15`, `transact: 16`, `mergeTransact: 17`, `ringDeposit: 18`, `ringTransact: 19`, `ringMergeTransact: 20`, `ringAuthorityTransact: 21`, `createCache: 22`, `closeCache: 23`, `publicWithdraw: 24`.
 
 - `@Solana.privacyPoolProgram` and `@Solana.privacyRegistryProgram` are compile-time address constants usable anywhere `@Solana.invoke` runs.
-- `@Solana.ixCount`, `@Solana.ixProgram`, `@Solana.ixData`, `@Solana.ixAccount`, `Bytes` document fields, and generalized relayer `funder` (`allowGeneralizedFunder: true`) are **source and local-validator ready** and remain **gated on devnet and mainnet** until the cluster runtime upgrade ships ([policy-primitives.md](policy-primitives.md#instruction-introspection-bytes-fields-and-relayer-funder)).
+- `@Solana.ixCount`, `@Solana.ixProgram`, `@Solana.ixData`, `@Solana.ixAccount`, `Bytes` document fields, and generalized relayer `funder` (`allowGeneralizedFunder: true`) need runtime **v13**, which is **not yet on devnet or mainnet** ([policy-primitives.md](policy-primitives.md#instruction-introspection-bytes-fields-and-relayer-funder)).
 
 ## Derive app PDAs
 
@@ -166,7 +166,7 @@ const decrypted = auditor.decryptUtxo(ciphertext, txViewingPubkey, salt, 0);
 Keep the user's real wallet off the transaction by proving ownership inside the proof (`proveAnonymousRingTransact`), signing Bounded `authority` with a one-time `EphemeralSigner` (always call `ephemeral.destroy()` in `finally`), and submitting through a relayer.
 `composePrivateSet` keeps transaction `feePayer` (which defaults to `relayer.feePayer`) strictly separate from `boundedWrite.rentFunder` (which defaults to `authority`, or the Bounded sponsor wallet; pass `allowGeneralizedFunder: true` only for future runtime v13 third-party rent funders).
 
-> **Runtime gate:** `@Solana.ixCount`, `@Solana.ixProgram`, `@Solana.ixData`, `@Solana.ixAccount`, `Bytes` fields, and third-party `rentFunder` (`allowGeneralizedFunder: true`) are source and local-validator ready; they remain gated on devnet and mainnet until the cluster runtime upgrade ships.
+The policy below uses `@Solana.ix*` and `Bytes` fields, so it cannot be deployed to devnet or mainnet until [runtime v13](#constants-and-runtime-gate).
 
 ```json
 {

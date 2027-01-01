@@ -15,8 +15,8 @@ Read only the line range you need.
 | [Setup](#setup) | - | L37-L49 |
 | [The app pattern](#the-app-pattern) | 1. Start a checkout, 2. Claim the purchase | L51-L216 |
 | [Subscriptions](#subscriptions) | 1. Start it with the same `buy`, 2. Check it whenever you serve it, 3. Let the buyer cancel, Renewals | L218-L382 |
-| [Refunds and disputes](#refunds-and-disputes) | - | L384-L395 |
-| [CARD_CHECKOUT arguments and refusals](#card_checkout-arguments-and-refusals) | - | L397-L428 |
+| [Refunds and disputes](#refunds-and-disputes) | - | L384-L396 |
+| [CARD_CHECKOUT arguments and refusals](#card_checkout-arguments-and-refusals) | - | L398-L428 |
 | [CARD_MANAGE arguments and refusals](#card_manage-arguments-and-refusals) | - | L430-L449 |
 | [Limits](#limits) | - | L451-L461 |
 | [One company, many named apps](#one-company-many-named-apps) | - | L463-L468 |
@@ -357,7 +357,7 @@ export default async function manage(args, ctx) {
   const order = await ctx.bounded.get(`orders/${args.orderId}`);
   if (!order || order.buyer !== ctx.user.id) throw new Error("unknown order");
 
-  // A new key each time: the same key replays the first page, which lasts only minutes.
+  // A new key each time: a repeated key is refused with 409 invocation_replayed.
   const page = await ctx.services.invoke(
     "CARD_MANAGE",
     { paymentId: order.paymentId, returnUrl: args.returnUrl },
@@ -384,6 +384,7 @@ A subscription's refunds and disputes are in the owner's Stripe dashboard; to en
 ## Refunds and disputes
 
 The owner refunds and answers disputes in their Stripe dashboard.
+A function can also send a one-time payment back to its card with `CARD_REFUND` (`paymentId`, and `amountUsdCents` for a part of it).
 For a one-time payment, the public read shows what happened:
 
 - `status` is `pending`, `paid`, `refunded` (fully refunded) or `expired`.
@@ -392,21 +393,20 @@ For a one-time payment, the public read shows what happened:
 
 An app may act on these - for example, revoke access when `status` is `refunded` or `disputed` is `true`.
 Read the payment again at the moment you decide.
-Bounded does not refund for you, and the 1% fee is not returned on refunds or disputes.
+The 1% fee is not returned on refunds or disputes.
 
 ## CARD_CHECKOUT arguments and refusals
 
 Arguments: `amountUsdCents` (an integer, 50 to 1,000,000), `productName` (1 to 120 characters), `reference` (1 to 200 characters, your order id), `successUrl` and `cancelUrl` (https), and optionally `interval` (`"month"` or `"year"`, for a subscription).
 A success returns `{ paymentId, url, expiresAtMs }`.
 The session is payable for up to 35 minutes.
-The same `idempotencyKey` replays the same answer, including its `url` and `expiresAtMs`, even after the session has expired; a replayed answer also carries `replayed: true`.
+The answer is given once: repeating a finished call with the same `idempotencyKey` throws `409 invocation_replayed`, without the `url`.
 If `expiresAtMs` is in the past, do not send the buyer to `url`: start a new order with a new order id.
 
 A card refusal throws an error whose `code` is one of the codes below.
 No refusal charges anything.
 In the pattern above every `buy` call makes a new order id, so after a refusal the buyer simply tries again.
 If you reuse an idempotency key instead, send exactly the same arguments: the same key with different arguments is refused with `service_invoke_operation_conflict`, so fixing an argument needs a new key.
-Refusals the platform makes before the card checkout runs (for example a billing-authority failure) are stored and replayed for the same key.
 Two errors come from the services lane rather than from card checkout: `service_not_declared` (the `service:card` grant is missing) and `services_invocation_replay_unsafe` (the call had no `Idempotency-Key`).
 
 | Code | Meaning |
@@ -482,4 +482,4 @@ From then on the app sells through a Stripe account OpenApps holds for that app 
 If the sale fails or expires, the app is Owned again and its card sales go back to the owner's account without being switched on again; subscriptions canceled in the meantime stay canceled.
 A session created just before the sale stays payable for up to 35 minutes and pays the person who was the owner when the buyer started.
 The opening preflight lists an advisory `oapp_opening_card_payments` finding when the app declares `service:card`.
-A person's own Stripe keys remain a forbidden dependency for an APO; see the [capability ladder](../../openapps/docs/capability-ladder.md) and the [launch gate](../../openapps/docs/launch-gate.md).
+A person's own Stripe keys remain a forbidden dependency for an APO; see the [capability ladder](../../openapps/docs/capability-ladder.md).

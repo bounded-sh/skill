@@ -1,7 +1,7 @@
 # Anonymous (guest) accounts
 
 The smoothest onboarding Bounded offers: a **guest** signs in with **zero friction**
-— no email, no wallet extension, no popup — and gets a real, durable identity that
+- no email, no wallet extension, no popup - and gets a real, durable identity that
 owns data. This is the Firebase/Supabase "anonymous auth" model, enforced by
 Bounded's policy-enforced boundary. The current published client supports this
 flow in browsers with WebCrypto Ed25519 + IndexedDB; standard React Native does
@@ -34,19 +34,19 @@ reloads and owns data keyed by its stable `@user.id`.
 > data over, model ownership as **transferable data** and use the two-login
 > handoff below while the old guest can still authorize the transfer.
 
-> **The `user` object** — `{ id, address, email, isAnonymous }`:
-> - `user.id` / `@user.id` — the **universal, stable identity**, always present.
+> **The `user` object** - `{ id, address, email, isAnonymous }`:
+> - `user.id` / `@user.id` - the **universal, stable identity**, always present.
 >   For a guest it's the keypair's address; for an email login it's the account id.
 >   Use this for ownership.
-> - `user.address` / `@user.address` — a real onchain wallet address. Present for
+> - `user.address` / `@user.address` - a real onchain wallet address. Present for
 >   guest and wallet logins, and **by default for email/social logins too**: an
 >   embedded Turnkey wallet is eagerly provisioned on first login with no
 >   `auth.wallets` block needed. It is `null` for phone-only sessions, apps that set
 >   `auth.wallets: false`, the legacy lazy `authMode: "bounded"` path, and on a
 >   wallet-config lookup failure - see
 >   [embedded-wallets.md](../../bounded-onchain/docs/embedded-wallets.md).
-> - `user.email` / `@user.email` — verified lowercased email (email logins only).
-> - `user.isAnonymous` — **`true` for a guest, `false` for any real login** (Firebase
+> - `user.email` / `@user.email` - verified lowercased email (email logins only).
+> - `user.isAnonymous` - **`true` for a guest, `false` for any real login** (Firebase
 >   parity). Use it to decide whether to show a "create a real account" prompt. Also
 >   available in policy as `@user.isAnonymous` (Supabase parity).
 
@@ -54,7 +54,7 @@ reloads and owns data keyed by its stable `@user.id`.
 
 ## 0. Opt in (anonymous is OFF by default)
 
-Most apps don't want guests, so you **must enable it** in `policy.json` — a top-level
+Most apps don't want guests, so you **must enable it** in `policy.json` - a top-level
 `auth` block:
 
 ```json
@@ -64,7 +64,7 @@ Most apps don't want guests, so you **must enable it** in `policy.json` — a to
 }
 ```
 
-Without `auth.anonymous: true`, `signInAnonymously()` is refused — the issuer
+Without `auth.anonymous: true`, `signInAnonymously()` is refused - the issuer
 returns a clear error the SDK surfaces verbatim: *"Anonymous auth is not enabled for
 this app. Add `"auth": { "anonymous": true }` to policy.json and redeploy."* (a
 `403 anonymous_auth_disabled`). The flag travels in your deployed policy, so it's
@@ -78,7 +78,7 @@ import { init, signInAnonymously, getCurrentUser } from '@bounded-sh/client'
 await init({ appId: '<APP_ID>' })
 const me = await signInAnonymously()   // generates + persists a keypair, mints a guest session
 me.isAnonymous   // true
-me.id            // the guest's stable identity — use for ownership; durable across reloads
+me.id            // the guest's stable identity - use for ownership; durable across reloads
 ```
 
 The successful return value includes the same normalized identity fields as `getCurrentUser()`, including `id`, `address`, `email`, and `isAnonymous`.
@@ -86,14 +86,14 @@ This also applies when reusing or restoring a guest session.
 
 `signInAnonymously()` generates a non-extractable ed25519 key (an XSS can *sign* but
 never read it), runs nonce → sign → session. It's the wallet-signature path with a
-local key — durable across reloads. `logout()` ends the session but keeps the
+local key - durable across reloads. `logout()` ends the session but keeps the
 device key, so a later anonymous login returns to the same guest. The published
 package does not export a `forgetGuest()` helper; clearing the browser's
 site data removes the IndexedDB key and creates a new guest on the next login.
 
 ## 2. Gate guests in policy with `@user.isAnonymous`
 
-A guest is a first-class identity that owns data — but you often want "**browse as a
+A guest is a first-class identity that owns data - but you often want "**browse as a
 guest, must sign up to post**". Gate it in the rule (Supabase `is_anonymous` parity):
 
 ```json
@@ -107,8 +107,8 @@ guest, must sign up to post**". Gate it in the rule (Supabase `is_anonymous` par
 ```
 
 `@user.isAnonymous == false` admits only upgraded/real users. (Write `== false`, not
-`!@user.isAnonymous` — the unary `!` isn't supported on special vars.) It's
-**offchain-only** — onchain rules must use `@user.address`.
+`!@user.isAnonymous` - the unary `!` isn't supported on special vars.) It's
+**offchain-only** - onchain rules must use `@user.address`.
 
 > **Keep the `@user.id != null` in front of it.** `@user.isAnonymous == false` is
 > not an authentication check on its own: it means "not a guest", and it is also
@@ -139,7 +139,7 @@ Because of that, and because the platform can't stop someone *depositing* into a
 wallet from off-platform, **show a guest-mode warning** whenever `user.isAnonymous` is true:
 
 ```jsx
-const { user } = useAuthUser();
+const { user } = useAuth();
 
 {user?.isAnonymous && (
   <Banner>
@@ -176,11 +176,11 @@ const loginError = getLoginReturnError()
 if (loginError) throw loginError
 const user = getCurrentUser()
 if (!user || user.isAnonymous || !user.id) throw new Error('expected a real account')
-user.isAnonymous   // false — a real account
-user.id            // their REAL account id — DISTINCT from the guest's id
+user.isAnonymous   // false - a real account
+user.id            // their REAL account id - DISTINCT from the guest's id
 ```
 
-Here the real account has its **own** `@user.id` — the guest id is **not** adopted,
+Here the real account has its **own** `@user.id` - the guest id is **not** adopted,
 so any data the guest created is still owned by the *guest* id. Do **not** try to
 transfer it immediately after login completes: at that point the
 real account is acting, while the transfer rule below authorizes only the old
@@ -300,7 +300,7 @@ plain client code cannot make the new real session act as the old guest.
 
 This is also the supported way to move a guest's data to their real account. Bounded
 lets you model ownership as **data** so it can be
-**transferred** between identities under an enforced old-owner rule — useful for
+**transferred** between identities under an enforced old-owner rule - useful for
 invite links, handing an account between agents, or moving data to a different
 key without sharing a private key. Scope data by an **account id** and store the
 owner:
@@ -319,9 +319,9 @@ owner:
 }
 ```
 
-- **create** `@user.id != null && @user.id == @newData.owner` — you must be logged
+- **create** `@user.id != null && @user.id == @newData.owner` - you must be logged
   in, and can only create an account you own.
-- **update** `@user.id != null && @user.id == @data.owner` — only the logged-in
+- **update** `@user.id != null && @user.id == @data.owner` - only the logged-in
   **current** owner may change it.
   Changing `owner` *is* the transfer; the rule checks the *old* owner, so it's
   revocable, auditable, single-owner: ownership is transferable but **unseizable**,
@@ -335,7 +335,7 @@ owner:
   transfer/invite flow above is unaffected.
 
 ```ts
-// current owner hands off to recipientId (their @user.id) — only the old owner can:
+// current owner hands off to recipientId (their @user.id) - only the old owner can:
 await set(`accounts/${accountId}`, { owner: recipientId, label })
 ```
 
@@ -346,14 +346,14 @@ to B ✅ · A writes again ❌403 · B writes ✅.
 
 ## When to use this
 
-- **Try-before-signup (browser)** — use the app instantly as a guest; create a real
+- **Try-before-signup (browser)** - use the app instantly as a guest; create a real
   account later via `loginWithRedirect`, and use the two-login transfer (§3 + §4).
-- **Invite links / shareable sessions** — recipient lands as a guest, optionally receives a transferred account.
-- **Agent identities** — each agent is a guest keypair; hand an account between agents via the transfer pattern.
+- **Invite links / shareable sessions** - recipient lands as a guest, optionally receives a transferred account.
+- **Agent identities** - each agent is a guest keypair; hand an account between agents via the transfer pattern.
 
 ## Gotchas
 
-- Anonymous is **opt-in** — set `"auth": { "anonymous": true }` in policy or guest sign-in is 403'd.
+- Anonymous is **opt-in** - set `"auth": { "anonymous": true }` in policy or guest sign-in is 403'd.
 - `@user.isAnonymous == false` (not `!@user.isAnonymous`); offchain-only.
 - Guests can never write an **`onchain: true`** collection, on any network (§2b). Design the
   guest-reachable part of your app out of offchain collections, and prompt the upgrade before

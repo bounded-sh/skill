@@ -1,6 +1,6 @@
-# Trending feeds & leaderboards — ranked reads as a first-class pattern
+# Trending feeds & leaderboards - ranked reads as a first-class pattern
 
-Any "what's hot right now" surface — trending lists, leaderboards, most-active, live dashboards —
+Any "what's hot right now" surface - trending lists, leaderboards, most-active, live dashboards -
 reduces to one shape: **rank items by a frequently-updated, time-windowed aggregate of events, and
 read the top-N cheaply and freshly.** Bounded makes each piece declarative; you never hand-roll a
 cron sweep, a dirty-set, or a materialized score pipeline.
@@ -14,7 +14,7 @@ cron sweep, a dirty-set, or a materialized score pipeline.
 
 ### 1. Count the activity at event time (a reactive hook, or `windowSum`)
 
-**Simplest — a lifetime total with atomic `increment()`.** Do **not** hand-roll a
+**Simplest - a lifetime total with atomic `increment()`.** Do **not** hand-roll a
 read-modify-write counter in a hook. A hook that reads `vol`, adds `@newData.amt`,
 and writes it back **loses updates** under concurrency (two trades landing at once
 both read the same starting total and one contribution is clobbered), and
@@ -30,8 +30,8 @@ stamped that way is written blank. Use the supported primitives instead:
 - **Time-windowed volume:** use the `windowSum` invariant below, which the runtime
   maintains atomically.
 
-**Time-windowed — declare a `windowSum` invariant** on the (append-only) event collection and the
-runtime maintains an EXACT sliding-window sum as a plain readable field on the target doc — events
+**Time-windowed - declare a `windowSum` invariant** on the (append-only) event collection and the
+runtime maintains an EXACT sliding-window sum as a plain readable field on the target doc - events
 add on create, and expire out automatically when they leave the window (alarm-driven, no cron):
 
 ```json
@@ -47,7 +47,7 @@ add on create, and expire out automatically when they leave the window (alarm-dr
 }
 ```
 
-`launches.vol10m` is then "trade volume in the last 10 minutes" — readable, subscribable, sortable,
+`launches.vol10m` is then "trade volume in the last 10 minutes" - readable, subscribable, sortable,
 always current. Declare `vol10m: "UInt?"` on the target's fields and pin it in the target's rules so
 users can't seed it (`@newData.vol10m == null` on user-writable branches): it is runtime-owned.
 Like `rollingSum`, a `windowSum` makes the event collection append-only (a mutated event would
@@ -55,15 +55,14 @@ falsify the sum).
 
 windowSum constraints (validated at deploy): the event `field` is `UInt` and the `targetField`
 is declared numeric (`UInt?`/`Int?`) on a target template whose path variables all come from the
-event path; both collections are `durable` tier, non-session, and **offchain**. Events maintain the
-aggregate on EVERY write path — client SDK / HTTP, room-native WebSocket writes, and events
+event path; both collections are non-session and **offchain**. Events maintain the
+aggregate on EVERY write path - client SDK / HTTP, room-native WebSocket writes, and events
 created by policy HOOKS. The hook path is how you compose normalization with windowing: when the
 raw event needs a per-branch transform first (e.g. buys in lamports vs sells in raw tokens), have
 the hook write the NORMALIZED value into a hook-owned event collection and declare the windowSum
-there — poof.fun's trade feed is the canonical example (swap hook → `flow/$slug/ev/$id {size}` →
-windowSum → `launches.vol10m`).
+there (swap hook → `flow/$slug/ev/$id {size}` → windowSum → `launches.vol10m`).
 
-### 2. Rank with a plain query — auto-indexed, O(k) on SQLite
+### 2. Rank with a plain query - auto-indexed, O(k)
 
 ```ts
 const top = await bounded.get('launches', {
@@ -74,14 +73,12 @@ const top = await bounded.get('launches', {
 // or live: bounded.subscribe('launches', { sort: { vol10m: -1 }, limit: 24 }, cb)
 ```
 
-No index declarations required: on the **default SQLite** document backend the engine pushes
+No index declarations required: the engine pushes
 `filter + sort + limit` into a single indexed SQL query and **auto-creates the composite index** the
-first time it sees the ranked shape — top-N is O(k), not O(collection). The **Postgres-primary**
-backend currently uses the in-memory working-set query path, so **do not rely on the O(k) promise
-there** (mirroring [invariants.md](invariants.md)). Subscriptions get the same acceleration. The engine only pushes when the
+first time it sees the ranked shape - top-N is O(k), not O(collection). Subscriptions get the same acceleration. The engine only pushes when the
 result is provably identical to the reference path: numeric sort fields, exact filters, and an
 exactly-compilable read rule (public, or per-user shapes like `@data.owner == @user.id`). Anything
-else falls back transparently — correctness is never traded for speed.
+else falls back transparently - correctness is never traded for speed.
 
 ### 3. (Optional) Pre-declare hot indexes to skip the first-query build
 
@@ -99,9 +96,9 @@ pre-declare so deploy warms them:
 Feeds usually rank by a blend (votes + comments + volume + freshness). Two good patterns:
 
 - **Sort by one maintained field** (e.g. `windowSum` volume) and blend the rest client-side over the
-  subscribed top-N window — instant re-ranking, no server writes.
+  subscribed top-N window - instant re-ranking, no server writes.
 - **Denormalize a composite `score`** via a scheduled function when the blend must be authoritative
-  server-side ordering — and keep any hook-owned/windowSum fields OUT of the scheduled writer's
+  server-side ordering - and keep any hook-owned/windowSum fields OUT of the scheduled writer's
   field set so a merge-write never clobbers a live increment.
 
 Bound every activity term (cap + saturating curve, e.g. `min(48, 6*log2(1+vol/1000))`) so spam
@@ -136,8 +133,8 @@ but never in one batch
 
 - Runtime-owned fields (`vol`, `vol10m`) pinned null in user-writable create/update rule branches.
 - Event collection append-only when a `windowSum` is declared (enforced).
-- Both collections `durable` tier, not session-scoped, and **offchain** - a `windowSum` on an
+- Both collections not session-scoped, and **offchain** - a `windowSum` on an
   `onchain: true` collection is rejected at deploy; rank an onchain feed the other way instead
   ([above](#ranking-an-onchain-feed)).
 - Counting attempts vs fills: a create-hook fires whether or not a downstream (e.g. onchain sim)
-  action succeeded — cap the term if that distinction matters, or count from an executed-only sweep.
+  action succeeded - cap the term if that distinction matters, or count from an executed-only sweep.

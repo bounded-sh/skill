@@ -39,7 +39,7 @@ Load only the focused skill for the phase in progress. Do not preload the whole 
 |---|---|
 | Policy, rules, invariants, functions, data, realtime, actor model, policy tests | **bounded-backend** |
 | Client SDK, web/mobile UI, subscriptions, hosted frontend, app-user auth | **bounded-frontend** |
-| CLI, deploy, environments, source sync, domains, project config, collaborators, prompt-driven builds | **bounded-deploy** |
+| CLI, deploy, environments, source sync, domains, project config, collaborators | **bounded-deploy** |
 | Embedded wallets, Solana, tokens, onchain transactions, privacy rings, onramp | **bounded-onchain** |
 
 ### Specialized Entry Points
@@ -47,7 +47,7 @@ Load only the focused skill for the phase in progress. Do not preload the whole 
 | Current work | Skill |
 |---|---|
 | Bring or migrate an existing app; first assess preserving its stack and hosting | **bounded-deploy** ([existing app guide](../bounded-deploy/docs/porting-an-existing-app.md)) |
-| Third-party API discovery: live on Bounded, callable via x402, or requestable | **bounded-backend** ([ctx.services](../bounded-backend/docs/functions-ctx-services.md)) |
+| Third-party API discovery: live on Bounded or callable via x402 | **bounded-backend** ([ctx.services](../bounded-backend/docs/functions-ctx-services.md)) |
 | Card payments or subscriptions (Stripe Connect, `service:card`, `CARD_CHECKOUT`) | **bounded-backend** ([card payments](../bounded-backend/docs/card-payments.md)) |
 | An app destined for openapps.xyz, "make it an oApp", "go public", "APO", "outlive its creator" | **openapps** |
 
